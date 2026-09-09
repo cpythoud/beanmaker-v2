@@ -15,7 +15,7 @@
 % Document
 \begin{document}
 
-    \title{Beanmaker Architecture}
+    \title{\bmvtwo Architecture}
     \author{Christophe Pythoud}
 
     \maketitle
@@ -23,6 +23,47 @@
     \tableofcontents
 
     \section{Overview}
+
+    \bmvtwo is a Web Application Framework based on JavaEE Web Profile version 8.
+    It combines a code generation component with specific runtime components.
+    It augments and replace the original \BM framework.
+
+    \begin{infobox}
+        We'll use the term \emph{\BM} to refer to \bmvtwo in the following pages, as we reckon that it makes
+        the text more readable.
+    \end{infobox}
+
+    \begin{warnbox}
+        This document is neither a manual nor a tutorial, but an architectural description of \BM.
+        Although the information it contains might help you in building \BM applications, this is not its intended
+        purpose.
+        This document should be perused by people willing to acquire a greater understanding of \BM or interested
+        to participate in its development.
+        This document can be fed to \ai agents.
+        (And should be, if you plan to use such tools effectively.)
+    \end{warnbox}
+
+    \subsection{Objectives}
+
+    \BM is a tool to develop multilingual data management web application.
+
+    The system is best used to create data-centric web applications that require a multilingual interface.
+    \BM requires the presence of a relational database to store the application data and also the internationalization
+    data, bypassing Java clumsy (in our opinion) resource files management.
+
+    \subsection{Technology Stack}
+
+    The current technology stack, as of version 2.4, is based on JavaEE Web Profile version 8 and \mysql.
+    So \BM expects to be running inside a JavaEE container and to have access to the database through a named
+    \texttt{DataSource} connection set up in the container.
+
+    Authentication and access control are also typically configured in the container.
+
+    \subsection{Technology Stack Planned Evolution}
+
+    \TW
+
+    \subsection{Alternative Technology Stacks}
 
     \TW
 
