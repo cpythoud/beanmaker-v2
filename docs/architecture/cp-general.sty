@@ -1,0 +1,118 @@
+%! Package = PACKAGE_NAME
+%! Author = chris
+%! Date = 8/30/26
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{cp-general}[2026/09/09 My LaTeX Baseline Style v1.0]
+
+\RequirePackage{xspace}
+\RequirePackage{xcolor}
+\RequirePackage{hyperref}
+\RequirePackage{minted}
+\RequirePackage{rotating}
+\RequirePackage{tcolorbox}
+\RequirePackage{xstring}
+
+% ABBREVIATIONS
+
+\providecommand{\ai}{\textsc{ai}\xspace}
+\providecommand{\arch}{ArchLinux\xspace}
+\providecommand{\aur}{\textsc{aur}\xspace}
+\providecommand{\claudemd}{\texttt{CLAUDE.md}\xspace}
+\providecommand{\cli}{\textsc{cli}\xspace}
+\providecommand{\dhcp}{\textsc{dhcp}\xspace}
+\providecommand{\dns}{\textsc{dns}\xspace}
+\providecommand{\github}{GitHub\xspace}
+\providecommand{\gnu}{\textsc{gnu}\xspace}
+\providecommand{\gpg}{\textsc{gpg}\xspace}
+\providecommand{\html}{\textsc{html}\xspace}
+\providecommand{\ip}{\textsc{ip}\xspace}
+\providecommand{\ips}{\textsc{ip}s\xspace}
+\providecommand{\jdbc}{\textsc{jdbc}\xspace}
+\providecommand{\jsf}{\textsc{jsf}\xspace}
+\providecommand{\IT}{\textsc{it}\xspace}
+\providecommand{\lan}{\textsc{lan}\xspace}
+\providecommand{\macadd}{\textsc{mac} address\xspace}
+\providecommand{\mdb}{MariaDB\xspace}
+\providecommand{\mmovil}{\emph{MasMovil}\xspace}
+\providecommand{\mysql}{MySQL\xspace}
+\providecommand{\OB}{Open\-BSD\xspace}
+\providecommand{\pc}{\textsc{pc}\xspace}
+\providecommand{\pgsql}{PostgreSQL\xspace}
+\providecommand{\psfive}{\textsc{ps}5\xspace}
+\providecommand{\rdp}{\textsc{rdp}\xspace}
+\providecommand{\readmemd}{\texttt{README.md}\xspace}
+\providecommand{\sql}{\textsc{sql}\xspace}
+\providecommand{\sqlt}{SQLite\xspace}
+\providecommand{\ssid}{\textsc{ssid}\xspace}
+\providecommand{\tcpip}{\textsc{tcp/ip}\xspace}
+\providecommand{\tv}{\textsc{tv}\xspace}
+\providecommand{\tvs}{\textsc{tv}s\xspace}
+\providecommand{\tigo}{\emph{Tigo}\xspace}
+\providecommand{\ups}{\textsc{ups}\xspace}
+\providecommand{\upses}{\textsc{ups}es\xspace}
+\providecommand{\vpn}{\textsc{vpn}\xspace}
+\providecommand{\wan}{\textsc{wan}\xspace}
+\providecommand{\wifi}{Wi-Fi\xspace}
+\providecommand{\xml}{\textsc{xml}\xspace}
+\providecommand{\zyxel}{ZyXEL\xspace}
+
+% COMMANDS
+\providecommand{\ipaddr}[1]{\texttt{\StrSubstitute{#1}{.}{.\discretionary{}{}{}}}}
+
+\providecommand{\TODO}[1]{\textbf{[TODO: #1]}\xspace}
+
+\newenvironment{Table}[3]{
+
+    \begin{table}[htbp]
+    \begin{center}
+    \caption{#1}
+    \label{#2}
+
+    \vspace*{2ex}
+
+    \begin{tabular}{#3}}{
+    \end{tabular}
+    \end{center}
+    \end{table}}
+
+\newenvironment{TableWithSTC}[4]{
+    \begin{table}[htbp]
+    \begin{center}
+    \caption[#1]{#2}
+    \label{#3}
+
+    \vspace*{2ex}
+
+    \begin{tabular}{#4}}{
+    \end{tabular}
+    \end{center}
+    \end{table}}
+
+\newenvironment{LandscapeTable}[3]{
+    \begin{sidewaystable}[htbp]
+    \begin{center}
+    \caption{#1}
+    \label{#2}
+
+    \vspace*{2ex}
+
+    \begin{tabular}{#3}}{
+    \end{tabular}
+    \end{center}
+    \end{sidewaystable}}
+
+% BOXES
+\newtcolorbox{cpbox}[2]{colback=#1!5!white,colframe=#1!75!black,fonttitle=\bfseries,title={#2}}
+\newtcolorbox{warnbox}{colback=red!5!white,colframe=red!75!black,fonttitle=\bfseries,title={Warning}}
+\newtcolorbox{infobox}{colback=blue!5!white,colframe=blue!75!black,fonttitle=\bfseries,title={Info}}
+\newtcolorbox{todobox}{colback=yellow!5!white,colframe=yellow!75!black,fonttitle=\bfseries,title={\textsc{to do}}}
+% TODO: reimplement everything below cpbox using cpbox
+
+% HYPERTEXT LINKS CONFIGURATION
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue!45!black
+}
