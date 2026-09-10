@@ -59,13 +59,19 @@
 
     Authentication and access control are also typically configured in the container.
 
+    The glue between pages is typically constructed on top of \jsp (Java Server Pages).
+
     \subsection{Technology Stack Planned Evolution}
 
-    \TW
+    The first planned upgrade is to move the system to the Jakarta namespace, through adoption of Jakarta 10 or 11.
+    Consequently, this will also allow us to update some libraries that are tightly coupled with the old JavaEE
+    way of doing things.
 
     \subsection{Alternative Technology Stacks}
 
-    \TW
+    On the web side, we should study a possible integration with Java Server Faces (\jsf) and by extension PrimeFaces.
+    On the desktop application side, we would like to be able to integrate the \BM framework with JavaFX.
+    On the server side, integrating with Spring Boot should be explored.
 
     \section{Code Generation}
 
