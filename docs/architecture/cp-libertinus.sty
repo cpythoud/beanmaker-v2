@@ -3,14 +3,62 @@
 %! Date = 2025-09-23
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{cp-libertinus}[2026-09-09 - Libertinus v1.0]
+\ProvidesPackage{cp-libertinus}[2026-09-29 - Libertinus Style v1.1]
 
 \RequirePackage{fontspec}
 \RequirePackage{unicode-math}
 
+% === Package metadata ===
+\newcommand{\cplibertinus@name}{cp-libertinus}
+\newcommand{\cplibertinus@version}{v1.1}
+\newcommand{\cplibertinus@date}{2026-09-29}
+
+% === Package options ===
+\newcommand{\cplibertinus@style}{literary}
+\newcommand{\cplibertinus@fontfeatures}{%
+    Ligatures = {TeX, Discretionary},
+    Numbers = OldStyle,
+    SmallCapsFeatures = {Letters = SmallCaps}%
+}
+
+\DeclareOption{literary}{%
+    \renewcommand{\cplibertinus@style}{literary}%
+    \renewcommand{\cplibertinus@fontfeatures}{%
+        Ligatures = {TeX, Discretionary},
+        Numbers = OldStyle,
+        SmallCapsFeatures = {Letters = SmallCaps}%
+    }%
+}
+
+\DeclareOption{technical}{%
+    \renewcommand{\cplibertinus@style}{technical}%
+    \renewcommand{\cplibertinus@fontfeatures}{%
+        Ligatures = TeX,
+        Numbers = Lining,
+        SmallCapsFeatures = {Letters = SmallCaps}%
+    }%
+}
+
+\ExecuteOptions{literary}
+\ProcessOptions\relax
+
+\PackageInfo{\cplibertinus@name}{%
+    Loading \cplibertinus@name\space \cplibertinus@version\space
+    (\cplibertinus@date).\MessageBreak
+    Selected style: \cplibertinus@style%
+}
+
+\typeout{%
+    *** \cplibertinus@name\space \cplibertinus@version\space
+    (\cplibertinus@date): style = \cplibertinus@style\space ***
+}
+
 % === Fonts ===
-\defaultfontfeatures{Ligatures={TeX,Discretionary},Numbers=OldStyle,SmallCapsFeatures={Letters=SmallCaps}}
+\defaultfontfeatures{\cplibertinus@fontfeatures}
 \setmainfont{LibertinusSerif}
 \setsansfont{LibertinusSans}
-\setmonofont{LibertinusMono}[Scale = 0.82]
+\setmonofont{LibertinusMono}[
+    Numbers = Lining,
+    Scale = 0.82
+]
 \setmathfont{LibertinusMath}

@@ -3,67 +3,299 @@
 %! Date = 8/30/26
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{cp-general}[2026/09/09 My LaTeX Baseline Style v1.0]
+\ProvidesPackage{cp-general}[2026-10-07 My LaTeX Baseline Style v1.2.0]
 
+\RequirePackage[text={175mm,250mm}]{geometry}
 \RequirePackage{xspace}
-\RequirePackage{xcolor}
+\RequirePackage[svgnames]{xcolor}
+\RequirePackage[nospace]{varioref}
 \RequirePackage{hyperref}
 \RequirePackage{minted}
 \RequirePackage{rotating}
-\RequirePackage{tcolorbox}
+\RequirePackage[most]{tcolorbox}
 \RequirePackage{xstring}
+\RequirePackage{acro}
+\RequirePackage{tabularray}
+\RequirePackage{emojinames}
 
-% ABBREVIATIONS
+% PACKAGE OPTIONS
 
-\providecommand{\ai}{\textsc{ai}\xspace}
+\newif\ifcpgeneral@formulae@persection
+\DeclareOption{formulae-per-section}{%
+    \cpgeneral@formulae@persectiontrue
+}
+\DeclareOption{formulae-continuous}{%
+    \cpgeneral@formulae@persectionfalse
+}
+\ExecuteOptions{formulae-continuous}
+\ProcessOptions\relax
+
+% ACRONYMS & FANCY NAMES
+
+\acsetup{
+    format/short = {\textsc}
+}
+
+\DeclareAcronym{ai}{
+    short = ai,
+    long  = artificial intelligence
+}
+
 \providecommand{\arch}{ArchLinux\xspace}
-\providecommand{\aur}{\textsc{aur}\xspace}
+
+\DeclareAcronym{aur}{
+    short = aur,
+    long  = ArchLinux User Repository
+}
+
+\DeclareAcronym{bb}{
+    short = bb,
+    long  = Big Blind
+}
+
 \providecommand{\BM}{BeanMaker\xspace}
 \providecommand{\bmvtwo}{\BM\textsc{v2}\xspace}
+
 \providecommand{\claudemd}{\texttt{CLAUDE.md}\xspace}
-\providecommand{\cli}{\textsc{cli}\xspace}
-\providecommand{\dhcp}{\textsc{dhcp}\xspace}
-\providecommand{\dns}{\textsc{dns}\xspace}
+
+\DeclareAcronym{cli}{
+    short = cli,
+    long  = Command Line Interface
+}
+
+\DeclareAcronym{dhcp}{
+    short = dhcp,
+    long  = Dynamic Host Configuration Protocol
+}
+
+\DeclareAcronym{dns}{
+    short = dns,
+    long  = Domain Name System
+}
+
+\DeclareAcronym{dnssec}{
+    short = dnssec,
+    long  = Domain Name System Security Extensions
+}
+
+\DeclareAcronym{gb}{
+    short = gb,
+    long  = Gigabyte
+}
+
 \providecommand{\github}{GitHub\xspace}
-\providecommand{\gnu}{\textsc{gnu}\xspace}
-\providecommand{\gpg}{\textsc{gpg}\xspace}
-\providecommand{\html}{\textsc{html}\xspace}
-\providecommand{\ip}{\textsc{ip}\xspace}
+
+\DeclareAcronym{gnu}{
+    short = gnu,
+    long  = Gnu's Not Unix!
+}
+
+\DeclareAcronym{gpg}{
+    short = gpg,
+    long  = \acs{gnu} Privacy Guard
+}
+
+\DeclareAcronym{html}{
+    short = html,
+    long  = Hypertext Markup Language
+}
+
+\DeclareAcronym{ip}{
+    short = ip,
+    long  = Internet Protocol
+}
+
 \providecommand{\ips}{\textsc{ip}s\xspace}
-\providecommand{\jdbc}{\textsc{jdbc}\xspace}
-\providecommand{\jsf}{\textsc{jsf}\xspace}
-\providecommand{\jsp}{\textsc{jsp}\xspace}
-\providecommand{\IT}{\textsc{it}\xspace}
-\providecommand{\lan}{\textsc{lan}\xspace}
+
+\DeclareAcronym{it}{
+    short = it,
+    long  = Information Technology
+}
+
+\DeclareAcronym{isp}{
+    short = isp,
+    long  = Internet Service Provider
+}
+
+\providecommand{\ipvFour}{\textsc{ip}v4\xspace}
+\providecommand{\ipvSix}{\textsc{ip}v6\xspace}
+
+\DeclareAcronym{jdbc}{
+    short = jdbc,
+    long  = Java Database Connectivity
+}
+
+\DeclareAcronym{jsf}{
+    short = jsf,
+    long  = Java Server Faces
+}
+
+\DeclareAcronym{jsp}{
+    short = jsp,
+    long  = Java Server Pages
+}
+
+\DeclareAcronym{kb}{
+    short = kb,
+    long  = Kilobyte
+}
+
+\DeclareAcronym{lan}{
+    short = lan,
+    long  = Local Area Network
+}
+
 \providecommand{\macadd}{\textsc{mac} address\xspace}
+
+\DeclareAcronym{mb}{
+    short = mb,
+    long  = Megabyte
+}
+
+\DeclareAcronym{mbr}{
+    short = mbr,
+    long  = Master Boot Record
+}
+
 \providecommand{\mdb}{MariaDB\xspace}
 \providecommand{\mmovil}{\emph{MasMovil}\xspace}
 \providecommand{\mysql}{MySQL\xspace}
 \providecommand{\OB}{Open\-BSD\xspace}
-\providecommand{\pc}{\textsc{pc}\xspace}
+
+\DeclareAcronym{pc}{
+    short = pc,
+    long  = Personal Computer
+}
+
+\DeclareAcronym{pf}{ % As in OpenBSD PF
+    short = pf,
+    long  = Packet Filter
+}
+
 \providecommand{\pgsql}{PostgreSQL\xspace}
-\providecommand{\psfive}{\textsc{ps}5\xspace}
-\providecommand{\rdp}{\textsc{rdp}\xspace}
+
+\DeclareAcronym{ps5}{
+    short = ps5,
+    long  = PlayStation 5
+}
+
+\DeclareAcronym{rdp}{
+    short = rdp,
+    long  = Remote Desktop Protocol
+}
+
 \providecommand{\readmemd}{\texttt{README.md}\xspace}
-\providecommand{\sql}{\textsc{sql}\xspace}
+
+\DeclareAcronym{sb}{
+    short = sb,
+    long  = Small Blind
+}
+
+\DeclareAcronym{sql}{
+    short = sql,
+    long  = Standard Query Language
+}
+
 \providecommand{\sqlt}{SQLite\xspace}
-\providecommand{\ssid}{\textsc{ssid}\xspace}
-\providecommand{\tcpip}{\textsc{tcp/ip}\xspace}
-\providecommand{\tv}{\textsc{tv}\xspace}
+
+\DeclareAcronym{ssh}{
+    short = ssh,
+    long  = Secure Shell
+}
+
+\DeclareAcronym{ssid}{
+    short = ssid,
+    long  = Service Set Identifier
+}
+
+\DeclareAcronym{tb}{
+    short = tb,
+    long  = Terabyte
+}
+
+\DeclareAcronym{tcp/ip}{
+    short = tcp/ip,
+    long  = Transfer Control Protocol/Internet Protocol
+}
+
+\DeclareAcronym{tv}{
+    short = tv,
+    long  = Television
+}
+
 \providecommand{\tvs}{\textsc{tv}s\xspace}
 \providecommand{\tigo}{\emph{Tigo}\xspace}
-\providecommand{\ups}{\textsc{ups}\xspace}
+
+\DeclareAcronym{uefi}{
+    short = uefi,
+    long  = Unified Extensible Firmware Interface
+}
+
+\DeclareAcronym{ups}{
+    short = ups,
+    long  = Uninterruptible Power Supply
+}
+
 \providecommand{\upses}{\textsc{ups}es\xspace}
-\providecommand{\vpn}{\textsc{vpn}\xspace}
-\providecommand{\wan}{\textsc{wan}\xspace}
+
+\DeclareAcronym{usb}{
+    short = usb,
+    long  = Universal Serial Bus
+}
+
+\DeclareAcronym{vpn}{
+    short = vpn,
+    long  = Virtual Private Network
+}
+
+\DeclareAcronym{wan}{
+    short = wan,
+    long  = Wide Area Network
+}
+
 \providecommand{\wifi}{Wi-Fi\xspace}
-\providecommand{\xml}{\textsc{xml}\xspace}
+
+\DeclareAcronym{xml}{
+    short = xml,
+    long  = Extensible Markup Language
+}
+
 \providecommand{\zyxel}{ZyXEL\xspace}
+
 
 % COMMANDS
 \providecommand{\ipaddr}[1]{\texttt{\StrSubstitute{#1}{.}{.\discretionary{}{}{}}}}
 
-\providecommand{\TODO}[1]{\textbf{[TODO: #1]}\xspace}
+\providecommand{\TODO}[1]{\textbf{[TODO: #1]}}
+
+\colorlet{cpinlinecodebg}{black!8!white}
+\newtcbox{\cpttbox}{%
+    on line,
+    colback=cpinlinecodebg,
+    colframe=cpinlinecodebg,
+    boxrule=0pt,
+    arc=2pt,
+    left=0.1em,
+    right=0.1em,
+    top=0.025em,
+    bottom=0.025em
+}
+\providecommand{\TT}[1]{\cpttbox{\mintinline{text}{#1}}}
+
+\colorlet{cplistingbg}{SlateGray!6!white}
+\providecommand{\FileListing}[4]{%
+    \begin{listing}
+    \caption{#1}
+    \label{#2}
+    \inputminted[bgcolor=cplistingbg, bgcolorpadding=0.5em]{#3}{#4}
+    \end{listing}%
+}
+
+% ENVIRONMENTS
+
+\colorlet{cptablehead}{SlateGray}
+\colorlet{cptableheadtext}{white}
+\colorlet{cptableoddrow}{SlateGray!8!white}
 
 \newenvironment{Table}[3]{
 
@@ -74,8 +306,8 @@
 
     \vspace*{2ex}
 
-    \begin{tabular}{#3}}{
-    \end{tabular}
+    \begin{tblr}{row{odd}={bg=cptableoddrow}, row{1}={bg=cptablehead,fg=cptableheadtext,font=\bfseries}, colspec={#3}}}{
+    \end{tblr}
     \end{center}
     \end{table}}
 
@@ -87,8 +319,8 @@
 
     \vspace*{2ex}
 
-    \begin{tabular}{#4}}{
-    \end{tabular}
+    \begin{tblr}{row{odd}={bg=cptableoddrow}, row{1}={bg=cptablehead,fg=cptableheadtext,font=\bfseries}, colspec={#4}}}{
+    \end{tblr}
     \end{center}
     \end{table}}
 
@@ -100,17 +332,102 @@
 
     \vspace*{2ex}
 
-    \begin{tabular}{#3}}{
-    \end{tabular}
+    \begin{tblr}{row{odd}={bg=cptableoddrow}, row{1}={bg=cptablehead,fg=cptableheadtext,font=\bfseries}, colspec={#3}}}{
+    \end{tblr}
     \end{center}
     \end{sidewaystable}}
 
+\newenvironment{Listing}[3]{
+    \VerbatimEnvironment
+    \begin{listing}[htbp]
+    \caption{#2}
+    \label{#3}
+    \begin{minted}[bgcolor=cplistingbg, bgcolorpadding=0.5em]{#1}}{
+    \end{minted}
+    \end{listing}
+}
+
 % BOXES
-\newtcolorbox{cpbox}[2]{colback=#1!5!white,colframe=#1!75!black,fonttitle=\bfseries,title={#2}}
-\newtcolorbox{warnbox}{colback=red!5!white,colframe=red!75!black,fonttitle=\bfseries,title={Warning}}
-\newtcolorbox{infobox}{colback=blue!5!white,colframe=blue!75!black,fonttitle=\bfseries,title={Info}}
-\newtcolorbox{todobox}{colback=yellow!5!white,colframe=yellow!75!black,fonttitle=\bfseries,title={\textsc{to do}}}
-% TODO: reimplement everything below cpbox using cpbox
+
+\colorlet{cpboxdanger}{FireBrick}
+\colorlet{cpboxwarning}{DarkOrange}
+\colorlet{cpboxinfo}{SteelBlue}
+\colorlet{cpboxtodo}{DarkOrchid}
+\colorlet{cpboxtip}{SeaGreen}
+\colorlet{cpboxfaq}{DarkCyan}
+\colorlet{cpboxformula}{DarkSlateBlue}
+
+\newtcolorbox{cpbox}[3]{
+    enhanced,
+    colback=#1!5!white,
+    colframe=#1!75!black,
+    title={\emoji{#2} \textbf{#3}},
+    left skip=1em,
+    right skip=1em,
+    shadow={2mm}{-1mm}{0mm}{black!50!white}
+}
+
+\newenvironment{dangerbox}
+{\begin{cpbox}{cpboxdanger}{doc-danger1}{Danger}}
+{\end{cpbox}}
+
+\newenvironment{warnbox}
+{\begin{cpbox}{cpboxwarning}{doc-warn1}{Warning}}
+{\end{cpbox}}
+
+\newenvironment{infobox}
+{\begin{cpbox}{cpboxinfo}{doc-info1}{Note}}
+{\end{cpbox}}
+
+\newenvironment{todobox}
+{\begin{cpbox}{cpboxtodo}{doc-pin1}{\textsc{to do}}}
+{\end{cpbox}}
+
+\newenvironment{tipbox}
+{\begin{cpbox}{cpboxtip}{doc-tip1}{Tip}}
+{\end{cpbox}}
+
+\newenvironment{faqbox}
+{\begin{cpbox}{cpboxfaq}{doc-question1}{Question}}
+{\end{cpbox}}
+
+% FORMULAE
+
+\ifcpgeneral@formulae@persection
+\newtcbtheorem[
+    auto counter,
+    number within=section,
+    list inside=eqs
+]{formulabox}{Formula}{
+    enhanced,
+    float,
+    colback=cpboxformula!5!white,
+    colframe=cpboxformula!75!black,
+    fonttitle=\bfseries,
+    title={#2},
+    left skip=1em,
+    right skip=1em,
+    shadow={2mm}{-1mm}{0mm}{black!50!white}
+}{eq}
+\else
+\newtcbtheorem[
+    auto counter,
+    list inside=eqs
+]{formulabox}{Formula}{
+    enhanced,
+    float,
+    colback=cpboxformula!5!white,
+    colframe=cpboxformula!75!black,
+    fonttitle=\bfseries,
+    title={#2},
+    left skip=1em,
+    right skip=1em,
+    shadow={2mm}{-1mm}{0mm}{black!50!white}
+}{eq}
+\fi
+
+\providecommand{\listofformulae}{\tcblistof[\section*]{eqs}{List of Formulae}}
+
 
 % HYPERTEXT LINKS CONFIGURATION
 \hypersetup{
