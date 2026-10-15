@@ -25,7 +25,7 @@
     \section{Overview}
 
     \bmvtwo is a Web Application Framework based on JavaEE Web Profile version 8.
-    It combines a code generation component with specific runtime components.
+    It is mainly used to create data management applications that require a multilingual interface.
     It augments and replace the original \BM framework.
 
     \begin{infobox}
@@ -43,35 +43,53 @@
         (And should be, if you plan to use such tools effectively.)
     \end{warnbox}
 
-    \subsection{Objectives}
+    \subsection{Data Storage}
 
-    \BM is a tool to develop multilingual data management web application.
+    \BM requires the presence of a \ac{rdbms}.
+    Currently only \mysql is supported.
 
-    The system is best used to create data-centric web applications that require a multilingual interface.
-    \BM requires the presence of a relational database to store the application data and also the internationalization
-    data, bypassing Java clumsy (in our opinion) resource files management.
-
-    \subsection{Technology Stack}
-
-    The current technology stack, as of version 2.4, is based on JavaEE Web Profile version 8 and \mysql.
-    So \BM expects to be running inside a JavaEE container and to have access to the database through a named
+    \BM expects to be running inside a JavaEE container and to have access to the database through a named
     \texttt{DataSource} connection set up in the container.
 
-    Authentication and access control are also typically configured in the container.
+    At least one \ac{db} must be connected to the application, with two mandatory tables to manage labels.
+    Our label system bypass Java's clumsy (in our opinion) resource file management.
+    See section~\vref{sec:i18n-tables} for a discussion on how these tables need to be set up.
 
-    The glue between pages is typically constructed on top of \ac{jsp}.
+    \BM runtime provides mechanisms to manipulate files: if the application needs to manage files
+    (which is usually the case), another table need to be set up, as well as a specific organisation
+    of directories on the server.
+    These elements are introduces in section~\vref{sec:file-mgmt}.
 
-    \subsection{Technology Stack Planned Evolution}
+    Finally, \BM expect the application data to be present in database tables and places some constraints
+    on their format.
+    See section~\vref(sec:db-fields) for the details.
 
-    The first planned upgrade is to move the system to the Jakarta namespace, through adoption of Jakarta 10 or 11.
-    Consequently, this will also allow us to update some libraries that are tightly coupled with the old JavaEE
-    way of doing things.
+    \subsection{Code Generation}
 
-    \subsection{Alternative Technology Stacks}
+    \BM relies heavily on code generation:
 
-    On the web side, we should study a possible integration with \ac{jsf} and by extension PrimeFaces.
-    On the desktop application side, we would like to be able to integrate the \BM framework with JavaFX.
-    On the server side, integrating with Spring Boot should be explored.
+    \TW
+
+    \subsection{Runtime}
+
+    \BM offers many runtime components.
+    Most of them dynamically create \ac{html} components that are inserted in the application pages.
+
+    Although \BM offers many tools to generate \ac{html} (\ac{html} generator library and Servlets),
+    it doesn't come with generic styles or a page navigation system.
+    These aspects are left entirely to the purview of the front-end developers, and any tool or framework
+    can be used.
+    This being said, \ac{jsp} is a natural fit to create the glue between pages, and Servlets can be used
+    for navigation.
+
+    \subsection{Authentication \& Access Control}
+
+    Authentication and access control are typically configured in the container.
+
+    \section{Modules}
+    \label{sec:modules}
+
+    \TW
 
     \section{Code Generation}
 
@@ -108,5 +126,19 @@
     \subsection{Console Applications}
 
     \TW
+
+    \section{Future Roadmap}
+
+    \subsection{Technology Stack Planned Evolution}
+
+    The first planned upgrade is to move the system to the Jakarta namespace, through adoption of Jakarta 10 or 11.
+    Consequently, this will also allow us to update some libraries that are tightly coupled with the old JavaEE
+    way of doing things.
+
+    \subsection{Alternative Technology Stacks}
+
+    On the web side, we should study a possible integration with \ac{jsf} and by extension PrimeFaces.
+    On the desktop application side, we would like to be able to integrate the \BM framework with JavaFX.
+    On the server side, integrating with Spring Boot should be explored.
 
 \end{document}
