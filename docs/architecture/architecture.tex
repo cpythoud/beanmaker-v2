@@ -12,6 +12,19 @@
 
 \newcommand{\TW}{\TODO{Write text\ldots}}
 
+\newcommand{\ModuleTable}[6]{%
+    \noindent
+    \begin{tblr}{row{odd}={bg=cptableoddrow}, column{1}={font=\bfseries}, cell{1-4}{2}={font=\ttfamily}, colspec={ll}}
+        Module             & #1 \\
+        Java Module        & #2 \\
+        Maven Module       & #3 \\
+        Dependencies       & #4 \\
+        Stage(s)           & #5 \\
+        Usable outside \BM & #6 \\
+    \end{tblr}
+    \vspace{2ex}%
+}
+
 % Document
 \begin{document}
 
@@ -56,19 +69,44 @@
     See section~\vref{sec:i18n-tables} for a discussion on how these tables need to be set up.
 
     \BM runtime provides mechanisms to manipulate files: if the application needs to manage files
-    (which is usually the case), another table need to be set up, as well as a specific organisation
+    (which is usually the case), another table needs to be set up, as well as a specific organization
     of directories on the server.
     These elements are introduces in section~\vref{sec:file-mgmt}.
 
     Finally, \BM expect the application data to be present in database tables and places some constraints
     on their format.
-    See section~\vref(sec:db-fields) for the details.
+    See section~\vref{sec:db-fields} for the details.
 
     \subsection{Code Generation}
 
-    \BM relies heavily on code generation:
+    \BM relies heavily on code generation, both when configuring the application and in its runtime.
 
-    \TW
+    \subsubsection{Source Code Generation Phase}
+
+    Given a database table, \BM generates a set of Java classes to represent,
+    manage and update the data it contains.
+
+    This is the code generation phase: typically, for each functionality, \BM generates two classes: a base class
+    that should never be modified and can be regenerated at will, for example if the database schema is modified
+    or a new version of \BM becomes available; and a customization class that inherits from the first base class.
+    The programmer can alter the behavior of the generated code by overloading methods of the base class
+    in the customization class.
+    Once created, the customization class should never be regenerated to avoid loosing code added by the programmer.
+
+    The code generation libraries are Java libraries that can be integrated into any compatible development tool.
+    We provide a \ac{cli} tool to exploit them, presented elsewhere.
+
+    \begin{warnbox}
+        There is also a web application code generator available.
+        It is out of date and should not be used as it cannot support the latest version of \bmvtwo.
+        It will eventually be updated, but it is not a priority for now.
+    \end{warnbox}
+
+    \subsubsection{Code Generation at Runtime}
+
+    At runtime, the generated code uses another code generator to dynamically create \ac{html} code to display
+    form and tables.
+    Here too, the programmer can intervene to modify the behavior of the generated code by overloading methods.
 
     \subsection{Runtime}
 
@@ -89,13 +127,108 @@
     \section{Modules}
     \label{sec:modules}
 
+    \BM is composed of nine Java modules.
+    They are synthetically introduced in this section.
+
+    \subsection{Module \emph{util}}
+    
+    \ModuleTable{util}{org.beanmaker.v2.util}{beanmaker2-util}{--none--}{code generation, runtime}{yes}
+
+    This module contains utility classes developed over time that are used across the other modules.
+
+    \subsection{Module \emph{database-sql}}
+
+    \ModuleTable{database-sql}{org.beanmaker.v2.database.sql}{beanmaker2-database-sql}
+    {--none--}{code generation, runtime}{yes}
+
+    \BM addresses the database directly through \ac{jdbc}.
+    This module contains all the database code, from basic operations to connect to the database to advanced
+    management of updates and transaction.
+
+    \subsection{Module \emph{codegen-java}}
+
+    \ModuleTable{codegen-java}{org.beanmaker.v2.codegen.java}{beanmaker2-codegen-jave}
+    {--none--}{code generation}{yes}
+
+    This module contains the Java code generator.
+
+    \subsection{Module \emph{codegen-html}}
+
+    \ModuleTable{codegen-html}{org.beanmaker.v2.codegen.html}{beanmaker2-codegen-html}
+    {--none--}{code generation, runtime}{yes}
+
+    This module contains code to dynamically generate \ac{xml} and \ac{html} code.
+    It is mostly used in the runtime to display \ac{html} elements like forms and tables.
+
+    \subsection{Module \emph{codegen}}
+
+    \ModuleTable{codegen}{org.beanmaker.v2.codegen}{beanmaker2-codegen}
+    {util database-sql codegen-java codegen-html}{code generation}{no}
+
+    This module is the heart of the code generation stage: it contains code that use the \emph{codegen-java} module
+    to generate the various Java classes that will be used by the runtime to form your application.
+
+    See section~\vref{sec:codegen} for a detailed presentation of the process.
+
+    \subsection{Module \emph{runtime}}
+
+    \ModuleTable{runtime}{org.beanmaker.v2.runtime}{beanmaker2-runtime}
+    {util database-sql codegen-html}{runtime}{no}
+
+    This vast module contains the runtime that glues together the classes generated during the code generation
+    stage.
+
+    See section~\vref{sec:runtime} for a detailed presentation of the mechanisms implemented in the runtime.
+
+    \subsection{Module \emph{console}}
+
+    \ModuleTable{console}{org.beanmaker.v2.console}{beanmaker2-console}
+    {--none--}{runtime}{yes}
+
+    This is a secondary runtime module useful when creating console applications.
+
+    \subsection{Module \emph{email}}
+
+    \ModuleTable{email}{org.beanmaker.v2.email}{beanmaker2-email}{util}{runtime}{yes}
+
+    This is a secondary runtime module that implements an abstract email sending mechanism.
+    Concrete implementation can then be created to actually send the messages.
+    This separation of concerns allows to substitue one method to another if need be without impacting
+    the logic of message creation and distribution.
+
+    \subsection{Module \emph{email-smtp}}
+
+    \ModuleTable{email-smtp}{org.beanmaker.v2.email.smtp}{beanmaker2-email-smtp}{email}{runtime}{yes}
+
+    This secondary runtime module contains an \ac{smtp} implementation of the abstract email sending mechanism
+    defined in module \emph{email}.
+
+    \section{Database Specifications}
+
+    \TW
+
+    \subsection{Labels and Internationalization}
+    \label{sec:i18n-tables}
+
+    \TW
+
+    \subsection{File Management}
+    \label{sec:file-mgmt}
+
+    \TW
+
+    \subsection{Special Fields}
+    \label{sec:db-fields}
+
     \TW
 
     \section{Code Generation}
+    \label{sec:codegen}
 
     \TW
 
     \section{Runtime}
+    \label{sec:runtime}
 
     \TW
 
