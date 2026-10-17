@@ -3,7 +3,7 @@
 %! Date = 8/30/26
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{cp-general}[2026-10-16 My LaTeX Baseline Style v1.2.2]
+\ProvidesPackage{cp-general}[2026-10-17 My LaTeX Baseline Style v1.3]
 
 \RequirePackage[text={175mm,250mm}]{geometry}
 \RequirePackage{xspace}
@@ -41,7 +41,7 @@
     long  = artificial intelligence
 }
 
-\providecommand{\arch}{ArchLinux\xspace}
+\newcommand{\arch}{ArchLinux\xspace}
 
 \DeclareAcronym{aur}{
     short = aur,
@@ -53,10 +53,10 @@
     long  = Big Blind
 }
 
-\providecommand{\BM}{BeanMaker\xspace}
-\providecommand{\bmvtwo}{\BM\textsc{v2}\xspace}
+\newcommand{\BM}{BeanMaker\xspace}
+\newcommand{\bmvtwo}{\BM\textsc{v2}\xspace}
 
-\providecommand{\claudemd}{\texttt{CLAUDE.md}\xspace}
+\newcommand{\claudemd}{\texttt{CLAUDE.md}\xspace}
 
 \DeclareAcronym{cli}{
     short = cli,
@@ -88,7 +88,7 @@
     long  = Gigabyte
 }
 
-\providecommand{\github}{GitHub\xspace}
+\newcommand{\github}{GitHub\xspace}
 
 \DeclareAcronym{gnu}{
     short = gnu,
@@ -110,7 +110,7 @@
     long  = Internet Protocol
 }
 
-\providecommand{\ips}{\textsc{ip}s\xspace}
+\newcommand{\ips}{\textsc{ip}s\xspace}
 
 \DeclareAcronym{it}{
     short = it,
@@ -122,8 +122,8 @@
     long  = Internet Service Provider
 }
 
-\providecommand{\ipvFour}{\textsc{ip}v4\xspace}
-\providecommand{\ipvSix}{\textsc{ip}v6\xspace}
+\newcommand{\ipvFour}{\textsc{ip}v4\xspace}
+\newcommand{\ipvSix}{\textsc{ip}v6\xspace}
 
 \DeclareAcronym{jdbc}{
     short = jdbc,
@@ -150,7 +150,7 @@
     long  = Local Area Network
 }
 
-\providecommand{\macadd}{\textsc{mac} address\xspace}
+\newcommand{\macadd}{\textsc{mac} address\xspace}
 
 \DeclareAcronym{mb}{
     short = mb,
@@ -162,10 +162,10 @@
     long  = Master Boot Record
 }
 
-\providecommand{\mdb}{MariaDB\xspace}
-\providecommand{\mmovil}{\emph{MasMovil}\xspace}
-\providecommand{\mysql}{MySQL\xspace}
-\providecommand{\OB}{Open\-BSD\xspace}
+\newcommand{\mdb}{MariaDB\xspace}
+\newcommand{\mmovil}{\emph{MasMovil}\xspace}
+\newcommand{\mysql}{MySQL\xspace}
+\newcommand{\OB}{Open\-BSD\xspace}
 
 \DeclareAcronym{pc}{
     short = pc,
@@ -177,7 +177,7 @@
     long  = Packet Filter
 }
 
-\providecommand{\pgsql}{PostgreSQL\xspace}
+\newcommand{\pgsql}{PostgreSQL\xspace}
 
 \DeclareAcronym{ps5}{
     short = ps5,
@@ -194,7 +194,7 @@
     long  = Remote Desktop Protocol
 }
 
-\providecommand{\readmemd}{\texttt{README.md}\xspace}
+\newcommand{\readmemd}{\texttt{README.md}\xspace}
 
 \DeclareAcronym{sb}{
     short = sb,
@@ -206,7 +206,7 @@
     long  = Standard Query Language
 }
 
-\providecommand{\sqlt}{SQLite\xspace}
+\newcommand{\sqlt}{SQLite\xspace}
 
 \DeclareAcronym{smtp}{
     short = smtp,
@@ -238,8 +238,8 @@
     long  = Television
 }
 
-\providecommand{\tvs}{\textsc{tv}s\xspace}
-\providecommand{\tigo}{\emph{Tigo}\xspace}
+\newcommand{\tvs}{\textsc{tv}s\xspace}
+\newcommand{\tigo}{\emph{Tigo}\xspace}
 
 \DeclareAcronym{uefi}{
     short = uefi,
@@ -251,7 +251,7 @@
     long  = Uninterruptible Power Supply
 }
 
-\providecommand{\upses}{\textsc{ups}es\xspace}
+\newcommand{\upses}{\textsc{ups}es\xspace}
 
 \DeclareAcronym{usb}{
     short = usb,
@@ -268,20 +268,20 @@
     long  = Wide Area Network
 }
 
-\providecommand{\wifi}{Wi-Fi\xspace}
+\newcommand{\wifi}{Wi-Fi\xspace}
 
 \DeclareAcronym{xml}{
     short = xml,
     long  = Extensible Markup Language
 }
 
-\providecommand{\zyxel}{ZyXEL\xspace}
+\newcommand{\zyxel}{ZyXEL\xspace}
 
 
 % COMMANDS
-\providecommand{\ipaddr}[1]{\texttt{\StrSubstitute{#1}{.}{.\discretionary{}{}{}}}}
+\newcommand{\ipaddr}[1]{\texttt{\StrSubstitute{#1}{.}{.\discretionary{}{}{}}}}
 
-\providecommand{\TODO}[1]{\textbf{[TODO: #1]}}
+\newcommand{\TODO}[1]{\textbf{[TODO: #1]}}
 
 \colorlet{cpinlinecodebg}{black!8!white}
 \newtcbox{\cpttbox}{%
@@ -295,10 +295,10 @@
     top=0.025em,
     bottom=0.025em
 }
-\providecommand{\TT}[1]{\cpttbox{\mintinline{text}{#1}}}
+\newcommand{\TT}[1]{\cpttbox{\mintinline{text}{#1}}}
 
 \colorlet{cplistingbg}{SlateGray!6!white}
-\providecommand{\FileListing}[4]{%
+\newcommand{\FileListing}[4]{%
     \begin{listing}
     \caption{#1}
     \label{#2}
@@ -312,7 +312,7 @@
 \colorlet{cptableheadtext}{white}
 \colorlet{cptableoddrow}{SlateGray!8!white}
 
-\newenvironment{Table}[3]{
+\NewDocumentEnvironment{Table}{m m m O{}}{
 
     \begin{table}[htbp]
     \begin{center}
@@ -321,7 +321,7 @@
 
     \vspace*{2ex}
 
-    \begin{tblr}{row{odd}={bg=cptableoddrow}, row{1}={bg=cptablehead,fg=cptableheadtext,font=\bfseries}, colspec={#3}}}{
+    \begin{tblr}{row{odd}={bg=cptableoddrow}, row{1}={bg=cptablehead,fg=cptableheadtext,font=\bfseries}, colspec={#3}, #4}}{
     \end{tblr}
     \end{center}
     \end{table}}
@@ -441,7 +441,7 @@
 }{eq}
 \fi
 
-\providecommand{\listofformulae}{\tcblistof[\section*]{eqs}{List of Formulae}}
+\newcommand{\listofformulae}{\tcblistof[\section*]{eqs}{List of Formulae}}
 
 
 % HYPERTEXT LINKS CONFIGURATION

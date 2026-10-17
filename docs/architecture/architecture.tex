@@ -207,6 +207,47 @@
 
     \TW
 
+    \subsection{Special Fields}
+    \label{sec:db-fields}
+
+    \begin{Table}{Database Table Special Fields}{tab:special-fields}{llc}[cell{2-Z}{1-2}={font=\ttfamily}]
+        ReservedDatabaseField & Default field name & Implemented \\
+        ID                    & id                 & yes \\
+        SID                   & sid                & yes \\
+        LAST\_UPDATE          & bean\_last\_update & no  \\
+        MODIFIED\_BY          & bean\_modified\_by & no  \\
+        ITEM\_ORDER           & item\_order        & yes \\
+        VERSION               & bean\_version      & yes \\
+        ID\_ORIGINAL\_BEAN    & id\_original\_bean & yes \\
+    \end{Table}
+
+    \TW
+
+    \subsection{Supported Data Types}
+
+    \TW
+
+    \subsubsection{Dealing with Numbers}
+
+    \TW
+
+    \subsubsection{Dealing with Temporal Data}
+
+    \TW
+
+    \subsubsection{Dealing with Text}
+
+    \TW
+
+    \subsubsection{Dealing with Blobs and Files}
+
+    There is no support in \BM for managing files and/or binary data directly in the database.
+    It is an opinionated design decision, as these facilities (blob fields, etc.) are often abused and lead to database
+    performance problems.
+
+    We have implemented a dedicated file management system, presented in section~\vref{sec:file-mgmt}, where files
+    are referenced from the database but stored outside it in a dedicated area.
+
     \subsection{Labels and Internationalization}
     \label{sec:i18n-tables}
 
@@ -214,11 +255,6 @@
 
     \subsection{File Management}
     \label{sec:file-mgmt}
-
-    \TW
-
-    \subsection{Special Fields}
-    \label{sec:db-fields}
 
     \TW
 
