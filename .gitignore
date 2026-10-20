@@ -9,6 +9,9 @@ beanmaker2-runtime/src/main/diagrams/*.png
 beanmaker2-runtime/src/main/diagrams/*.svg
 docs/**/*.aux
 docs/**/*.log
+docs/**/*.lol
+docs/**/*.lot
 docs/**/*.pdf
 docs/**/*.toc
 docs/**/deploy.sh
+docs/**/_minted

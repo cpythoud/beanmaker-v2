@@ -35,6 +35,9 @@
 
     \tableofcontents
 
+    \listoftables
+    \listoflistings
+
     \section{Overview}
 
     \bmvtwo is a Web Application Framework based on JavaEE Web Profile version 8.
@@ -55,6 +58,24 @@
         This document can be fed to \ac{ai} agents.
         (And should be, if you plan to use such tools effectively.)
     \end{warnbox}
+
+    \subsection{The Notion of \emph{Bean}}
+
+    Originally \BM was conceived as a way to map a database table to a \emph{bean}.
+    This approach was inspired by the Java beans standard,
+    although we never strictly followed the official specifications.
+
+    From generating a simple class with \TT{getField()} and \TT{setField(...)}, \BM has evolved into a code generator
+    supporting many features:
+    \begin{itemize}
+        \item Separation between read-only, immutable, data and editors for modification.
+        \item \ac{html} form generation.
+        \item Large, sortable and searchable, \ac{html} tables.
+        \item Management servlets.
+        \item Large multi-functional runtime.
+        \item Etc.
+    \end{itemize}
+
 
     \subsection{Data Storage}
 
@@ -205,53 +226,281 @@
 
     \section{Database Specifications}
 
-    \TW
+    This section presents the database functionalities supported by \BM.
+    It also introduces all constraints placed on the database.
+    When Java classes are mentioned in the following subsections, it should be assumed that they belong
+    to the package \TT{org.beanmaker.v2.codegen} in the module of the same name,
+    unless specified otherwise.
 
     \subsection{Special Fields}
     \label{sec:db-fields}
 
-    \begin{Table}{Database Table Special Fields}{tab:special-fields}{llc}[cell{2-Z}{1-2}={font=\ttfamily}]
-        ReservedDatabaseField & Default field name & Implemented \\
-        ID                    & id                 & yes \\
-        SID                   & sid                & yes \\
-        LAST\_UPDATE          & bean\_last\_update & no  \\
-        MODIFIED\_BY          & bean\_modified\_by & no  \\
-        ITEM\_ORDER           & item\_order        & yes \\
-        VERSION               & bean\_version      & yes \\
-        ID\_ORIGINAL\_BEAN    & id\_original\_bean & yes \\
+    The enum \TT{ReservedDatabaseField} defines all expected reserved files.
+    Their actual name in the database is parametrizable through an implementation
+    of the \TT{ReservedDatabaseFieldManager} interface.
+    In practice, though, the field names defined in \TT{DefaultReservedDatabaseFieldManager}
+    are most commonly used.
+    These names are the ones used in table~\vref{tab:special-fields},
+    that lists all reserved field names and their use.
+
+    These fields will be described in detail in the next subsections.
+
+    \begin{Table}{Database Table Special Fields}{tab:special-fields}{lllc}[cell{2-Z}{1-2}={font=\ttfamily}]
+        ReservedDatabaseField & Default field name & \acs{sql} Type                       & Implemented \\
+        ID                    & id                 & any unsigned integer                 & yes \\
+        SID                   & sid                & any text of length 32$+$             & yes \\
+        LAST\_UPDATE          & bean\_last\_update & \TT{TIMESTAMP}                       & no  \\
+        MODIFIED\_BY          & bean\_modified\_by & \TT{CHAR} or \TT{VARCHAR} big enough & no  \\
+        ITEM\_ORDER           & item\_order        & same as \TT{id} field in table       & yes \\
+        VERSION               & bean\_version      & any unsigned integer                 & yes \\
+        ID\_ORIGINAL\_BEAN    & id\_original\_bean & same as \TT{id} field in table       & yes \\
     \end{Table}
 
-    \TW
+    \subsubsection{ID}
 
-    \subsection{Supported Data Types}
+    The \TT{ID} field (default field name is \TT{id}) is the only mandatory field in a table so that it can be
+    managed by \BM.
+    It must be of an unsigned integer type, unique and the table primary key.
+    Both the runtime and the generated code assume these facts to be true.
+    The \BM \ac{cli} tool won't let you generate code files if any of these conditions is not met.
 
-    \TW
+    \TT{ID} fields are used as foreign keys to connect database tables.
+    It serves a similar purpose in Java code to interconnect beans.
 
-    \subsubsection{Dealing with Numbers}
+    \subsubsection{SID}
 
-    \TW
+    The \TT{SID} field (default field name is \TT{sid}) is optional.
+    It's an abbreviation for \emph{Secure ID}.
+    It should be used when displaying or using the \TT{ID} field of a bean publicly could create a security
+    issue.
+    A typical case is when a bean identifier is used in the address bar of a navigator: you don't want the user
+    to be able to guess the \TT{ID} of another bean they shouldn't have access to.
 
-    \subsubsection{Dealing with Temporal Data}
+    \begin{warnbox}
+        Building secured access control is way beyond the scope of this document, but let's just say
+        that you should not rely exclusively on \TT{SID} fields to restrict access to your application data.
+    \end{warnbox}
 
-    \TW
+    When an \TT{SID} field is present, the code generator includes the appropriate code in the generated source
+    files.
+    These hooks are then exploited by the runtime to protect your data.
 
-    \subsubsection{Dealing with Text}
+    \subsubsection{LAST\_UPDATE}
 
-    \TW
+    The field \TT{LAST_UPDATE} (default field name is \TT{bean_last_update}) is not currently implemented in \bmvtwo.
+    It used to be present in early versions of \bmvone, but was scarcely used and wasn't ported to \bmvtwo.
+    It will be reintroduced at some point.
 
-    \subsubsection{Dealing with Blobs and Files}
+    The functionality stores the date of the last update to this line in the database table.
+    When the data is read for modification, the runtime records the \TT{LAST_UPDATE} field value and compares
+    it to the current value in the database when the update is about to be applied;
+    if the value has changed, it means that another part of the program as already modified the data and the
+    update is not allowed to proceed.
 
-    There is no support in \BM for managing files and/or binary data directly in the database.
-    It is an opinionated design decision, as these facilities (blob fields, etc.) are often abused and lead to database
-    performance problems.
+    \subsubsection{MODIFIED\_BY}
 
-    We have implemented a dedicated file management system, presented in section~\vref{sec:file-mgmt}, where files
-    are referenced from the database but stored outside it in a dedicated area.
+    The field \TT{MODIFIED_BY} (default field name is \TT{bean_modified_by}) is not currently implemented in \bmvtwo.
+    It used to be present in early versions of \bmvone, but was scarcely used and wasn't ported to \bmvtwo.
+    It will be reintroduced at some point.
+
+    In a web application context, the \TT{MODIFIED_BY} was used to record
+    the current user\footnote{Via \TT{HttpServletRequest.getRemoteUser()}}
+    as the author of the last modification to the record.
+
+    \subsubsection{ITEM\_ORDER}
+
+    The field \TT{ITEM_ORDER} (default field name is \TT{item_order}) is used to order records in a database table.
+    Its type should be the same as the table \TT{ID} field.
+
+    The ordering can be absolute (concerns the whole table) or relative (concerns groups of records in the table).
+    To define a relative ordering, the table must contain a bean reference field
+    (see section~\vref{sec:data-bean-reference}): a group is defined as all the records pointing to the same
+    bean reference, and they are ordered separately from records associated with a different reference.
+
+    \subsubsection{VERSION \& ID\_ORIGINAL\_BEAN}
+
+    The fields \TT{VERSION} (default field name is \TT{bean_version}) and \TT{ID_ORIGINAL_BEAN}
+    (default field name is \TT{id_original_bean}) are used to implement an advanced feature where
+    previous versions of a record are stored in the same table.
+
+    \TT{VERSION} is incremented every time a modification is made and \TT{ID_ORIGINAL_BEAN} points to the
+    first version of the record.
+    Your application will show the latest version to its users most of the time, but will be aware of the previous
+    versions for statistics, aggregations, history preservation, or any other purpose that might require
+    a record of past versions.
+
+    When \TT{VERSION} and \TT{ID_ORIGINAL_BEAN} fields are present,
+    the code generator will include the appropriate code in the generated source files,
+    which will then allow the runtime to manage your versioned data.
+    Both fields must be present, otherwise the code generator will generate an exception.
+    The \BM \ac{cli} tool will also check that both fields are present.
+
+    \subsection{Beanmaker Data Types}
+
+    This section presents the standard \emph{data types} supported by \BM.
+    Table~\vref{tab:bm-data-types} list them all, with their associated \ac{sql} and Java type(s).
+
+    \begin{Table}{\BM Data Types}{tab:bm-data-types}{lll}[cell{2-Z}{1}={font=\itshape},cell{2-Z}{3}={font=\ttfamily}]
+        \BM Data Type    & \acs{sql} data type          & Java type                            \\
+        Integer          & any integer type             & java.lang.Long / java.lang.Integer   \\
+        Decimal Value    & any integer type             & org.beanmaker.v2.util.DecimalValue   \\
+        Money (obsolete) & any integer type             & org.beanmaker.v2.util.Money          \\
+        Boolean          & \texttt{UNSIGNED TINYINT}(1) & java.lang.Boolean                    \\
+        Date             & \texttt{DATE}                & java.sql.Date                        \\
+        Time             & \texttt{TIME}                & java.sql.Time                        \\
+        Timestamp        & \texttt{TIMESTAMP}           & java.sql.Timestamp                   \\
+        Text             & any text type                & java.lang.String                     \\
+        Label            & any unsigned integer type    & org.beanmaker.v2.runtime.DbBeanLabel \\
+        File             & any unsigned integer type    & org.beanmaker.v2.runtime.DbBeanFile  \\
+        Bean Reference   & any unsigned integer type    & long                                 \\
+    \end{Table}
+
+    \subsubsection{\textit{Integer}}
+    \label{sec:type-integer}
+
+    As its name indicates, the \textit{Integer} type is used to represent integer numbers.
+    The corresponding database field can be of any integer type.
+    The Java type used will depend on the size of the \ac{sql} type and will be either a \TT{java.lang.Integer}
+    or a \TT{java.lang.Long} (for \mysql \TT{UNSIGNED INT} and above for example).
+
+    It should be noted that we use Java object types to represent integer numbers and not primitive types.
+    The object types can be \TT{null}, which is useful to represent a missing/absent value.
+
+    \subsubsection{\textit{Decimal Value} and \textit{Money}}
+
+    The \textit{Decimal Value} type is used to represent floating point values.
+    It is supported by the classes \TT{DecimalValue}, \TT{DecimalValueFormat} and \TT{DecimalValueParser}
+    in the \TT{org.beanmaker.v2.util} package.
+
+    As you can see from table~\vref{tab:bm-data-types}, all numerical values are represented as integers
+    in the database.
+    It is a deliberate choice to avoid having to manage rounding errors and floating point calculations
+    at the database level.
+    As we extend \BM to support other database engines beside \mysql, we hope this decision will help
+    us avoid potential behavior differences between the databases.
+    For these reasons, \textit{Decimal Value} data is stored as integers in the database.
+
+    \textit{Decimal Value} types should be used for all decimal numbers, in particular currency values.
+    \TT{DecimalValue} and associated classes offer many facilities to convert to and from other Java
+    numeric types, like \TT{float}, \TT{double} or \TT{java.math.BigDecimal}.
+
+    The \textit{Money} type, supported by classes \TT{Money} and \TT{MoneyFormat} in package
+    \TT{org.beanmaker.v2.util} is an older implementation of the \textit{Decimal Value} approach
+    and is now obsolete.
+    It should not be used in new projects and will be deprecated, then removed, in future versions of \BM.
+
+    \subsubsection{\textit{Boolean}}
+
+    \textit{Boolean} types are represented by the java class \TT{java.lang.Boolean} and, in the database,
+    by convention, by a field of type \TT{UNSIGNED TINYINT} of size 1.
+    If these conditions are not followed the field will be detected as an \textit{Integer}.
+
+    As for the \textit{Integer} type (see section~\ref{sec:type-integer}), we choose to use the Java object type
+    instead of the primitive to allow \TT{null} to represent a missing value.
+
+    \begin{todobox}
+        When adding support for other databases beside \mysql, check if the \ac{sql} type convention need
+        to be adapted or made specific to each database engine.
+    \end{todobox}
+
+    \subsubsection{Dealing with Other Number Types}
+
+    If an application needs some number type that cannot be represented by any of the above types, its value
+    should be stored as a text representation in the database.
+    Then use an ad hoc Java class to process the data.
+
+    \subsubsection{Temporal Data: \textit{Date}, \textit{Time} and \textit{Timestamp}}
+
+    To process temporal data (\textit{Date}, \textit{Time} and \textit{Timestamp}),
+    we use the standard \ac{sql} types and the corresponding Java types
+    from the \TT{java.sql} package.
+
+    \begin{todobox}
+        In a future version of Beanmaker, we'll replace the old types from \TT{java.sql} by their modern
+        variants: \TT{LocalDate}, \TT{LocalTime}, \TT{LocalDateTime} from the \TT{java.time} package.
+    \end{todobox}
+
+    \subsubsection{\textit{Text}}
+
+    \textit{Text} type data can be represented by any \ac{sql} text types and stored in a \TT{java.lang.String}
+    on the Java side.
+
+    \subsubsection{\textit{Label}}
+    \label{sec:type-label}
+
+    The \textit{Label} type is used to represent multilingual character strings.
+    It is represented in the database by an unsigned integer type.
+    This integer is actually a foreign key pointing to the Label Table in the database.
+    From there, the appropriate string can be obtained for the current or requested language.
+
+    On the Java side, \TT{DbBeanLabel} and associated classes from the \TT{org.beanmaker.v2.runtime}
+    package are used to manage labels.
+
+    See section~\vref{sec:i18n-tables} for a complete description of the label infrastructure.
+
+    \subsubsection{\textit{File}}
+
+    The \textit{File} type is used to represent a file in the application.
+    It is represented in the database by an unsigned integer type.
+    From there, the file information can be obtained from the File Table in the database.
+
+    On the Java side, a file is represented by the interface \TT{org.beanmaker.v2.runtime.DbBeanFile}.
+
+    In \BM, files are referenced in the database and stored on the file system in a dedicated area.
+    See section~\vref{sec:file-mgmt} for a complete description of the file management system.
+
+    \begin{infobox}
+        There is no support in \BM for managing files and/or binary data directly in the database.
+        It is an opinionated design decision, as these facilities (blob fields, etc.)
+        are often abused and lead to database performance problems.
+    \end{infobox}
+
+    \subsubsection{\textit{Bean Reference}}
+    \label{sec:data-bean-reference}
+
+    The \textit{Bean Reference} type is used to represent relationships between tables/beans.
+    It is stored as a foreign key in the database (therefore, its unsigned integer type must be the same
+    as the one for the primary key in the other table).
+
+    On the Java side, the code generator creates classes that manage object relationships and creation.
+    When a bean \texttt{ID} is referenced in Java code, it is always stored as a \TT{long}.
+    See the discussion of the runtime (section~\vref{sec:runtime}) for the detail.
 
     \subsection{Labels and Internationalization}
     \label{sec:i18n-tables}
 
     \TW
+
+    \begin{Table}{Language Table}{tab:language-table}{lll}[cell{3-Y}{2}={font=\itshape},cell{3-Y}{3}={font=\ttfamily}]
+        Field                            & \BM Data Type    & \acs{sql} data type \\
+        id                               &                  & any unsigned int    \\
+        name                             & Text             & VARCHAR(64)         \\
+        iso                              & Text             & VARCHAR(3)          \\
+        region                           & Text             & VARCHAR(4)          \\
+        space\_before\_high\_punctuation & Boolean          & UNSIGNED TINYINT(1) \\
+        default\_language                & Boolean          & UNSIGNED TINYINT(1) \\
+        active                           & Boolean          & UNSIGNED TINYINT(1) \\
+        item\_order                      &                  & same as id field    \\
+    \end{Table}
+
+    \FileListing{Language Table \acs{sql}}{lst:language-table-sql}{sql}{languages.sql}
+
+    \begin{Table}{Language Table}{tab:label-table}{lll}
+        Field                            & \BM Data Type & \acs{sql} data type   \\
+        id                               &               & any unsigned int      \\
+        name                             & \textit{Text} & \texttt{VARCHAR(128)} \\
+    \end{Table}
+
+    \FileListing{Label Table \acs{sql}}{lst:label-table-sql}{sql}{labels.sql}
+
+    \begin{Table}{Language Table}{tab:label-data-table}{lll}
+        Field                            & \BM Data Type           & \acs{sql} data type   \\
+        id                               &                         & any unsigned int      \\
+        id\_language                     & \textit{Bean Reference} & \texttt{VARCHAR(128)} \\
+        data                             & \textit{Text}           & \texttt{TEXT}         \\
+    \end{Table}
+
+    \FileListing{Label Data Table \acs{sql}}{lst:label-data-table-sql}{sql}{label_data.sql}
 
     \subsection{File Management}
     \label{sec:file-mgmt}
