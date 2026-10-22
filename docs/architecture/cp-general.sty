@@ -3,7 +3,7 @@
 %! Date = 8/30/26
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{cp-general}[2026-10-19 My LaTeX Baseline Style v1.3.1]
+\ProvidesPackage{cp-general}[2026-10-22 My LaTeX Baseline Style v1.4.1]
 
 \RequirePackage[text={175mm,250mm}]{geometry}
 \RequirePackage{xspace}
@@ -17,6 +17,8 @@
 \RequirePackage{acro}
 \RequirePackage{tabularray}
 \RequirePackage{emojinames}
+\RequirePackage{luacolor}
+\RequirePackage{lua-ul}
 
 % PACKAGE OPTIONS
 
@@ -106,12 +108,27 @@
     long  = Hypertext Markup Language
 }
 
+\DeclareAcronym{i18n}{
+    short = i18n,
+    long  = Internationalization
+}
+
 \DeclareAcronym{ip}{
     short = ip,
     long  = Internet Protocol
 }
 
+\newcommand{\ipvFour}{\textsc{ip}v4\xspace}
+\newcommand{\ipvSix}{\textsc{ip}v6\xspace}
+
 \newcommand{\ips}{\textsc{ip}s\xspace}
+
+\DeclareAcronym{iso}{
+    short = iso,
+    long  = International Organization for Standardization
+}
+
+\newcommand{\ISO}[1]{\acs{iso}~#1}
 
 \DeclareAcronym{it}{
     short = it,
@@ -122,9 +139,6 @@
     short = isp,
     long  = Internet Service Provider
 }
-
-\newcommand{\ipvFour}{\textsc{ip}v4\xspace}
-\newcommand{\ipvSix}{\textsc{ip}v6\xspace}
 
 \DeclareAcronym{jdbc}{
     short = jdbc,
@@ -285,18 +299,54 @@
 \newcommand{\TODO}[1]{\textbf{[TODO: #1]}}
 
 \colorlet{cpinlinecodebg}{black!8!white}
-\newtcbox{\cpttbox}{%
-    on line,
-    colback=cpinlinecodebg,
-    colframe=cpinlinecodebg,
-    boxrule=0pt,
-    arc=2pt,
-    left=0.1em,
-    right=0.1em,
-    top=0.025em,
-    bottom=0.025em
+\DeclareUrlCommand\cpcodeurl{%
+    \urlstyle{tt}%
 }
-\newcommand{\TT}[1]{\cpttbox{\mintinline{text}{#1}}}
+\newcommand{\TT}[1]{%
+    \begingroup
+    \LuaULSetHighLightColor{cpinlinecodebg}%
+    \highLight{\cpcodeurl{#1}}%
+    \endgroup
+}
+
+% Like \TT, for fully qualified Java names: line breaks are allowed after dots and inside CamelCase words,
+% without any hyphen. Breaks on dots are preferred (lower penalty).
+\directlua{
+    cpgeneral = cpgeneral or {}
+    local function isupper(c) return c and c >= 65 and c <= 90 end
+    local function islower(c) return c and c >= 97 and c <= 122 end
+    local function isdigit(c) return c and c >= 48 and c <= 57 end
+    function cpgeneral.javaref(s, dotpenalty, camelpenalty)
+        local start = 1
+        for i = 1, string.len(s) - 1 do
+            local c, d, e = string.byte(s, i, i + 2)
+            local p = nil
+            if c == 46 then
+                p = dotpenalty
+            elseif (islower(c) or isdigit(c)) and isupper(d) then
+                p = camelpenalty
+            elseif isupper(c) and isupper(d) and islower(e) then
+                p = camelpenalty
+            end
+            if p then
+                tex.sprint(-2, string.sub(s, start, i))
+                tex.sprint(string.char(92) .. "penalty" .. p .. " ")
+                start = i + 1
+            end
+        end
+        tex.sprint(-2, string.sub(s, start))
+    end
+}
+\newcommand{\cpjavarefdotpenalty}{0}
+\newcommand{\cpjavarefcamelpenalty}{100}
+\newcommand{\javaref}[1]{%
+    \begingroup
+    \LuaULSetHighLightColor{cpinlinecodebg}%
+    \highLight{\ttfamily\language\l@nohyphenation
+        \directlua{cpgeneral.javaref("\luaescapestring{\detokenize{#1}}",
+            \cpjavarefdotpenalty, \cpjavarefcamelpenalty)}}%
+    \endgroup
+}
 
 \colorlet{cplistingbg}{SlateGray!6!white}
 \newcommand{\FileListing}[4]{%

@@ -229,16 +229,16 @@
     This section presents the database functionalities supported by \BM.
     It also introduces all constraints placed on the database.
     When Java classes are mentioned in the following subsections, it should be assumed that they belong
-    to the package \TT{org.beanmaker.v2.codegen} in the module of the same name,
+    to the package \javaref{org.beanmaker.v2.codegen} in the module of the same name,
     unless specified otherwise.
 
     \subsection{Special Fields}
     \label{sec:db-fields}
 
-    The enum \TT{ReservedDatabaseField} defines all expected reserved files.
+    The enum \javaref{ReservedDatabaseField} defines all expected reserved files.
     Their actual name in the database is parametrizable through an implementation
-    of the \TT{ReservedDatabaseFieldManager} interface.
-    In practice, though, the field names defined in \TT{DefaultReservedDatabaseFieldManager}
+    of the \javaref{ReservedDatabaseFieldManager} interface.
+    In practice, though, the field names defined in \javaref{DefaultReservedDatabaseFieldManager}
     are most commonly used.
     These names are the ones used in table~\vref{tab:special-fields},
     that lists all reserved field names and their use.
@@ -304,7 +304,7 @@
     It will be reintroduced at some point.
 
     In a web application context, the \TT{MODIFIED_BY} was used to record
-    the current user\footnote{Via \TT{HttpServletRequest.getRemoteUser()}}
+    the current user\footnote{Via \javaref{HttpServletRequest.getRemoteUser()}}
     as the author of the last modification to the record.
 
     \subsubsection{ITEM\_ORDER}
@@ -360,8 +360,8 @@
 
     As its name indicates, the \textit{Integer} type is used to represent integer numbers.
     The corresponding database field can be of any integer type.
-    The Java type used will depend on the size of the \ac{sql} type and will be either a \TT{java.lang.Integer}
-    or a \TT{java.lang.Long} (for \mysql \TT{UNSIGNED INT} and above for example).
+    The Java type used will depend on the size of the \ac{sql} type and will be either a \javaref{java.lang.Integer}
+    or a \javaref{java.lang.Long} (for \mysql \TT{UNSIGNED INT} and above for example).
 
     It should be noted that we use Java object types to represent integer numbers and not primitive types.
     The object types can be \TT{null}, which is useful to represent a missing/absent value.
@@ -369,8 +369,8 @@
     \subsubsection{\textit{Decimal Value} and \textit{Money}}
 
     The \textit{Decimal Value} type is used to represent floating point values.
-    It is supported by the classes \TT{DecimalValue}, \TT{DecimalValueFormat} and \TT{DecimalValueParser}
-    in the \TT{org.beanmaker.v2.util} package.
+    It is supported by the classes \javaref{DecimalValue}, \javaref{DecimalValueFormat} and \javaref{DecimalValueParser}
+    in the \javaref{org.beanmaker.v2.util} package.
 
     As you can see from table~\vref{tab:bm-data-types}, all numerical values are represented as integers
     in the database.
@@ -381,17 +381,17 @@
     For these reasons, \textit{Decimal Value} data is stored as integers in the database.
 
     \textit{Decimal Value} types should be used for all decimal numbers, in particular currency values.
-    \TT{DecimalValue} and associated classes offer many facilities to convert to and from other Java
-    numeric types, like \TT{float}, \TT{double} or \TT{java.math.BigDecimal}.
+    \javaref{DecimalValue} and associated classes offer many facilities to convert to and from other Java
+    numeric types, like \TT{float}, \TT{double} or \javaref{java.math.BigDecimal}.
 
-    The \textit{Money} type, supported by classes \TT{Money} and \TT{MoneyFormat} in package
-    \TT{org.beanmaker.v2.util} is an older implementation of the \textit{Decimal Value} approach
+    The \textit{Money} type, supported by classes \javaref{Money} and \javaref{MoneyFormat} in package
+    \javaref{org.beanmaker.v2.util} is an older implementation of the \textit{Decimal Value} approach
     and is now obsolete.
     It should not be used in new projects and will be deprecated, then removed, in future versions of \BM.
 
     \subsubsection{\textit{Boolean}}
 
-    \textit{Boolean} types are represented by the java class \TT{java.lang.Boolean} and, in the database,
+    \textit{Boolean} types are represented by the java class \javaref{java.lang.Boolean} and, in the database,
     by convention, by a field of type \TT{UNSIGNED TINYINT} of size 1.
     If these conditions are not followed the field will be detected as an \textit{Integer}.
 
@@ -413,16 +413,16 @@
 
     To process temporal data (\textit{Date}, \textit{Time} and \textit{Timestamp}),
     we use the standard \ac{sql} types and the corresponding Java types
-    from the \TT{java.sql} package.
+    from the \javaref{java.sql} package.
 
     \begin{todobox}
-        In a future version of Beanmaker, we'll replace the old types from \TT{java.sql} by their modern
-        variants: \TT{LocalDate}, \TT{LocalTime}, \TT{LocalDateTime} from the \TT{java.time} package.
+        In a future version of Beanmaker, we'll replace the old types from \javaref{java.sql} by their modern
+        variants: \javaref{LocalDate}, \javaref{LocalTime}, \javaref{LocalDateTime} from the \javaref{java.time} package.
     \end{todobox}
 
     \subsubsection{\textit{Text}}
 
-    \textit{Text} type data can be represented by any \ac{sql} text types and stored in a \TT{java.lang.String}
+    \textit{Text} type data can be represented by any \ac{sql} text types and stored in a \javaref{java.lang.String}
     on the Java side.
 
     \subsubsection{\textit{Label}}
@@ -433,7 +433,7 @@
     This integer is actually a foreign key pointing to the Label Table in the database.
     From there, the appropriate string can be obtained for the current or requested language.
 
-    On the Java side, \TT{DbBeanLabel} and associated classes from the \TT{org.beanmaker.v2.runtime}
+    On the Java side, \javaref{DbBeanLabel} and associated classes from the \javaref{org.beanmaker.v2.runtime}
     package are used to manage labels.
 
     See section~\vref{sec:i18n-tables} for a complete description of the label infrastructure.
@@ -444,7 +444,7 @@
     It is represented in the database by an unsigned integer type.
     From there, the file information can be obtained from the File Table in the database.
 
-    On the Java side, a file is represented by the interface \TT{org.beanmaker.v2.runtime.DbBeanFile}.
+    On the Java side, a file is represented by the interface \javaref{org.beanmaker.v2.runtime.DbBeanFile}.
 
     In \BM, files are referenced in the database and stored on the file system in a dedicated area.
     See section~\vref{sec:file-mgmt} for a complete description of the file management system.
@@ -466,10 +466,28 @@
     When a bean \texttt{ID} is referenced in Java code, it is always stored as a \TT{long}.
     See the discussion of the runtime (section~\vref{sec:runtime}) for the detail.
 
-    \subsection{Labels and Internationalization}
+    \subsection{Labels and \ac{i18n}}
     \label{sec:i18n-tables}
 
-    \TW
+    Support for \ac{i18n} requires three things to be present in the database:
+    \begin{itemize}
+        \item a list of languages,
+        \item a way to reference a multilingual string (its \emph{name}),
+        \item and the actual string in all the languages.
+    \end{itemize}
+
+    The necessary database artifacts and related \BM functionalities are described below.
+
+    \subsubsection{Languages}
+    \label{sec:languages}
+
+    The application must define a table to contain the list of available languages.
+    At least one language needs to be defined and marked as active for the \ac{i18n} support to work.
+
+    Table~\vref{tab:language-table} list the required fields in the language table
+    and listing~\vref{lst:language-table-sql} shows \ac{sql} code for a possible implementation
+    of that table with \mysql.
+    The table name needs not be \emph{languages}: this is parameterizable.
 
     \begin{Table}{Language Table}{tab:language-table}{lll}[cell{3-Y}{2}={font=\itshape},cell{3-Y}{3}={font=\ttfamily}]
         Field                            & \BM Data Type    & \acs{sql} data type \\
@@ -485,6 +503,48 @@
 
     \FileListing{Language Table \acs{sql}}{lst:language-table-sql}{sql}{languages.sql}
 
+    The application then needs a \emph{Language} class that implements the
+    \javaref{org.beanmaker.v2.runtime.DbBeanLanguage} interface.
+
+    \begin{tipbox}
+        \javaref{Language} is not a bad name for the class implementing \javaref{DbBeanLanguage}.
+    \end{tipbox}
+
+    \begin{tipbox}
+        Implementing \javaref{DbBeanLanguage} can be a tedious task.
+        \javaref{org.beanmaker.v2.runtime.dbutil.LanguageHelper} is a utility class that contains many functions
+        to help in the process.
+    \end{tipbox}
+
+    There is no format requirement on the \TT{iso} and \TT{region} fields, but it is standard practice
+    to follow the conventions established in \javaref{java.util.Locale}:
+    \begin{itemize}
+        \item For the \TT{iso} field, use the two characters \ISO{639--1} string if available (for example, \TT{en})
+        or the three characters \ISO{639--3} string otherwise.
+        \item For the \TT{region} field, which is optional and should be the only field in the table allowed
+        to be \TT{NULL}, use the \ISO{3166--1} two-character representation.
+        The letters are typically capitalized (for example, \TT{US}).
+    \end{itemize}
+
+    If the region is not defined, the language is said to be \emph{bare}.
+    The runtime offers facilities to determine if a language is the bare language of another language.
+    The application \javaref{Language} class should use these facilites to implement this relationship
+    if required.
+
+    Please also note that there can be only one default language (field \TT{default\_language}).
+    Here too, the runtime offers facilities to ensure that this is always the case.
+    Sometimes, the label system needs to know the default language to display the right value
+    for a label.
+
+    \subsubsection{Label References}
+
+    Each label is simply defined by a \BM \TT{ID} and a name, as shown in table~\vref{tab:label-table}.
+    Listing~\vref{lst:label-table-sql} shows \ac{sql} code for a possible \mysql implementation of the
+    label table.
+
+    Per-language label data is referenced through the \TT{ID} value in another table
+    (see section~\vref{sec:label-data}).
+
     \begin{Table}{Language Table}{tab:label-table}{lll}
         Field                            & \BM Data Type & \acs{sql} data type   \\
         id                               &               & any unsigned int      \\
@@ -493,14 +553,67 @@
 
     \FileListing{Label Table \acs{sql}}{lst:label-table-sql}{sql}{labels.sql}
 
-    \begin{Table}{Language Table}{tab:label-data-table}{lll}
-        Field                            & \BM Data Type           & \acs{sql} data type   \\
-        id                               &                         & any unsigned int      \\
-        id\_language                     & \textit{Bean Reference} & \texttt{VARCHAR(128)} \\
-        data                             & \textit{Text}           & \texttt{TEXT}         \\
+    \subsubsection{Label Data}
+    \label{sec:label-data}
+
+    Label data for a specific language, if present, should be found in a database table that cross-indexes
+    a label \TT{ID} with a language \TT{ID}.
+    The required fields are presented in table~\vref{tab:label-data-table}.
+    It should be noted that the primary key for this table is composed of the two fields
+    \TT{id\_label} and \TT{id\_language}; therefore, there can only be one combination
+    of a specific label with a specific language.
+
+    A common name for this table is \TT{label\_data}.
+    See listing~\vref{lst:label-data-table-sql} for the recommended implementation.
+
+    \begin{Table}{Label Data Table}{tab:label-data-table}{lll}
+        Field                            & \BM Data Type           & \acs{sql} data type            \\
+        id\_label                        &                         & same as \tt{id} in label table \\
+        id\_language                     & \textit{Bean Reference} & \texttt{VARCHAR(128)}          \\
+        data                             & \textit{Text}           & \texttt{TEXT}                  \\
     \end{Table}
 
     \FileListing{Label Data Table \acs{sql}}{lst:label-data-table-sql}{sql}{label_data.sql}
+
+    In the simplest case, determining the value of a label/language combination is a simple lookup
+    in \TT{label\_data}, but if no value is present, it is not necessarily an error and the application
+    might define default values or follow the standard label value determination algorithm of the runtime,
+    presented in the next section.
+
+    \subsubsection{Label Value Determination Algorithm}
+    \label{sec:label-algo}
+
+    The actual implementation of label value retrieval is left to the appreciation of the application programmers.
+
+    This being said, the runtime offers a standard algorithm that can be plugged in into the \BM application.
+    It works as follows:
+    \begin{itemize}
+        \item If the language required is the default language, go straight to the last step.
+        Otherwise, continue to the next step.
+        \item Check if there is a value in the label data table matching both the language and label required.
+        Return it if present, otherwise go to the next step.
+        \item If the language is not \emph{bare} (as defined in section~\vref{sec:languages}),
+        retrieve the corresponding bare language and go to the next step.
+        Otherwise, go straight to the last step.
+        \item Check if there is a value in the label data table matching the bare language and the label.
+        Return it if present, otherwise go to the last step.
+        \item Retrieve the default language and check if the label data table contains a match for this
+        language and this label.
+        Return it if present, otherwise handle appropriately.
+    \end{itemize}
+
+    If a label value cannot be determined, it is up to the application developer to decide what needs to happen:
+    show a default value, display an error message (best during development),
+    throw an exception (not recommended in production), etc.
+
+    \begin{todobox}
+        Create a graphic to display the algorithm visually.
+    \end{todobox}
+
+    \subsubsection{Skipping \ac{i18n} is not an option}
+
+    The whole runtime expects the presence of the language/label system.
+    You cannot skip creating that infrastructure in your \BM application.
 
     \subsection{File Management}
     \label{sec:file-mgmt}
