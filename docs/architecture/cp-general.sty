@@ -3,7 +3,7 @@
 %! Date = 8/30/26
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{cp-general}[2026-10-22 My LaTeX Baseline Style v1.4.1]
+\ProvidesPackage{cp-general}[2026-11-06 My LaTeX Baseline Style v1.4.2]
 
 \RequirePackage[text={175mm,250mm}]{geometry}
 \RequirePackage{xspace}
@@ -299,8 +299,14 @@
 \newcommand{\TODO}[1]{\textbf{[TODO: #1]}}
 
 \colorlet{cpinlinecodebg}{black!8!white}
+% The url package drops spaces from its argument unless loaded with the obeyspaces option.
+% Enable that behaviour for \cpcodeurl only (same code as url.sty uses for the option).
+\begingroup \lccode`+=32 \lowercase{\endgroup
+    \def\cpgeneral@urlobeyspaces{\Url@Edit\Url@String{ }{+}}}
 \DeclareUrlCommand\cpcodeurl{%
     \urlstyle{tt}%
+    \let\Url@ObeySp\cpgeneral@urlobeyspaces
+    \def\Url@space{\penalty\Url@sppen\ }%
 }
 \newcommand{\TT}[1]{%
     \begingroup
