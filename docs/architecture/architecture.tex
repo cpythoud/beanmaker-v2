@@ -338,8 +338,8 @@
 
     \subsubsection{VERSION \& ID\_ORIGINAL\_BEAN}
 
-    The fields \TT{VERSION} (default field name is \TT{bean_version}) and \TT{ID_ORIGINAL_BEAN}
-    (default field name is \TT{id_original_bean}) are used to implement an advanced feature where
+    The fields \TT{VERSION} and \TT{ID_ORIGINAL_BEAN} (default fields names are \TT{bean_version}
+    and \TT{id_original_bean} respectively) are used to implement an advanced feature where
     previous versions of a record are stored in the same table.
 
     \TT{VERSION} is incremented every time a modification is made and \TT{ID_ORIGINAL_BEAN} points to the
@@ -524,8 +524,8 @@
 
     \FileListing{Language Table \acs{sql}}{lst:language-table-sql}{sql}{languages.sql}
 
-    The application then needs a \emph{Language} class that implements the
-    \javaref{\Pruntime.DbBeanLanguage} interface.
+    The application will need a \emph{Language} class that implements the \javaref{DbBeanLanguage}
+    interface in package \javaref{\Pruntime}.
 
     \begin{tipbox}
         \javaref{Language} is not a bad name for the class implementing \javaref{DbBeanLanguage}.
@@ -705,11 +705,15 @@
     \subsubsection{The \texttt{internal\_filename} field}
 
     This is the actual filename used on the server filesystem.
-    It is calculated by a class implementing \javaref{\Pruntime.DbBeanFileInternalFilenameCalculator}
-    such as \javaref{DbBeanFileDefaultInternalFilenameCalculator} or one you provide.
-    There are no particular constraint on those names that could simply be the file \textsc{id}.
-    For debugging purposes it can be useful to have a name approaching the original filename and to
-    preserve its extension.
+    It is a “safe” filename created by implementing the
+    \javaref{\Pruntime.DbBeanFileInternalFilenameCalculator} interface in one of your classes
+    or by using \javaref{DbBeanFileDefaultInternalFilenameCalculator} available in the runtime.
+
+    If you're writing your own class, there are no particular constraint on the internal filename.
+    It could simply be the file \textsc{id}, any other sequential name, or just a fixed name
+    (as each file is stored in its own directory).
+    For debugging purposes, though, it can be useful to have a name approaching the original filename
+    and also to preserve its extension.
 
     \subsubsection{The \texttt{alt\_dir} field}
 
