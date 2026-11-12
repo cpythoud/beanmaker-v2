@@ -1,0 +1,56 @@
+\section{Code Generation}
+\label{sec:codegen}
+
+Code generation is implemented in the \javaref{\Pcodegen} package.
+Unless otherwise specified, all classes and interfaces mentioned in section~\ref{sec:codegen}
+are part of this package.
+
+Given a database table, code generation follows these steps:
+\begin{itemize}
+    \item Checking that the table schema is compatible with \BM.
+    \item Determining the default field types and bean configuration.
+    \item Adjusting configuration and changing field types if required.
+    \item Generating source files from these parameters.
+\end{itemize}
+
+\subsection{Table Schema Validation}
+
+The table must have an \TT{ID} field as presented in section~\vref{sec:id-field}.
+All the other fields must be compatible with the supported types defined by \BM
+(see section~\ref{sec:database-specs}).
+
+\subsection{Default Field Types}
+
+Classes \javaref{Column} and \javaref{Columns} contain
+code to calculate the most likely \BM field type for each field in the database table.
+These classes collect information from the database via the interface \javaref{DatabaseServer}.
+For now, the only implementation available for this interface is \javaref{MySQLDatabaseServer}.
+
+\subsection{Adjusting the Configuration}
+\label{sec:codegen-adjust-bean-config}
+
+Classes \javaref{Column} and \javaref{Columns} are mutable and contain methods to adjust the parameters
+for code generation.
+The user can make these changes programmatically or through some software like our \ac{cli} tool or
+our (to be revamped) web application.
+
+Typically, \javaref{Column} and \javaref{Columns} do a good job at determining field types and suggesting
+Java names for them.
+\javaref{Columns} will even suggest a Java class name for the bean that is often appropriate.
+It also detects when a bean is associated with other beans and what the other bean class name
+is most likely to be.
+
+The only element that needs to be specified manually is the package to which the bean will belong.
+Related beans should all be members of the same package.
+It should be noted that \javaref{Columns} assume that related bean are in the same package;
+if that is not the case, the full name (package name included) of the associated class
+must be specified in the configuration.
+
+\subsection{Generating source files}
+
+Once the configuration is ready, various source files can be generated.
+Some are required, others are optional.
+
+Also, some “global” sourcefiles need to be generated once per package.
+If these files are not present in the package of your bean (see section~\ref{sec:codegen-adjust-bean-config}),
+they will need to be created (and modified as explained in section~\ref{sec:runtime}) at that point.

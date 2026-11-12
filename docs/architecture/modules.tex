@@ -1,0 +1,78 @@
+\section{Modules}
+\label{sec:modules}
+
+\BM is composed of nine Java modules.
+They are briefly introduced below.
+
+\subsection{Module \emph{util}}
+
+\ModuleTable{util}{\Putil}{beanmaker2-util}{--none--}{code generation, runtime}{yes}
+
+This module contains utility classes developed over time that are used across the other modules.
+
+\subsection{Module \emph{database-sql}}
+
+\ModuleTable{database-sql}{\Psql}{beanmaker2-database-sql}
+{--none--}{code generation, runtime}{yes}
+
+\BM addresses the database directly through \ac{jdbc}.
+This module contains all the database code, from basic operations to connect to the database to advanced
+management of updates and transactions.
+
+\subsection{Module \emph{codegen-java}}
+
+\ModuleTable{codegen-java}{\Pjava}{beanmaker2-codegen-java}
+{--none--}{code generation}{yes}
+
+This module contains the Java code generator.
+
+\subsection{Module \emph{codegen-html}}
+
+\ModuleTable{codegen-html}{\Phtml}{beanmaker2-codegen-html}
+{--none--}{code generation, runtime}{yes}
+
+This module contains code to dynamically generate \ac{xml} and \ac{html} code.
+It is mostly used in the runtime to display \ac{html} elements like forms and tables.
+
+\subsection{Module \emph{codegen}}
+
+\ModuleTable{codegen}{\Pcodegen}{beanmaker2-codegen}
+{util database-sql codegen-java codegen-html}{code generation}{no}
+
+This module is the heart of the code generation stage: it contains code that use the \emph{codegen-java} module
+to generate the various Java classes that will be used by the runtime to form your application.
+
+See section~\vref{sec:codegen} for a detailed presentation of the process.
+
+\subsection{Module \emph{runtime}}
+
+\ModuleTable{runtime}{\Pruntime}{beanmaker2-runtime}
+{util database-sql codegen-html}{runtime}{no}
+
+This vast module contains the runtime that glues together the classes generated during the code generation
+stage.
+
+See section~\vref{sec:runtime} for a detailed presentation of the mechanisms implemented in the runtime.
+
+\subsection{Module \emph{console}}
+
+\ModuleTable{console}{\Pconsole}{beanmaker2-console}
+{--none--}{runtime}{yes}
+
+This is a secondary runtime module useful when creating console applications.
+
+\subsection{Module \emph{email}}
+
+\ModuleTable{email}{\Pemail}{beanmaker2-email}{util}{runtime}{yes}
+
+This is a secondary runtime module that implements an abstract email sending mechanism.
+Concrete implementation can then be created to actually send the messages.
+This separation of concerns allows to substitue one method to another if need be without impacting
+the logic of message creation and distribution.
+
+\subsection{Module \emph{email-smtp}}
+
+\ModuleTable{email-smtp}{\Psmtp}{beanmaker2-email-smtp}{email}{runtime}{yes}
+
+This secondary runtime module contains an \ac{smtp} implementation of the abstract email sending mechanism
+defined in module \emph{email}.

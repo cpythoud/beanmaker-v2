@@ -1,0 +1,481 @@
+\section{Database Specifications}
+\label{sec:database-specs}
+
+This section presents the database functionalities supported by \BM.
+It also introduces all constraints placed on the database.
+When Java classes are mentioned in the following subsections, it should be assumed that they belong
+to the package \javaref{\Pcodegen} in the module of the same name,
+unless specified otherwise.
+
+\subsection{Special Fields}
+\label{sec:db-fields}
+
+The enum \javaref{ReservedDatabaseField} defines all expected reserved files.
+Their actual name in the database is parametrizable through an implementation
+of the \javaref{ReservedDatabaseFieldManager} interface.
+In practice, though, the field names defined in \javaref{DefaultReservedDatabaseFieldManager}
+are most commonly used.
+These names are the ones used in table~\vref{tab:special-fields},
+that lists all reserved field names and their use.
+
+These fields will be described in detail in the next subsections.
+
+\begin{Table}{Database Table Special Fields}{tab:special-fields}{lllc}[cell{2-Z}{1-2}={font=\ttfamily}]
+    ReservedDatabaseField & Default field name & \acs{sql} Type                       & Implemented \\
+    ID                    & id                 & any unsigned integer                 & yes         \\
+    SID                   & sid                & any text of length 32$+$             & yes         \\
+    LAST\_UPDATE          & bean\_last\_update & \TT{TIMESTAMP}                       & no          \\
+    MODIFIED\_BY          & bean\_modified\_by & \TT{CHAR} or \TT{VARCHAR} big enough & no          \\
+    ITEM\_ORDER           & item\_order        & same as \TT{id} field in table       & yes         \\
+    VERSION               & bean\_version      & any unsigned integer                 & yes         \\
+    ID\_ORIGINAL\_BEAN    & id\_original\_bean & same as \TT{id} field in table       & yes         \\
+\end{Table}
+
+\subsubsection{ID}
+\label{sec:id-field}
+
+The \TT{ID} field (default field name is \TT{id}) is the only mandatory field in a table so that it can be
+managed by \BM.
+It must be of an unsigned integer type, unique, and the table primary key.
+Both the runtime and the generated code assume these facts to be true.
+The \BM \ac{cli} tool won't let you generate code files if any of these conditions is not met.
+
+\TT{ID} fields are used as foreign keys to connect database tables.
+It serves a similar purpose in Java code to interconnect beans.
+
+\subsubsection{SID}
+
+The \TT{SID} field (default field name is \TT{sid}) is optional.
+It's an abbreviation for \emph{Secure ID}.
+It should be used when displaying or using the \TT{ID} field of a bean publicly could create a security
+issue.
+A typical case is when a bean identifier is used in the address bar of a navigator: you don't want the user
+to be able to guess the \TT{ID} of another bean they shouldn't have access to.
+
+\begin{warnbox}
+    Building secured access control is way beyond the scope of this document, but let's just say
+    that you should not rely exclusively on \TT{SID} fields to restrict access to your application data.
+\end{warnbox}
+
+When an \TT{SID} field is present, the code generator includes the appropriate code in the generated source
+files.
+These hooks are then exploited by the runtime to protect your data.
+
+\subsubsection{LAST\_UPDATE}
+
+The field \TT{LAST_UPDATE} (default field name is \TT{bean_last_update}) is not currently implemented in \bmvtwo.
+It used to be present in early versions of \bmvone, but was scarcely used and wasn't ported to \bmvtwo.
+It will be reintroduced at some point.
+
+The functionality stores the date of the last update to this line in the database table.
+When the data is read for modification, the runtime records the \TT{LAST_UPDATE} field value and compares
+it to the current value in the database when the update is about to be applied;
+if the value has changed, it means that another part of the program as already modified the data and the
+update is not allowed to proceed.
+
+\subsubsection{MODIFIED\_BY}
+
+The field \TT{MODIFIED_BY} (default field name is \TT{bean_modified_by}) is not currently implemented in \bmvtwo.
+It used to be present in early versions of \bmvone, but was scarcely used and wasn't ported to \bmvtwo.
+It will be reintroduced at some point.
+
+In a web application context, the \TT{MODIFIED_BY} field was used to record
+the current user\footnote{Via \javaref{HttpServletRequest.getRemoteUser()}}
+as the author of the last modification to the record.
+
+\subsubsection{ITEM\_ORDER}
+
+The field \TT{ITEM_ORDER} (default field name is \TT{item_order}) is used to order records in a database table.
+Its type should be the same as the table \TT{ID} field.
+
+The ordering can be absolute (concerning the whole table) or relative (concerning groups of records in the table).
+To define a relative ordering, the table must contain a bean reference field
+(see section~\vref{sec:data-bean-reference}): a group is defined as all the records pointing to the same
+bean reference, and they are ordered separately from records associated with a different reference.
+For example, a table \TT{order_items} with an \TT{item_order} field could contain an \TT{id_order} field:
+order items would then be ordered per order.
+
+\subsubsection{VERSION \& ID\_ORIGINAL\_BEAN}
+
+The fields \TT{VERSION} and \TT{ID_ORIGINAL_BEAN} (default fields names are \TT{bean_version}
+and \TT{id_original_bean} respectively) are used to implement an advanced feature where
+previous versions of a record are stored in the same table.
+
+\TT{VERSION} is incremented every time a modification is made and \TT{ID_ORIGINAL_BEAN} points to the
+first version of the record.
+Your application will show the latest version to its users most of the time, but will be aware of the previous
+versions for statistics, aggregations, history preservation, or any other purpose that might require
+a record of past versions.
+
+When \TT{VERSION} and \TT{ID_ORIGINAL_BEAN} fields are present,
+the code generator will include the appropriate code in the generated source files,
+which will then allow the runtime to manage your versioned data.
+Both fields must be present, otherwise the code generator will generate an exception.
+The \BM \ac{cli} tool will also check that both fields are present.
+
+\subsection{Beanmaker Data Types}
+
+This section presents the standard \emph{data types} supported by \BM.
+Table~\vref{tab:bm-data-types} list them all, with their associated \ac{sql} and Java type(s).
+
+\begin{Table}{\BM Data Types}{tab:bm-data-types}{lll}[cell{2-Z}{1}={font=\itshape},cell{2-Z}{3}={font=\ttfamily}]
+    \BM Data Type    & \acs{sql} data type          & Java type                            \\
+    Integer          & any integer type             & java.lang.Long / java.lang.Integer   \\
+    Decimal Value    & any integer type             & \Putil.DecimalValue                  \\
+    Money (obsolete) & any integer type             & \Putil.Money                         \\
+    Boolean          & \texttt{UNSIGNED TINYINT}(1) & java.lang.Boolean                    \\
+    Date             & \texttt{DATE}                & java.sql.Date                        \\
+    Time             & \texttt{TIME}                & java.sql.Time                        \\
+    Timestamp        & \texttt{TIMESTAMP}           & java.sql.Timestamp                   \\
+    Text             & any text type                & java.lang.String                     \\
+    Label            & any unsigned integer type    & \Pruntime.DbBeanLabel                \\
+    File             & any unsigned integer type    & \Pruntime.DbBeanFile                 \\
+    Bean Reference   & any unsigned integer type    & long                                 \\
+\end{Table}
+
+\subsubsection{\textit{Integer}}
+\label{sec:type-integer}
+
+As its name indicates, the \textit{Integer} type is used to represent integer numbers.
+The corresponding database field can be of any integer type.
+The Java type used will depend on the size of the \ac{sql} type and will be either a \javaref{java.lang.Integer}
+or a \javaref{java.lang.Long} (for \mysql \TT{UNSIGNED INT} and above for example).
+
+It should be noted that we use Java object types to represent integer numbers and not primitive types.
+The object types can be \TT{null}, which is useful to represent a missing/absent value.
+
+\subsubsection{\textit{Decimal Value} and \textit{Money}}
+
+The \textit{Decimal Value} type is used to represent floating point values.
+It is supported by the classes \javaref{DecimalValue}, \javaref{DecimalValueFormat}
+and \javaref{DecimalValueParser} in the \javaref{\Putil} package.
+
+As you can see from table~\vref{tab:bm-data-types}, all numerical values are represented as integers
+in the database.
+It is a deliberate choice to avoid having to manage rounding errors and floating point calculations
+at the database level.
+As we extend \BM to support other database engines beside \mysql, we hope this decision will help
+us avoid potential behavior differences between the databases.
+For these reasons, \textit{Decimal Value} data is stored as integers in the database.
+
+\textit{Decimal Value} types should be used for all decimal numbers, in particular currency values.
+\javaref{DecimalValue} and associated classes offer many facilities to convert to and from other Java
+numeric types, like \TT{float}, \TT{double} or \javaref{java.math.BigDecimal}.
+
+The \textit{Money} type, supported by classes \javaref{Money} and \javaref{MoneyFormat} in package
+\javaref{\Putil} is an older implementation of the \textit{Decimal Value} approach
+and is now obsolete.
+It should not be used in new projects and will be deprecated, then removed, in future versions of \BM.
+
+\subsubsection{\textit{Boolean}}
+
+\textit{Boolean} types are represented by the java class \javaref{java.lang.Boolean} and, in the database,
+by convention, by a field of type \TT{UNSIGNED TINYINT} of size 1.
+If these conditions are not followed the field will be detected as an \textit{Integer}.
+
+As for the \textit{Integer} type (see section~\ref{sec:type-integer}), we choose to use the Java object type
+instead of the primitive to allow \TT{null} to represent a missing value.
+
+\begin{todobox}
+    When adding support for other databases beside \mysql, check if the \ac{sql} type convention need
+    to be adapted or made specific to each database engine.
+\end{todobox}
+
+\subsubsection{Dealing with Other Number Types}
+
+If an application needs some number type that cannot be represented by any of the above types, its value
+should be stored as a text representation in the database.
+Then use an ad hoc Java class to process the data.
+
+\subsubsection{Temporal Data: \textit{Date}, \textit{Time} and \textit{Timestamp}}
+
+To process temporal data (\textit{Date}, \textit{Time} and \textit{Timestamp}),
+we use the standard \ac{sql} types and the corresponding Java types
+from the \javaref{java.sql} package.
+
+\begin{todobox}
+    In a future version of Beanmaker, we'll replace the old types from \javaref{java.sql} by their modern
+    variants: \javaref{LocalDate}, \javaref{LocalTime} and \javaref{LocalDateTime}
+    from the \javaref{java.time} package.
+\end{todobox}
+
+\subsubsection{\textit{Text}}
+
+\textit{Text} type data can be represented by any \ac{sql} text types and stored in a \javaref{java.lang.String}
+on the Java side.
+
+\subsubsection{\textit{Label}}
+\label{sec:type-label}
+
+The \textit{Label} type is used to represent multilingual character strings.
+It is represented in the database by an unsigned integer type.
+This integer is actually a foreign key pointing to the Label Table in the database.
+From there, the appropriate string can be obtained for the current or requested language.
+
+On the Java side, \javaref{DbBeanLabel} and associated classes from the \javaref{\Pruntime}
+package are used to manage labels.
+
+See section~\vref{sec:i18n-tables} for a complete description of the label infrastructure.
+
+\subsubsection{\textit{File}}
+\label{sec:bm-type-file}
+
+The \textit{File} type is used to represent a file in the application.
+It is represented in the database by an unsigned integer type.
+From there, the file information can be obtained from the File Table in the database.
+
+On the Java side, a file is represented by the interface \javaref{\Pruntime.DbBeanFile}.
+
+In \BM, files are referenced in the database and stored on the file system in a dedicated area.
+See section~\vref{sec:file-mgmt} for a complete description of the file management system.
+
+\begin{infobox}
+    There is no support in \BM for managing files and/or binary data directly in the database.
+    It is an opinionated design decision, as these facilities (blob fields, etc.)
+    are often abused and lead to database performance problems.
+\end{infobox}
+
+\subsubsection{\textit{Bean Reference}}
+\label{sec:data-bean-reference}
+
+The \textit{Bean Reference} type is used to represent relationships between tables/beans.
+It is stored as a foreign key in the database (therefore, its unsigned integer type must be the same
+as the one for the primary key in the other table).
+
+On the Java side, the code generator creates classes that manage object relationships and creation.
+When a bean \texttt{ID} is referenced in Java code, it is always stored as a \TT{long}.
+See the discussion of the runtime (section~\vref{sec:runtime}) for the detail.
+
+\subsection{Labels and \ac{i18n}}
+\label{sec:i18n-tables}
+
+Support for \ac{i18n} requires three things to be present in the database:
+\begin{itemize}
+    \item a list of languages,
+    \item a way to reference a multilingual string (its \emph{name}),
+    \item and the actual string in all the languages.
+\end{itemize}
+
+The necessary database artifacts and related \BM functionalities are described below.
+
+\subsubsection{Languages}
+\label{sec:languages}
+
+The application must define a table to contain the list of available languages.
+At least one language needs to be defined and marked as active for the \ac{i18n} support to work.
+
+Table~\vref{tab:language-table} list the required fields in the language table
+and listing~\vref{lst:language-table-sql} shows \ac{sql} code for a possible implementation
+of that table with \mysql.
+The table name needs not be \emph{languages}: this is parameterizable.
+
+\begin{Table}{Language Table}{tab:language-table}{lll}[cell{3-Y}{2}={font=\itshape},cell{3-Y}{3}={font=\ttfamily}]
+    Field                            & \BM Data Type    & \acs{sql} data type \\
+    id                               &                  & any unsigned int    \\
+    name                             & Text             & VARCHAR(64)         \\
+    iso                              & Text             & VARCHAR(3)          \\
+    region                           & Text             & VARCHAR(4)          \\
+    space\_before\_high\_punctuation & Boolean          & UNSIGNED TINYINT(1) \\
+    default\_language                & Boolean          & UNSIGNED TINYINT(1) \\
+    active                           & Boolean          & UNSIGNED TINYINT(1) \\
+    item\_order                      &                  & same as id field    \\
+\end{Table}
+
+\FileListing{Language Table \acs{sql}}{lst:language-table-sql}{sql}{languages.sql}
+
+The application will need a \emph{Language} class that implements the \javaref{DbBeanLanguage}
+interface in package \javaref{\Pruntime}.
+
+\begin{tipbox}
+    \javaref{Language} is not a bad name for the class implementing \javaref{DbBeanLanguage}.
+\end{tipbox}
+
+\begin{tipbox}
+    Implementing \javaref{DbBeanLanguage} can be a tedious task.
+    \javaref{\Pruntime.dbutil.LanguageHelper} is a utility class that contains many functions
+    to help in the process.
+\end{tipbox}
+
+There is no format requirement on the \TT{iso} and \TT{region} fields, but it is standard practice
+to follow the conventions established in \javaref{java.util.Locale}:
+\begin{itemize}
+    \item For the \TT{iso} field, use the two characters \ISO{639--1} string if available (for example, \TT{en})
+    or the three characters \ISO{639--3} string otherwise.
+    \item For the \TT{region} field, which is optional and should be the only field in the table allowed
+    to be \TT{NULL}, use the \ISO{3166--1} two-character representation.
+    The letters are typically capitalized (for example, \TT{US}).
+\end{itemize}
+
+If the region is not defined, the language is said to be \emph{bare}.
+The runtime offers facilities to determine if a language is the bare language of another language.
+The application \javaref{Language} class should use these facilites to implement this relationship
+if required.
+
+Please also note that there can be only one default language (field \TT{default_language}).
+Here too, the runtime offers facilities to ensure that this is always the case.
+Sometimes, the label system needs to know the default language to display the right value
+for a label.
+
+\subsubsection{Label References}
+
+Each label is simply defined by a \BM \TT{ID} and a name, as shown in table~\vref{tab:label-table}.
+Listing~\vref{lst:label-table-sql} shows \ac{sql} code for a possible \mysql implementation of the
+label table.
+
+Per-language label data is referenced through the \TT{ID} value in another table
+(see section~\vref{sec:label-data}).
+
+\begin{Table}{Language Table}{tab:label-table}{lll}
+    Field                            & \BM Data Type & \acs{sql} data type   \\
+    id                               & \textit{ID}   & any unsigned int      \\
+    name                             & \textit{Text} & \texttt{VARCHAR(128)} \\
+\end{Table}
+
+\FileListing{Label Table \acs{sql}}{lst:label-table-sql}{sql}{labels.sql}
+
+\subsubsection{Label Data}
+\label{sec:label-data}
+
+Label data for a specific language, if present, should be found in a database table that cross-indexes
+a label \TT{ID} with a language \TT{ID}.
+The required fields are presented in table~\vref{tab:label-data-table}.
+It should be noted that the primary key for this table is composed of the two fields
+\TT{id_label} and \TT{id_language}; therefore, there can only be one combination
+of a specific label with a specific language.
+
+A common name for this table is \TT{label_data}.
+See listing~\vref{lst:label-data-table-sql} for the recommended implementation.
+
+\begin{Table}{Label Data Table}{tab:label-data-table}{lll}
+    Field                            & \BM Data Type           & \acs{sql} data type                   \\
+    id\_label                        & \textit{Bean Reference} & same as \TT{id} in the label table    \\
+    id\_language                     & \textit{Bean Reference} & same as \TT{id} in the language table \\
+    data                             & \textit{Text}           & \texttt{TEXT}                         \\
+\end{Table}
+
+\FileListing{Label Data Table \acs{sql}}{lst:label-data-table-sql}{sql}{label_data.sql}
+
+In the simplest case, determining the value of a label/language combination is a simple lookup
+in \TT{label\_data}, but if no value is present, it is not necessarily an error and the application
+might define default values or follow the standard label value determination algorithm of the runtime,
+presented in the next section.
+
+\subsubsection{Label Value Determination Algorithm}
+\label{sec:label-algo}
+
+The actual implementation of label value retrieval is left to the appreciation of the application programmers.
+
+This being said, the runtime offers a standard algorithm that can be plugged into your \BM application.
+It works as follows:
+\begin{itemize}
+    \item If the language required is the default language, go straight to the last step.
+    Otherwise, continue to the next step.
+    \item Check if there is a value in the label data table matching both the language and label required.
+    Return it if present, otherwise go to the next step.
+    \item If the language is not \emph{bare} (as defined in section~\vref{sec:languages}),
+    retrieve the corresponding bare language and go to the next step.
+    Otherwise, go straight to the last step.
+    \item Check if there is a value in the label data table matching the bare language and the label.
+    Return it if present, otherwise go to the last step.
+    \item Retrieve the default language and check if the label data table contains a match for this
+    language and this label.
+    Return it if present, otherwise handle appropriately.
+\end{itemize}
+
+If a label value cannot be determined, it is up to the application developer to decide what needs to happen:
+show a default value, display an error message (best during development),
+throw an exception (not recommended in production), etc.
+
+\begin{todobox}
+    Create a graphic to display the algorithm visually.
+\end{todobox}
+
+\subsubsection{Skipping \ac{i18n} is not an option}
+
+The whole runtime expects the presence of the language/label system.
+You cannot skip creating that infrastructure in your \BM application,
+even if you only have a single, default, language.
+
+\subsection{File Management}
+\label{sec:file-mgmt}
+
+If your \BM application needs file management, your database needs a file table, like the one presented in
+listing~\vref{lst:file-table-sql}.
+
+\FileListing{File Table \acs{sql}}{lst:file-table-sql}{sql}{files.sql}
+
+The field names do not need to be the same as the one in listing~\ref{lst:file-table-sql},
+although these are good default names.
+Table~\vref{tab:files-table} summarizes the fields and their function
+and the following sections go into further detail.
+
+\begin{Table}{Files Table}{tab:files-table}{ll}[cell{2-Z}{1}={font=\ttfamily}]
+    Field              & Explanation \\
+    id                 & standard id file, typically \TT{UNSIGNED INT} in \mysql                     \\
+    code               & must be unique, algorithmically generated or custom                         \\
+    filename           & original filename, preserved for use in the \acs{ui}                        \\
+    internal\_filename & filename for actual file on disk, generated by algorithm                    \\
+    alt\_dir           & optional, used if you need to store a file outside of the default directory \\
+\end{Table}
+
+\subsubsection{Setting Up File Management}
+
+If file management is required in the project, it's the responsibility of the programmer to set it up
+properly.
+Basically, a table like \TT{files} from listing~\vref{lst:file-table-sql} must be present in the database
+and the code-generated beans must be able to reference an implementation of the
+\javaref{\Pruntime.LocalFileManager} interface.
+Most of it happens automatically during code generation when the first bean is created
+as explained later in section~\vref{sec:codegen}.
+
+To manage files, you also need to creat a \TT{File} bean that implements the
+\javaref{\Pruntime.DbBeanFile} interface.
+The corresponding editor must implement \javaref{\Pruntime.DbBeanFileEditor}.
+\TT{File} is a good name for the file class, but it is not mandatory.
+You might want to use something like \TT{MyProjectFile} to avoid potential collision with
+\javaref{java.io.File}.
+
+\subsubsection{File Storage}
+
+As explained in section~\vref{sec:bm-type-file}, as a design choice,
+in a \BM application, files are stored on disk.
+Each file is stored in its own directory, inside a main directory (typically \TT{WEB-INF/FILES},
+but this can be changed).
+On some platforms, when a great number of files is expected, file directories are placed in subdirectories
+of the main directory.
+%File management in the runtime is explained in detail at section~\vref{sec:runtime-file-management}.
+
+\subsubsection{The \texttt{code} field}
+
+Each file must be references by a unique code.
+You might want to use a specific name sometimes, but most often you'll implement automatic code generation
+in the editor class associated to your \TT{File} bean.
+
+\begin{todobox}
+    Implement in the runtime a class that provides a default code generator for file codes.
+\end{todobox}
+
+\subsubsection{The \texttt{filename} field}
+
+This field store the original filename of the uploaded (or otherwise introduces) file.
+Files are not store on disk with their original filenames as this can create problems with accented
+characters and other niceties (like emojis) that are nowadays available to name files.
+
+\subsubsection{The \texttt{internal\_filename} field}
+
+This is the actual filename used on the server filesystem.
+It is a “safe” filename created by implementing the
+\javaref{\Pruntime.DbBeanFileInternalFilenameCalculator} interface in one of your classes
+or by using \javaref{DbBeanFileDefaultInternalFilenameCalculator} available in the runtime.
+
+If you're writing your own class, there are no particular constraint on the internal filename.
+It could simply be the file \textsc{id}, any other sequential name, or just a fixed name
+(as each file is stored in its own directory).
+For debugging purposes, though, it can be useful to have a name approaching the original filename
+and also to preserve its extension.
+
+\subsubsection{The \texttt{alt\_dir} field}
+
+Sometimes you might want to store a file in a different directory (for security or convenience reasons).
+In this case, this field should contain the absolute path of the alternative directory, or otherwise
+be left empty or \TT{NULL}.
