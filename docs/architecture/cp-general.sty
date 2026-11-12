@@ -3,7 +3,7 @@
 %! Date = 8/30/26
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{cp-general}[2026-11-10 My LaTeX Baseline Style v1.4.3]
+\ProvidesPackage{cp-general}[2026-11-12 My LaTeX Baseline Style v1.4.4]
 
 \RequirePackage[text={175mm,250mm}]{geometry}
 \RequirePackage{xspace}
@@ -321,7 +321,8 @@
 }
 
 % Like \TT, for fully qualified Java names: line breaks are allowed after dots and inside CamelCase words,
-% without any hyphen. Breaks on dots are preferred (lower penalty).
+% without any hyphen. Breaks on dots are preferred (lower penalty). Macros in the argument are expanded, so
+% \newcommand aliases can stand for long package paths, e.g. \javaref{\Pruntime.DbBean}.
 \directlua{
     cpgeneral = cpgeneral or {}
     local function isupper(c) return c and c >= 65 and c <= 90 end
@@ -354,7 +355,7 @@
     \begingroup
     \LuaULSetHighLightColor{cpinlinecodebg}%
     \highLight{\ttfamily\language\l@nohyphenation
-        \directlua{cpgeneral.javaref("\luaescapestring{\detokenize{#1}}",
+        \directlua{cpgeneral.javaref("\luaescapestring{\detokenize\expandafter{\expanded{#1}}}",
             \cpjavarefdotpenalty, \cpjavarefcamelpenalty)}}%
     \endgroup
 }

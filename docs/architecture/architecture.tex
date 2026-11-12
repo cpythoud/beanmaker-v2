@@ -25,6 +25,16 @@
     \vspace{2ex}%
 }
 
+\newcommand{\Pcodegen}{org.beanmaker.v2.codegen}
+\newcommand{\Pconsole}{org.beanmaker.v2.console}
+\newcommand{\Pemail}{org.beanmaker.v2.email}
+\newcommand{\Phtml}{org.beanmaker.v2.codegen.html}
+\newcommand{\Pjava}{org.beanmaker.v2.codegen.java}
+\newcommand{\Pruntime}{org.beanmaker.v2.runtime}
+\newcommand{\Psmtp}{org.beanmaker.v2.email.smtp}
+\newcommand{\Psql}{org.beanmaker.v2.database.sql}
+\newcommand{\Putil}{org.beanmaker.v2.util}
+
 % Document
 \begin{document}
 
@@ -158,13 +168,13 @@
 
     \subsection{Module \emph{util}}
     
-    \ModuleTable{util}{org.beanmaker.v2.util}{beanmaker2-util}{--none--}{code generation, runtime}{yes}
+    \ModuleTable{util}{\Putil}{beanmaker2-util}{--none--}{code generation, runtime}{yes}
 
     This module contains utility classes developed over time that are used across the other modules.
 
     \subsection{Module \emph{database-sql}}
 
-    \ModuleTable{database-sql}{org.beanmaker.v2.database.sql}{beanmaker2-database-sql}
+    \ModuleTable{database-sql}{\Psql}{beanmaker2-database-sql}
     {--none--}{code generation, runtime}{yes}
 
     \BM addresses the database directly through \ac{jdbc}.
@@ -173,14 +183,14 @@
 
     \subsection{Module \emph{codegen-java}}
 
-    \ModuleTable{codegen-java}{org.beanmaker.v2.codegen.java}{beanmaker2-codegen-java}
+    \ModuleTable{codegen-java}{\Pjava}{beanmaker2-codegen-java}
     {--none--}{code generation}{yes}
 
     This module contains the Java code generator.
 
     \subsection{Module \emph{codegen-html}}
 
-    \ModuleTable{codegen-html}{org.beanmaker.v2.codegen.html}{beanmaker2-codegen-html}
+    \ModuleTable{codegen-html}{\Phtml}{beanmaker2-codegen-html}
     {--none--}{code generation, runtime}{yes}
 
     This module contains code to dynamically generate \ac{xml} and \ac{html} code.
@@ -188,7 +198,7 @@
 
     \subsection{Module \emph{codegen}}
 
-    \ModuleTable{codegen}{org.beanmaker.v2.codegen}{beanmaker2-codegen}
+    \ModuleTable{codegen}{\Pcodegen}{beanmaker2-codegen}
     {util database-sql codegen-java codegen-html}{code generation}{no}
 
     This module is the heart of the code generation stage: it contains code that use the \emph{codegen-java} module
@@ -198,7 +208,7 @@
 
     \subsection{Module \emph{runtime}}
 
-    \ModuleTable{runtime}{org.beanmaker.v2.runtime}{beanmaker2-runtime}
+    \ModuleTable{runtime}{\Pruntime}{beanmaker2-runtime}
     {util database-sql codegen-html}{runtime}{no}
 
     This vast module contains the runtime that glues together the classes generated during the code generation
@@ -208,14 +218,14 @@
 
     \subsection{Module \emph{console}}
 
-    \ModuleTable{console}{org.beanmaker.v2.console}{beanmaker2-console}
+    \ModuleTable{console}{\Pconsole}{beanmaker2-console}
     {--none--}{runtime}{yes}
 
     This is a secondary runtime module useful when creating console applications.
 
     \subsection{Module \emph{email}}
 
-    \ModuleTable{email}{org.beanmaker.v2.email}{beanmaker2-email}{util}{runtime}{yes}
+    \ModuleTable{email}{\Pemail}{beanmaker2-email}{util}{runtime}{yes}
 
     This is a secondary runtime module that implements an abstract email sending mechanism.
     Concrete implementation can then be created to actually send the messages.
@@ -224,7 +234,7 @@
 
     \subsection{Module \emph{email-smtp}}
 
-    \ModuleTable{email-smtp}{org.beanmaker.v2.email.smtp}{beanmaker2-email-smtp}{email}{runtime}{yes}
+    \ModuleTable{email-smtp}{\Psmtp}{beanmaker2-email-smtp}{email}{runtime}{yes}
 
     This secondary runtime module contains an \ac{smtp} implementation of the abstract email sending mechanism
     defined in module \emph{email}.
@@ -235,7 +245,7 @@
     This section presents the database functionalities supported by \BM.
     It also introduces all constraints placed on the database.
     When Java classes are mentioned in the following subsections, it should be assumed that they belong
-    to the package \javaref{org.beanmaker.v2.codegen} in the module of the same name,
+    to the package \javaref{\Pcodegen} in the module of the same name,
     unless specified otherwise.
 
     \subsection{Special Fields}
@@ -253,13 +263,13 @@
 
     \begin{Table}{Database Table Special Fields}{tab:special-fields}{lllc}[cell{2-Z}{1-2}={font=\ttfamily}]
         ReservedDatabaseField & Default field name & \acs{sql} Type                       & Implemented \\
-        ID                    & id                 & any unsigned integer                 & yes \\
-        SID                   & sid                & any text of length 32$+$             & yes \\
-        LAST\_UPDATE          & bean\_last\_update & \TT{TIMESTAMP}                       & no  \\
-        MODIFIED\_BY          & bean\_modified\_by & \TT{CHAR} or \TT{VARCHAR} big enough & no  \\
-        ITEM\_ORDER           & item\_order        & same as \TT{id} field in table       & yes \\
-        VERSION               & bean\_version      & any unsigned integer                 & yes \\
-        ID\_ORIGINAL\_BEAN    & id\_original\_bean & same as \TT{id} field in table       & yes \\
+        ID                    & id                 & any unsigned integer                 & yes         \\
+        SID                   & sid                & any text of length 32$+$             & yes         \\
+        LAST\_UPDATE          & bean\_last\_update & \TT{TIMESTAMP}                       & no          \\
+        MODIFIED\_BY          & bean\_modified\_by & \TT{CHAR} or \TT{VARCHAR} big enough & no          \\
+        ITEM\_ORDER           & item\_order        & same as \TT{id} field in table       & yes         \\
+        VERSION               & bean\_version      & any unsigned integer                 & yes         \\
+        ID\_ORIGINAL\_BEAN    & id\_original\_bean & same as \TT{id} field in table       & yes         \\
     \end{Table}
 
     \subsubsection{ID}
@@ -352,15 +362,15 @@
     \begin{Table}{\BM Data Types}{tab:bm-data-types}{lll}[cell{2-Z}{1}={font=\itshape},cell{2-Z}{3}={font=\ttfamily}]
         \BM Data Type    & \acs{sql} data type          & Java type                            \\
         Integer          & any integer type             & java.lang.Long / java.lang.Integer   \\
-        Decimal Value    & any integer type             & org.beanmaker.v2.util.DecimalValue   \\
-        Money (obsolete) & any integer type             & org.beanmaker.v2.util.Money          \\
+        Decimal Value    & any integer type             & \Putil.DecimalValue                  \\
+        Money (obsolete) & any integer type             & \Putil.Money                         \\
         Boolean          & \texttt{UNSIGNED TINYINT}(1) & java.lang.Boolean                    \\
         Date             & \texttt{DATE}                & java.sql.Date                        \\
         Time             & \texttt{TIME}                & java.sql.Time                        \\
         Timestamp        & \texttt{TIMESTAMP}           & java.sql.Timestamp                   \\
         Text             & any text type                & java.lang.String                     \\
-        Label            & any unsigned integer type    & org.beanmaker.v2.runtime.DbBeanLabel \\
-        File             & any unsigned integer type    & org.beanmaker.v2.runtime.DbBeanFile  \\
+        Label            & any unsigned integer type    & \Pruntime.DbBeanLabel                \\
+        File             & any unsigned integer type    & \Pruntime.DbBeanFile                 \\
         Bean Reference   & any unsigned integer type    & long                                 \\
     \end{Table}
 
@@ -378,8 +388,8 @@
     \subsubsection{\textit{Decimal Value} and \textit{Money}}
 
     The \textit{Decimal Value} type is used to represent floating point values.
-    It is supported by the classes \javaref{DecimalValue}, \javaref{DecimalValueFormat} and \javaref{DecimalValueParser}
-    in the \javaref{org.beanmaker.v2.util} package.
+    It is supported by the classes \javaref{DecimalValue}, \javaref{DecimalValueFormat}
+    and \javaref{DecimalValueParser} in the \javaref{\Putil} package.
 
     As you can see from table~\vref{tab:bm-data-types}, all numerical values are represented as integers
     in the database.
@@ -394,7 +404,7 @@
     numeric types, like \TT{float}, \TT{double} or \javaref{java.math.BigDecimal}.
 
     The \textit{Money} type, supported by classes \javaref{Money} and \javaref{MoneyFormat} in package
-    \javaref{org.beanmaker.v2.util} is an older implementation of the \textit{Decimal Value} approach
+    \javaref{\Putil} is an older implementation of the \textit{Decimal Value} approach
     and is now obsolete.
     It should not be used in new projects and will be deprecated, then removed, in future versions of \BM.
 
@@ -443,7 +453,7 @@
     This integer is actually a foreign key pointing to the Label Table in the database.
     From there, the appropriate string can be obtained for the current or requested language.
 
-    On the Java side, \javaref{DbBeanLabel} and associated classes from the \javaref{org.beanmaker.v2.runtime}
+    On the Java side, \javaref{DbBeanLabel} and associated classes from the \javaref{\Pruntime}
     package are used to manage labels.
 
     See section~\vref{sec:i18n-tables} for a complete description of the label infrastructure.
@@ -455,7 +465,7 @@
     It is represented in the database by an unsigned integer type.
     From there, the file information can be obtained from the File Table in the database.
 
-    On the Java side, a file is represented by the interface \javaref{org.beanmaker.v2.runtime.DbBeanFile}.
+    On the Java side, a file is represented by the interface \javaref{\Pruntime.DbBeanFile}.
 
     In \BM, files are referenced in the database and stored on the file system in a dedicated area.
     See section~\vref{sec:file-mgmt} for a complete description of the file management system.
@@ -515,7 +525,7 @@
     \FileListing{Language Table \acs{sql}}{lst:language-table-sql}{sql}{languages.sql}
 
     The application then needs a \emph{Language} class that implements the
-    \javaref{org.beanmaker.v2.runtime.DbBeanLanguage} interface.
+    \javaref{\Pruntime.DbBeanLanguage} interface.
 
     \begin{tipbox}
         \javaref{Language} is not a bad name for the class implementing \javaref{DbBeanLanguage}.
@@ -523,7 +533,7 @@
 
     \begin{tipbox}
         Implementing \javaref{DbBeanLanguage} can be a tedious task.
-        \javaref{org.beanmaker.v2.runtime.dbutil.LanguageHelper} is a utility class that contains many functions
+        \javaref{\Pruntime.dbutil.LanguageHelper} is a utility class that contains many functions
         to help in the process.
     \end{tipbox}
 
@@ -558,7 +568,7 @@
 
     \begin{Table}{Language Table}{tab:label-table}{lll}
         Field                            & \BM Data Type & \acs{sql} data type   \\
-        id                               &               & any unsigned int      \\
+        id                               & \textit{ID}   & any unsigned int      \\
         name                             & \textit{Text} & \texttt{VARCHAR(128)} \\
     \end{Table}
 
@@ -579,7 +589,7 @@
 
     \begin{Table}{Label Data Table}{tab:label-data-table}{lll}
         Field                            & \BM Data Type           & \acs{sql} data type                   \\
-        id\_label                        &                         & same as \TT{id} in the label table    \\
+        id\_label                        & \textit{Bean Reference} & same as \TT{id} in the label table    \\
         id\_language                     & \textit{Bean Reference} & same as \TT{id} in the language table \\
         data                             & \textit{Text}           & \texttt{TEXT}                         \\
     \end{Table}
@@ -655,13 +665,13 @@
     properly.
     Basically, a table like \TT{files} from listing~\vref{lst:file-table-sql} must be present in the database
     and the code-generated beans must be able to reference an implementation of the
-    \javaref{org.beanmaker.v2.runtime.LocalFileManager} interface.
+    \javaref{\Pruntime.LocalFileManager} interface.
     Most of it happens automatically during code generation when the first bean is created
     as explained later in section~\vref{sec:codegen}.
 
     To manage files, you also need to creat a \TT{File} bean that implements the
-    \javaref{org.beanmaker.v2.runtime.DbBeanFile} interface.
-    The corresponding editor must implement \javaref{org.beanmaker.v2.runtime.DbBeanFileEditor}.
+    \javaref{\Pruntime.DbBeanFile} interface.
+    The corresponding editor must implement \javaref{\Pruntime.DbBeanFileEditor}.
     \TT{File} is a good name for the file class, but it is not mandatory.
     You might want to use something like \TT{MyProjectFile} to avoid potential collision with
     \javaref{java.io.File}.
@@ -695,7 +705,7 @@
     \subsubsection{The \texttt{internal\_filename} field}
 
     This is the actual filename used on the server filesystem.
-    It is calculated by a class implementing \javaref{org.beanmaker.v2.runtime.DbBeanFileInternalFilenameCalculator}
+    It is calculated by a class implementing \javaref{\Pruntime.DbBeanFileInternalFilenameCalculator}
     such as \javaref{DbBeanFileDefaultInternalFilenameCalculator} or one you provide.
     There are no particular constraint on those names that could simply be the file \textsc{id}.
     For debugging purposes it can be useful to have a name approaching the original filename and to
@@ -710,7 +720,7 @@
     \section{Code Generation}
     \label{sec:codegen}
 
-    Code generation is implemented in the \javaref{org.beanmaker.v2.codegen} package.
+    Code generation is implemented in the \javaref{\Pcodegen} package.
     Unless otherwise specified, all classes and interfaces mentioned in section~\ref{sec:codegen}
     are part of this package.
 
