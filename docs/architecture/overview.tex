@@ -75,7 +75,7 @@ manage and update the data it contains.
 This is the code generation phase: typically, for each functionality, \BM generates two classes: a base class
 that should never be modified and can be regenerated at will, for example if the database schema is modified
 or a new version of \BM becomes available; and a customization class that inherits from the base class.
-The programmer can alter the behavior of the generated code by overloading methods of the base class
+The programmer can alter the behavior of the generated code by overriding methods of the base class
 in the customization class.
 Once created, the customization class should never be regenerated to avoid loosing code added by the programmer.
 
@@ -92,7 +92,7 @@ We provide a \ac{cli} tool to exploit them, presented elsewhere.
 
 At runtime, the generated code uses another code generator to dynamically create \ac{html} code to display
 form and tables.
-Here too, the programmer can intervene to modify the behavior of the generated code by overloading methods.
+Here too, the programmer can intervene to modify the behavior of the generated code by overriding methods.
 
 \subsection{Runtime}
 

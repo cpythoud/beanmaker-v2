@@ -53,4 +53,318 @@ Some are required, others are optional.
 
 Also, some “global” sourcefiles need to be generated once per package.
 If these files are not present in the package of your bean (see section~\ref{sec:codegen-adjust-bean-config}),
-they will need to be created (and modified as explained in section~\ref{sec:runtime}) at that point.
+they will need to be created at that point (and maybe later edited as explained in section~\ref{sec:runtime}).
+
+The generated code files can be divided into groups, listed in table~\vref{tab:generated-file-groups}.
+As you can see, some groups depend on others, which means all the files belonging to that other group
+must also be generated.
+
+\begin{Table}{Generated File Groups}{tab:generated-file-groups}{ll}
+    File Group                    & Dependencies \\
+    Basic read-only code files               & \\
+    Editing read-write code files            & Basic read-only files \\
+    \acs{html} dialog bean code files        & Basic read-only files, Editing read-write files \\
+    \acs{html} tables code files             & Basic read-only files, Editing read-write files \\
+    \acs{csv} import bean code files         & Basic read-only files, Editing read-write files \\
+    \acs{html} \acs{jsp} wrappers code files & Basic read-only files, Editing read-write files, \acs{html} dialog bean code files \\
+\end{Table}
+
+\subsubsection{Basic Read-only Code Files}
+\label{sec:basic-ro-code-files}
+
+Table~\vref{tab:generated-files-data} list all the code files that must be generated for a “read-only” bean;
+that is to say for a bean with preexisting records in the database that we do not intend to change.
+
+\begin{Table}{Basic \& Read-only Bean Classes}{tab:generated-files-data}{llccc}[cell{2-Z}{1-2}={font=\ttfamily}]
+    Generated Class      & Generator Class              & Required   & Global     & Editable   \\
+    DbBeans              & DbBeansSourceFile            & \CheckMark & \CheckMark & \CheckMark \\
+    LabelManager         & LabelManagerSourceFile       & \CheckMark & \CheckMark & \CheckMark \\
+    LocalFileManager     & LocalFileManagerSourceFile   &            & \CheckMark & \CheckMark \\
+    \Bean{Base}          & BeanBaseSourceFile           & \CheckMark &            &            \\
+    \Bean{}              & BeanSourceFile               & \CheckMark &            & \CheckMark \\
+    \Bean{DataModelBase} & BeanDataModelBaseSourceFile  & \CheckMark &            &            \\
+    \Bean{DataModel}     & BeanDataModelSourceFile      & \CheckMark &            & \CheckMark \\
+    \Bean{ParameterBase} & BeanParametersBaseSourceFile & \CheckMark &            &            \\
+    \Bean{Parameter}     & BeanParametersSourceFile     & \CheckMark &            & \CheckMark \\
+\end{Table}
+
+Class marked as editable should have their Java file generated only once, as, quite often, it will need to be
+modified to fit your application, and regenerating it would remove your changes.
+Non-editable files can be regenerated at will, for example following a database change or when updating \BM.
+
+\javaref{\Bean{}} in the classname is a placeholder for the actual “bean name”.
+For example, if you have a table \TT{invoice} in your database, the corresponding \javaref{Invoice} bean,
+the class names would be \javaref{InvoiceBase}, \javaref{Invoice}, \javaref{InvoiceDataModelBase},
+\javaref{InvoiceDataModel}, \javaref{InvoiceParametersBase} and \javaref{InvoiceParameters}.
+
+\paragraph{\texttt{DbBeans}}
+
+This utility class contains references to the database and the often used \javaref{createDBTransaction()}
+function.
+It is required for everything else to work.
+
+\paragraph{\texttt{LabelManager}}
+
+This utility class contains functions to manage the label system used for \ac{i18n} in \BM.
+When generated the Java file contains a list of static utility functions that are called from various
+other generated classes.
+These functions need to be implemented by the programmer as they are specific to the current project.
+The runtime contains utility classes to help with, and speed up, this process.
+
+\TODO{Add reference to appropriate section(s) in the runtime and/or database sections}
+
+If you don't use the labels at all in your application, you don't have to code these functions,
+but the file still needs to be generated.
+
+\paragraph{\texttt{LocalFileManager}}
+
+This utility class contains functions to manage files and file reference according the \BM way
+(see section~\vref{sec:file-mgmt}).
+
+Like \javaref{LabelManager.java}, \javaref{LocalFileManager.java} contains static functions that
+need to be implemented by the programmer to match the context of the current application.
+
+The runtime contains utility classes to help with, and speed up, this process.
+
+\TODO{Add reference to appropriate section(s) in the runtime}
+
+If you don't manage files anywhere, generating this class is optional.
+But if you start using \BM file management facilities by having a \textit{File} field in any bean, then this
+class must be present, its java file generated and the utility functions it contains implemented.
+
+\paragraph{\texttt{\Bean{}} and \texttt{\Bean{Base}}}
+
+These two classes contain the bean data.
+\javaref{\Bean{}} inherits from \javaref{\Bean{Base}},
+so any modification to functionality can be implemented by overriding functions.
+Any additional functionality should be added in \javaref{\Bean{}.java}
+as \javaref{\Bean{Base}} can be regenerated at any time.
+
+\javaref{\Bean{Base}} is immutable and \javaref{\Bean{}} is meant to be too.
+It is the programmer responsibility to not introduce mutable fields or any other code artifact that would
+make the class mutable.
+
+The editing of beans is made through the editor classes.
+See section~\vref{sec:editing-rw-code-files}.
+
+\paragraph{\texttt{\Bean{DataModel}} and \texttt{\Bean{DataModelBase}}}
+
+Here, \javaref{\Bean{DataModel}} is an interface inheriting from \javaref{\Bean{DataModelBase}}.
+\javaref{\Bean{Base}} implements \javaref{\Bean{DataModel}}.
+
+Some of the changes you make to \javaref{\Bean{}} might need to be reflected in \javaref{\Bean{DataModel}}.
+
+\javaref{\Bean{DataModel}} allows for two things:
+\begin{itemize}
+    \item It serves as a good argument type when writing a function that you should accept both
+    a \javaref{\Bean{}} or \javaref{\Bean{Editor}}.
+    \item If some functionality must exist in both \javaref{\Bean{}} and \javaref{\Bean{Editor}},
+    it can be coded once in \javaref{\Bean{DataModel}} as a \TT{default} function.
+\end{itemize}
+See section~\vref{sec:editing-rw-code-files} for an introduction to \javaref{\Bean{Editor}}.
+
+\paragraph{\texttt{\Bean{Parameters}} and \texttt{\Bean{ParametersBase}}}
+
+These two classes contain parameters and customization to the general behavior of \BM.
+
+\javaref{\Bean{Parameters}} is a singleton, implemented using the \TT{enum} pattern.
+It inherits from the \javaref{\Bean{ParametersBase}} interface and can override its functions.
+
+\TODO{Add reference to appropriate runtime section for parameterization.}
+
+\subsubsection{Editing (Read-write) Code Files}
+\label{sec:editing-rw-code-files}
+
+The classes in this group, presented in table~\vref{tab:generated-files-editor},
+are used to update bean data and commit it to the database by calling the appropriate function from the runtime.
+
+\begin{Table}{Editing (Read-Write) Bean Classes}{tab:generated-files-editor}{llcc}[cell{2-Z}{1-2}={font=\ttfamily}]
+    Generated Class      & Generator Class                & Global     & Editable   \\
+    LocalDbBeanFormatter & LocalDbBeanFormatterSourceFile & \CheckMark & \CheckMark \\
+    \Bean{EditorBase}    & BeanEditorBaseSourceFile       &            &            \\
+    \Bean{Editor}        & BeanEditorSourceFile           &            & \CheckMark \\
+\end{Table}
+
+As you can see in table~\vref{tab:generated-file-groups}, the classes presented in this section require,
+as a dependency, the presence of the classes from the data group.
+
+\paragraph{\texttt{LocalDbBeanFormatter}}
+
+This singleton (\TT{enum} pattern) implements the \javaref{\Pruntime.DbBeanFormatter} interface.
+The default functions in that interface are used to convert between strings and the various bean types
+(as defined in section~\vref{sec:bm-data-types}).
+Their implementation can be overridden in \javaref{LocalDbBeanFormatter} to cater to the specific needs
+of your application.
+
+\paragraph{\texttt{\Bean{Editor}} and \texttt{\Bean{EditorBase}}}
+
+These two classes are the central hub to modify bean data.
+They contain functions to validate data and modify the database.
+During code generation, code is selectively added to them if the bean needs to support any of the following
+features:
+\begin{itemize}
+    \item secure ID support (see section~\vref{sec:sid-field}),
+    \item order management (via an \TT(item\_order) field in the database; see section~\vref{sec:item-order-field}),
+    \item data versioning (see section~\vref{sec:versioning-fields}).
+\end{itemize}
+
+\javaref{\Bean{Editor}} inherits from \javaref{\Bean{EditorBase}}.
+Any modification and/or additional functionality should be added in \javaref{\Bean{Editor}.java}, if necessary
+by overriding functions in \javaref{\Bean{EditorBase}.java}.
+
+\TODO{Add references to validation and update facilities where explained in the runtime.}
+
+\subsubsection{\acs{html} Dialog Code Files}
+\label{sec:html-dialog-code-files}
+
+The classes in table~\vref{tab:generated-files-html} are used to generate \ac{html} forms and manage their
+submission to update bean data.
+
+\begin{Table}{\acs{html} Dialog Bean Classes}{tab:generated-files-html}{llcc}[cell{2-Z}{1-2}={font=\ttfamily}]
+    Generated Class     & Generator Class            & Global     & Editable   \\
+    HTMLView            & HTMLViewSourceFile         & \CheckMark & \CheckMark \\
+    \Bean{HTMLViewBase} & BeanHTMLViewBaseSourceFile &            &            \\
+    \Bean{HTMLView}     & BeanHTMLViewSourceFile     &            & \CheckMark \\
+    BaseServlet         & BaseServletSourceFile      & \CheckMark & \CheckMark \\
+    \Bean{ServletBase}  & BeanServletBaseSourceFile  &            &            \\
+    \Bean{Servlet}      & BeanServletSourceFile      &            & \CheckMark \\
+\end{Table}
+
+As you can see in table~\vref{tab:generated-file-groups}, the classes presented in this section require,
+as a dependency, the presence of the classes from both the data group and the editor group,
+presented in sections~\ref{sec:basic-ro-code-files} and~\ref{sec:editing-rw-code-files} respectively.
+
+\paragraph{\texttt{HTMLView}}
+
+The \javaref{HTMLView} class is an abstract base class for \javaref{\Bean{HTMLViewBase}}.
+It extends \javaref{\Pruntime.BaseHTMLView} and implements \javaref{\Pruntime.DbBeanHTMLViewInterface}.
+
+It serves as a container for functions used in all generated \ac{html} form.
+If any of these functions need to altered for your application, this can be overridden once in \javaref{HTMLView}.
+
+\paragraph{\texttt{\Bean{HTMLView}} and \texttt{\Bean{HTMLViewBase}}}
+
+These two classes implements the logic for displaying an \ac{html} form and to do validation and error
+reporting.
+\javaref{\Bean{Servlet}} and \javaref{\Bean{ServletBase}} depend on them.
+
+\javaref{\Bean{HTMLView}} inherits from \javaref{\Bean{HTMLViewBase}}.
+Any modification and/or additional functionality should be added in \javaref{\Bean{HTMLView}.java}, if necessary
+by overriding functions in \javaref{\Bean{HTMLViewBase}.java}.
+
+\paragraph{\texttt{BaseServlet}}
+
+The \javaref{BaseServlet} class is an abstract base class for \javaref{\Bean{ServletBase}}.
+It extends the class \javaref{\Pruntime.OperationsBaseServlet}.
+
+The runtime implements complex operational logic in its servlet infrastructure.
+The way these operations work can be altered globally for your application by overriding functions
+in \javaref{BaseServlet}.
+
+\paragraph{\texttt{\Bean{Servlet}} and \texttt{\Bean{ServletBase}}}
+
+These two classes, among other things, implements the servlet logic to update bean data in the context
+of a Java web container.
+
+\javaref{\Bean{Servlet}} inherits from \javaref{\Bean{ServletBase}}.
+Any modification and/or additional functionality should be added in \javaref{\Bean{Servlet}.java}, if necessary
+by overriding functions in \javaref{\Bean{ServletBase}.java} or any of its superclasses.
+
+\javaref{\Bean{Servlet}} needs to be registered with an appropriate path in the web container, either through
+editing \TT{web.xml} or by adding the appropriate annotation in the source code.
+
+\subsubsection{\acs{html} Table Code Files}
+\label{sec:html-table-code-files}
+
+The classes in table~\vref{tab:generated-files-tables} are used to display high-functionality \ac{html} tables.
+
+\begin{Table}{\acs{html} Table Bean Classes}{tab:generated-files-tables}{llcc}[cell{2-Z}{1-2}={font=\ttfamily}]
+    Generated Class            & Generator Class                   & Global     & Editable   \\
+    LocalMasterTableView       & LocalMasterTableViewSourceFile    & \CheckMark & \CheckMark \\
+    \Bean{MasterTableViewBase} & BeanMasterTableViewBaseSourceFile &            &            \\
+    \Bean{MasterTableView}     & BeanMasterTableViewSourceFile     &            & \CheckMark \\
+    Formatted\Bean{DataBase}   & FormattedBeanDataBaseSourceFile   &            &            \\
+    Formatted\Bean{Data}       & FormattedBeanDataSourceFile       &            & \CheckMark \\
+\end{Table}
+
+As you can see in table~\vref{tab:generated-file-groups}, the classes presented in this section require,
+as a dependency, the presence of the classes from both the data group and the editor group
+(see sections~\ref{sec:basic-ro-code-files} and~\ref{sec:editing-rw-code-files}).
+
+\paragraph{\texttt{LocalMasterTableView}}
+
+The \javaref{LocalMasterTableView} class is an abstract base class for \javaref{\Bean{MasterTableViewBase}}.
+It extends \javaref{\Pruntime.BaseMasterTableView}.
+
+The runtime class \javaref{BaseMasterTableView} offer a rich set of functions to format and display
+complex \ac{html} tables.
+You can personalize how they work in your application by overriding them in \javaref{\Bean{MasterTableView}}.
+
+\paragraph{\texttt{\Bean{MasterTableView}} and \texttt{\Bean{MasterTableViewBase}}}
+
+These two classes implements the logic to display the \ac{html} table with their full functionality
+(sorting, filtering, action icons, etc.).
+
+\javaref{\Bean{MasterTableView}} inherits from \javaref{\Bean{MasterTableViewBase}}.
+Any modification and/or additional functionality should be added in \javaref{\Bean{MasterTableView}.java},
+if necessary by overriding functions in \javaref{\Bean{MasterTableViewBase}.java} or any of its superclasses.
+
+\paragraph{\texttt{Formatted\Bean{Data}} and \texttt{Formatted\Bean{DataBase}}}
+
+These two classes are used in \javaref{\Bean{MasterTableViewBase}} (and in \javaref{\Bean{MasterTableView}}
+for your added or overridden functions) to format data for displaying.
+This separates the code for formatting the data from the code for arranging it in the tables.
+
+As expected, \javaref{Formatted\Bean{Data}} inherits from \javaref{Formatted\Bean{DataBase}}, and
+you would override function from the “Base” class in the other one.
+
+\subsubsection{\acs{csv} Import Code Files}
+\label{sec:csv-import-code-files}
+
+The classes in table~\vref{tab:generated-files-csv} are used to import \ac{csv} data into the database.
+
+\begin{Table}{\acs{csv} Import Bean Classes}{tab:generated-files-csv}{llcc}[cell{2-Z}{1-2}={font=\ttfamily}]
+    Generated Class      & Generator Class             & Global     & Editable   \\
+    LocalCsvImport       & LocalCsvImportSourceFile    & \CheckMark & \CheckMark \\
+    \Bean{CsvImportBase} & BeanCsvImportBaseSourceFile &            &            \\
+    \Bean{CsvImport}     & BeanCsvImportSourceFile     &            & \CheckMark \\
+\end{Table}
+
+As shown in table~\vref{tab:generated-file-groups}, the classes presented in this section require,
+as a dependency, the presence of the classes from both the data group and the editor group
+(see sections~\ref{sec:basic-ro-code-files} and~\ref{sec:editing-rw-code-files}).
+
+\paragraph{\texttt{LocalCsvImport}}
+
+The \javaref{LocalCsvImport} class is an abstract base class for \javaref{\Bean{CsvImportBase}}.
+It extends \javaref{\Pruntime.csv.BeanImportBase}.
+
+The runtime class \javaref{BeanImportBase} contains function for the importation of
+\ac{csv} data into the database.
+You can personalize how they work globally in your application by overriding them in \javaref{\Bean{LocalCsvImport}}.
+
+\paragraph{\texttt{\Bean{CsvImport}} and \texttt{\Bean{CsvImportBase}}}
+
+While \javaref{LocalCsvImport} allows to customize \ac{csv} imports globally, \javaref{\Bean{CsvImport}}
+let you do it at the bean level.
+
+\javaref{\Bean{CsvImport}} inherits from \javaref{\Bean{CsvImportBase}}.
+As usual, any modification and/or additional functionality should be added in \javaref{\Bean{CsvImport}.java},
+if necessary by overriding functions in \javaref{\Bean{CsvImportBase}.java} or any of its superclasses.
+
+\subsubsection{\acs{html} \acs{jsp} Wrapper Code Files}
+\label{sec:html-jsp-wrapper-code-files}
+
+The classes in table~\vref{tab:generated-files-wrap} are to used in \ac{jsp} to interact with beans.
+
+\begin{Table}{\acs{html} \acs{jsp} Wrapper Bean Classes}{tab:generated-files-wrap}{llcc}[cell{2-Z}{1-2}={font=\ttfamily}]
+    Generated Class        & Generator Class               & Global & Editable   \\
+    \Bean{HTMLWrapperBase} & BeanHTMLWrapperBaseSourceFile &        &            \\
+    \Bean{HTMLWrapper}     & BeanHTMLWrapperSourceFile     &        & \CheckMark \\
+\end{Table}
+
+Using these classes require the presence of the data classes, the editor classes and the \ac{html} dialog
+classes.
+
+\javaref{\Bean{HTMLWrapper}} inherits from \javaref{\Bean{HTMLWrapperBase}} and that is where you should
+add or override functionality.

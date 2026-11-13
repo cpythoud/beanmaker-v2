@@ -3,7 +3,7 @@
 %! Date = 8/30/26
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{cp-general}[2026-11-12 My LaTeX Baseline Style v1.4.4]
+\ProvidesPackage{cp-general}[2026-11-13 My LaTeX Baseline Style v1.4.6]
 
 \RequirePackage[text={175mm,250mm}]{geometry}
 \RequirePackage{xspace}
@@ -64,6 +64,11 @@
 \DeclareAcronym{cli}{
     short = cli,
     long  = Command Line Interface
+}
+
+\DeclareAcronym{csv}{
+    short = csv,
+    long  = Comma-separated values
 }
 
 \DeclareAcronym{db}{
@@ -303,6 +308,8 @@
 
 \newcommand{\TODO}[1]{\textbf{[TODO: #1]}}
 
+\newcommand{\CheckMark}{\emoji{symbol-check-mark}}
+
 \colorlet{cpinlinecodebg}{black!8!white}
 % The url package drops spaces from its argument unless loaded with the obeyspaces option.
 % Enable that behaviour for \cpcodeurl only (same code as url.sty uses for the option).
@@ -322,40 +329,88 @@
 
 % Like \TT, for fully qualified Java names: line breaks are allowed after dots and inside CamelCase words,
 % without any hyphen. Breaks on dots are preferred (lower penalty). Macros in the argument are expanded, so
-% \newcommand aliases can stand for long package paths, e.g. \javaref{\Pruntime.DbBean}.
+% \newcommand aliases can stand for long package paths, e.g. \javaref{\Pruntime.DbBean}. Robust commands
+% (\textit, \_, ...) are kept and executed, so an alias may also contain formatting, e.g. \textit{Bean}#1.
+% Lua splits the argument into text characters and markup (control sequences and braces). Text is printed
+% verbatim, markup is passed back to TeX, and break points are computed on the text characters only.
 \directlua{
     cpgeneral = cpgeneral or {}
     local function isupper(c) return c and c >= 65 and c <= 90 end
     local function islower(c) return c and c >= 97 and c <= 122 end
     local function isdigit(c) return c and c >= 48 and c <= 57 end
+    local function isletter(c) return isupper(c) or islower(c) end
     function cpgeneral.javaref(s, dotpenalty, camelpenalty)
-        local start = 1
-        for i = 1, string.len(s) - 1 do
-            local c, d, e = string.byte(s, i, i + 2)
-            local p = nil
-            if c == 46 then
-                p = dotpenalty
-            elseif (islower(c) or isdigit(c)) and isupper(d) then
-                p = camelpenalty
-            elseif isupper(c) and isupper(d) and islower(e) then
-                p = camelpenalty
+        local items, nitems = {}, 0
+        local text, ntext = {}, 0
+        local n = string.len(s)
+        local i = 1
+        while i <= n do
+            local c = string.byte(s, i)
+            local item = nil
+            if c == 92 and i < n then
+                local j = i + 1
+                if isletter(string.byte(s, j)) then
+                    while j < n and isletter(string.byte(s, j + 1)) do j = j + 1 end
+                    item = { cmd = string.sub(s, i, j) .. " " }
+                    while j < n and string.byte(s, j + 1) == 32 do j = j + 1 end
+                else
+                    item = { cmd = string.sub(s, i, j) }
+                end
+                i = j + 1
+            elseif c == 123 or c == 125 then
+                item = { cmd = string.char(c) }
+                i = i + 1
+            else
+                item = { ch = c }
+                i = i + 1
             end
-            if p then
-                tex.sprint(-2, string.sub(s, start, i))
-                tex.sprint(string.char(92) .. "penalty" .. p .. " ")
-                start = i + 1
+            nitems = nitems + 1
+            items[nitems] = item
+            if item.ch then
+                ntext = ntext + 1
+                text[ntext] = item
             end
         end
-        tex.sprint(-2, string.sub(s, start))
+        for k = 1, ntext - 1 do
+            local c, d = text[k].ch, text[k + 1].ch
+            local e = text[k + 2] and text[k + 2].ch
+            if c == 46 then
+                text[k + 1].pen = dotpenalty
+            elseif (islower(c) or isdigit(c)) and isupper(d) then
+                text[k + 1].pen = camelpenalty
+            elseif isupper(c) and isupper(d) and islower(e) then
+                text[k + 1].pen = camelpenalty
+            end
+        end
+        local buf = ""
+        local function flush()
+            if string.len(buf) > 0 then tex.sprint(-2, buf) end
+            buf = ""
+        end
+        for k = 1, nitems do
+            local item = items[k]
+            if item.pen then
+                flush()
+                tex.sprint(string.char(92) .. "penalty" .. item.pen .. " ")
+            end
+            if item.ch then
+                buf = buf .. string.char(item.ch)
+            else
+                flush()
+                tex.sprint(item.cmd)
+            end
+        end
+        flush()
     end
 }
 \newcommand{\cpjavarefdotpenalty}{0}
 \newcommand{\cpjavarefcamelpenalty}{100}
 \newcommand{\javaref}[1]{%
     \begingroup
+    \protected@edef\cpgeneral@javaref@arg{#1}%
     \LuaULSetHighLightColor{cpinlinecodebg}%
     \highLight{\ttfamily\language\l@nohyphenation
-        \directlua{cpgeneral.javaref("\luaescapestring{\detokenize\expandafter{\expanded{#1}}}",
+        \directlua{cpgeneral.javaref("\luaescapestring{\detokenize\expandafter{\cpgeneral@javaref@arg}}",
             \cpjavarefdotpenalty, \cpjavarefcamelpenalty)}}%
     \endgroup
 }

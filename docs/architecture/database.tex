@@ -44,6 +44,7 @@ The \BM \ac{cli} tool won't let you generate code files if any of these conditio
 It serves a similar purpose in Java code to interconnect beans.
 
 \subsubsection{SID}
+\label{sec:sid-field}
 
 The \TT{SID} field (default field name is \TT{sid}) is optional.
 It's an abbreviation for \emph{Secure ID}.
@@ -84,6 +85,7 @@ the current user\footnote{Via \javaref{HttpServletRequest.getRemoteUser()}}
 as the author of the last modification to the record.
 
 \subsubsection{ITEM\_ORDER}
+\label{sec:item-order-field}
 
 The field \TT{ITEM_ORDER} (default field name is \TT{item_order}) is used to order records in a database table.
 Its type should be the same as the table \TT{ID} field.
@@ -96,6 +98,7 @@ For example, a table \TT{order_items} with an \TT{item_order} field could contai
 order items would then be ordered per order.
 
 \subsubsection{VERSION \& ID\_ORIGINAL\_BEAN}
+\label{sec:versioning-fields}
 
 The fields \TT{VERSION} and \TT{ID_ORIGINAL_BEAN} (default fields names are \TT{bean_version}
 and \TT{id_original_bean} respectively) are used to implement an advanced feature where
@@ -113,7 +116,8 @@ which will then allow the runtime to manage your versioned data.
 Both fields must be present, otherwise the code generator will generate an exception.
 The \BM \ac{cli} tool will also check that both fields are present.
 
-\subsection{Beanmaker Data Types}
+\subsection{\BM Data Types}
+\label{sec:bm-data-types}
 
 This section presents the standard \emph{data types} supported by \BM.
 Table~\vref{tab:bm-data-types} list them all, with their associated \ac{sql} and Java type(s).
