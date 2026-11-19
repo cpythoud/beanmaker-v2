@@ -1,0 +1,20 @@
+% BeanDataModel -- converted from IntelliJ's BeanDataModel.plantuml
+% Requires \usepackage{tikz-umld} in the preamble. Include with \input{BeanDataModel}.
+% Annotation usage (IntelliJ: dotted line, no arrowhead).
+\providecommand{\umlannot}[3][]{\umlrelation[style={tikzuml association style}, densely dotted, #1]{#2}{#3}}
+\begin{tikzpicture}
+  % --- types ---
+  \umlsimpleclass[type=interface, x=0, y=0]{BeanDataModelBase}
+  \umlsimpleclass[type=interface, x=0, y=-2]{BeanDataModel}
+
+  % --- annotations ---
+  \umlsimpleclass[type=annotation, x=-5, y=0]{DoNotEdit}
+  \umlsimpleclass[type=annotation, x=5, y=-2]{Editable}
+
+  % --- generalisation ---
+  \umlinherit{BeanDataModel}{BeanDataModelBase}
+
+  % --- annotation usage ---
+  \umlannot{BeanDataModelBase}{DoNotEdit}
+  \umlannot{BeanDataModel}{Editable}
+\end{tikzpicture}

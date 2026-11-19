@@ -1,0 +1,34 @@
+% BeanParameters -- converted from IntelliJ's BeanParameters.plantuml
+% Requires \usepackage{tikz-umld} in the preamble. Include with \input{BeanParameters}.
+% Annotation usage (IntelliJ: dotted line, no arrowhead).
+\providecommand{\umlannot}[3][]{\umlrelation[style={tikzuml association style}, densely dotted, #1]{#2}{#3}}
+\begin{tikzpicture}
+  % --- JDK interfaces implemented by java.lang.Enum ---
+  \umlsimpleclass[type=interface, template=T, x=-3.5, y=0]{Comparable}
+  \umlsimpleclass[type=interface, x=0, y=0]{Constable}
+  \umlsimpleclass[type=interface, x=3.5, y=0]{Serializable}
+  \umlsimpleclass[template=E, x=0, y=-2.5]{Enum}
+
+  % --- project interfaces ---
+  \umlsimpleclass[type=interface, x=8, y=0]{DbBeanParameters}
+  \umlsimpleclass[type=interface, x=8, y=-2.5]{BeanParametersBase}
+
+  % --- the enum itself ---
+  \umlsimpleclass[type=enumeration, x=4, y=-5]{BeanParameters}
+
+  % --- annotations ---
+  \umlsimpleclass[type=annotation, x=0, y=-5]{Editable}
+  \umlsimpleclass[type=annotation, x=8, y=-5]{DoNotEdit}
+
+  % --- generalisation / realisation ---
+  \umlimpl{Enum}{Comparable}
+  \umlimpl{Enum}{Constable}
+  \umlimpl{Enum}{Serializable}
+  \umlinherit{BeanParameters}{Enum}
+  \umlimpl{BeanParameters}{BeanParametersBase}
+  \umlinherit{BeanParametersBase}{DbBeanParameters}
+
+  % --- annotation usage ---
+  \umlannot{BeanParameters}{Editable}
+  \umlannot{BeanParametersBase}{DoNotEdit}
+\end{tikzpicture}

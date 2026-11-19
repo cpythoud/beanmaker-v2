@@ -1,0 +1,29 @@
+% BeanCsvImport -- converted from IntelliJ's BeanCsvImport.plantuml
+% Requires \usepackage{tikz-umld} in the preamble. Include with \input{BeanCsvImport}.
+% Annotation usage (IntelliJ: dotted line, no arrowhead).
+\providecommand{\umlannot}[3][]{\umlrelation[style={tikzuml association style}, densely dotted, #1]{#2}{#3}}
+\begin{tikzpicture}
+  % --- interface ---
+  \umlsimpleclass[type=interface, x=0, y=0]{DbBeanCsvImport}
+
+  % --- class chain ---
+  \umlsimpleclass[x=0, y=-2]{BeanImportBase}
+  \umlsimpleclass[x=0, y=-4]{LocalCsvImport}
+  \umlsimpleclass[x=0, y=-6]{BeanCsvImportBase}
+  \umlsimpleclass[x=0, y=-8]{BeanCsvImport}
+
+  % --- annotations ---
+  \umlsimpleclass[type=annotation, x=-5, y=-6]{DoNotEdit}
+  \umlsimpleclass[type=annotation, x=5, y=-6]{Editable}
+
+  % --- generalisation / realisation ---
+  \umlimpl{BeanImportBase}{DbBeanCsvImport}
+  \umlinherit{LocalCsvImport}{BeanImportBase}
+  \umlinherit{BeanCsvImportBase}{LocalCsvImport}
+  \umlinherit{BeanCsvImport}{BeanCsvImportBase}
+
+  % --- annotation usage ---
+  \umlannot{BeanCsvImportBase}{DoNotEdit}
+  \umlannot{LocalCsvImport}{Editable}
+  \umlannot{BeanCsvImport}{Editable}
+\end{tikzpicture}

@@ -3,7 +3,7 @@
 %! Date = 8/30/26
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{cp-general}[2026-11-13 My LaTeX Baseline Style v1.4.6]
+\ProvidesPackage{cp-general}[2026-11-19 My LaTeX Baseline Style v1.4.7]
 
 \RequirePackage[text={175mm,250mm}]{geometry}
 \RequirePackage{xspace}
@@ -19,6 +19,7 @@
 \RequirePackage{emojinames}
 \RequirePackage{luacolor}
 \RequirePackage{lua-ul}
+\RequirePackage{tikz-umld}
 
 % PACKAGE OPTIONS
 
@@ -116,6 +117,11 @@
 \DeclareAcronym{i18n}{
     short = i18n,
     long  = Internationalization
+}
+
+\DeclareAcronym{ide}{
+    short = ide,
+    long  = Integrated Development Environment
 }
 
 \DeclareAcronym{ip}{
@@ -260,6 +266,7 @@
 
 \newcommand{\tvs}{\textsc{tv}s\xspace}
 \newcommand{\tigo}{\emph{Tigo}\xspace}
+\newcommand{\TikZ}{Ti\textit{k}Z\xspace}
 
 \DeclareAcronym{uefi}{
     short = uefi,
@@ -269,6 +276,11 @@
 \DeclareAcronym{ui}{
     short = ui,
     long = User Interface
+}
+
+\DeclareAcronym{uml}{
+    short = uml,
+    long = Unified Modeling Language
 }
 
 \DeclareAcronym{ups}{

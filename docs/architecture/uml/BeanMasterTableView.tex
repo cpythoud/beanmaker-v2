@@ -1,0 +1,31 @@
+% BeanMasterTableView -- converted from IntelliJ's BeanMasterTableView.plantuml
+% Requires \usepackage{tikz-umld} in the preamble. Include with \input{BeanMasterTableView}.
+% Annotation usage (IntelliJ: dotted line, no arrowhead).
+\providecommand{\umlannot}[3][]{\umlrelation[style={tikzuml association style}, densely dotted, #1]{#2}{#3}}
+\begin{tikzpicture}
+  % --- supertypes ---
+  \umlsimpleclass[x=-2, y=0]{BaseView}
+  \umlsimpleclass[type=interface, x=4, y=0]{MasterTableView}
+
+  % --- class chain ---
+  \umlsimpleclass[x=1, y=-2]{BaseMasterTableView}
+  \umlsimpleclass[x=1, y=-4]{LocalMasterTableView}
+  \umlsimpleclass[x=1, y=-6]{BeanMasterTableViewBase}
+  \umlsimpleclass[x=1, y=-8]{BeanMasterTableView}
+
+  % --- annotations ---
+  \umlsimpleclass[type=annotation, x=-4.5, y=-6]{DoNotEdit}
+  \umlsimpleclass[type=annotation, x=6.5, y=-6]{Editable}
+
+  % --- generalisation / realisation ---
+  \umlinherit{BaseMasterTableView}{BaseView}
+  \umlimpl{BaseMasterTableView}{MasterTableView}
+  \umlinherit{LocalMasterTableView}{BaseMasterTableView}
+  \umlinherit{BeanMasterTableViewBase}{LocalMasterTableView}
+  \umlinherit{BeanMasterTableView}{BeanMasterTableViewBase}
+
+  % --- annotation usage ---
+  \umlannot{BeanMasterTableViewBase}{DoNotEdit}
+  \umlannot{LocalMasterTableView}{Editable}
+  \umlannot{BeanMasterTableView}{Editable}
+\end{tikzpicture}

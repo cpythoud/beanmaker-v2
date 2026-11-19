@@ -9,6 +9,7 @@ beanmaker2-runtime/src/main/diagrams/*.png
 beanmaker2-runtime/src/main/diagrams/*.svg
 docs/**/*.aux
 docs/**/*.log
+docs/**/*.lof
 docs/**/*.lol
 docs/**/*.lot
 docs/**/*.pdf

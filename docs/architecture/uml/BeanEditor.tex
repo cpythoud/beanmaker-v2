@@ -1,0 +1,38 @@
+% BeanEditor -- converted from IntelliJ's BeanEditor.plantuml
+% Requires \usepackage{tikz-umld} in the preamble. Include with \input{BeanEditor}.
+% Annotation usage (IntelliJ: dotted line, no arrowhead).
+\providecommand{\umlannot}[3][]{\umlrelation[style={tikzuml association style}, densely dotted, #1]{#2}{#3}}
+\begin{tikzpicture}
+  % --- DbBeanEditor chain (left column) ---
+  \umlsimpleclass[type=interface, x=0, y=0]{IdBasedReference}
+  \umlsimpleclass[type=interface, x=0, y=-2]{CodeBasedReference}
+  \umlsimpleclass[type=interface, x=0, y=-4]{DbBeanEditorInterface}
+  \umlsimpleclass[x=0, y=-6]{DbBeanEditor}
+
+  % --- BeanDataModel chain (right column) ---
+  \umlsimpleclass[type=interface, x=8, y=-4]{BeanDataModelBase}
+  \umlsimpleclass[type=interface, x=8, y=-6]{BeanDataModel}
+
+  % --- editor classes (centre) ---
+  \umlsimpleclass[x=4, y=-8]{BeanEditorBase}
+  \umlsimpleclass[x=4, y=-10]{BeanEditor}
+
+  % --- annotations ---
+  \umlsimpleclass[type=annotation, x=4, y=-4]{DoNotEdit}
+  \umlsimpleclass[type=annotation, x=8, y=-10]{Editable}
+
+  % --- generalisation / realisation ---
+  \umlinherit{CodeBasedReference}{IdBasedReference}
+  \umlinherit{DbBeanEditorInterface}{CodeBasedReference}
+  \umlimpl{DbBeanEditor}{DbBeanEditorInterface}
+  \umlinherit{BeanEditorBase}{DbBeanEditor}
+  \umlimpl{BeanEditorBase}{BeanDataModel}
+  \umlinherit{BeanDataModel}{BeanDataModelBase}
+  \umlinherit{BeanEditor}{BeanEditorBase}
+
+  % --- annotation usage ---
+  \umlannot{BeanEditorBase}{DoNotEdit}
+  \umlannot{BeanDataModelBase}{DoNotEdit}
+  \umlannot{BeanEditor}{Editable}
+  \umlannot{BeanDataModel}{Editable}
+\end{tikzpicture}

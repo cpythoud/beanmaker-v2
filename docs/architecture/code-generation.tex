@@ -140,6 +140,20 @@ so any modification to functionality can be implemented by overriding functions.
 Any additional functionality should be added in \javaref{\Bean{}.java}
 as \javaref{\Bean{Base}} can be regenerated at any time.
 
+Figure~\vref{fig:uml-bean} shows the class hierarchy in more details.
+See the next section for \javaref{DataModel}.
+The annotations \javaref{Editable} and \javaref{DoNotEdit} are self-explanatory, and are meant as an aid
+to the programmer;
+also, you can probably tell your \ac{ide} to block editing of classes annotated with \javaref{DoNotEdit}.
+The interfaces will be presented in the runtime section (see section~\vref{sec:runtime}).
+
+\begin{figure}[htbp]
+    \centering
+    \input{uml/Bean}
+    \caption{\Bean{} Class Hierarchy}
+    \label{fig:uml-bean}
+\end{figure}
+
 \javaref{\Bean{Base}} is immutable and \javaref{\Bean{}} is meant to be too.
 It is the programmer responsibility to not introduce mutable fields or any other code artifact that would
 make the class mutable.
@@ -151,6 +165,14 @@ See section~\vref{sec:editing-rw-code-files}.
 
 Here, \javaref{\Bean{DataModel}} is an interface inheriting from \javaref{\Bean{DataModelBase}}.
 \javaref{\Bean{Base}} implements \javaref{\Bean{DataModel}}.
+See figures~\ref{fig:uml-bean} and~\ref{fig:uml-bean-data-model}, and further down figure~\vref{fig:uml-bean-editor}.
+
+\begin{figure}[htbp]
+\centering
+\input{uml/BeanDataModel}
+\caption{\Bean{DataModel} Class Hierarchy}
+\label{fig:uml-bean-data-model}
+\end{figure}
 
 Some of the changes you make to \javaref{\Bean{}} might need to be reflected in \javaref{\Bean{DataModel}}.
 
@@ -169,6 +191,15 @@ These two classes contain parameters and customization to the general behavior o
 
 \javaref{\Bean{Parameters}} is a singleton, implemented using the \TT{enum} pattern.
 It inherits from the \javaref{\Bean{ParametersBase}} interface and can override its functions.
+See figure~\vref{fig:uml-bean-parameters} for the full class hierarchy and the runtime section
+for details on bean parameters work (see section~\vref{sec:runtime}).
+
+\begin{figure}[htbp]
+    \centering
+    \input{uml/BeanParameters}
+    \caption{\Bean{Parameters} Class Hierarchy}
+    \label{fig:uml-bean-parameters}
+\end{figure}
 
 \TODO{Add reference to appropriate runtime section for parameterization.}
 
@@ -211,6 +242,16 @@ features:
 \javaref{\Bean{Editor}} inherits from \javaref{\Bean{EditorBase}}.
 Any modification and/or additional functionality should be added in \javaref{\Bean{Editor}.java}, if necessary
 by overriding functions in \javaref{\Bean{EditorBase}.java}.
+See figure~\vref{fig:uml-bean-editor} for the full class hierarchy:
+you can see the articulation with \javaref{DataModel};
+the interfaces are explained in the section on the runtime (see section~\vref{sec:runtime}).
+
+\begin{figure}[htbp]
+    \centering
+    \input{uml/BeanEditor}
+    \caption{\Bean{Editor} Class Hierarchy}
+    \label{fig:uml-bean-editor}
+\end{figure}
 
 \TODO{Add references to validation and update facilities where explained in the runtime.}
 
@@ -251,6 +292,15 @@ reporting.
 \javaref{\Bean{HTMLView}} inherits from \javaref{\Bean{HTMLViewBase}}.
 Any modification and/or additional functionality should be added in \javaref{\Bean{HTMLView}.java}, if necessary
 by overriding functions in \javaref{\Bean{HTMLViewBase}.java}.
+See figure~\vref{fig:uml-bean-html-view} for the full class hierarchy.
+Base classes are explained in the runtime section (see section~\vref{sec:runtime}).
+
+\begin{figure}[htbp]
+    \centering
+    \input{uml/BeanHTMLView}
+    \caption{\Bean{HTMLView} Class Hierarchy}
+    \label{fig:uml-bean-html-view}
+\end{figure}
 
 \paragraph{\texttt{BaseServlet}}
 
@@ -269,6 +319,14 @@ of a Java web container.
 \javaref{\Bean{Servlet}} inherits from \javaref{\Bean{ServletBase}}.
 Any modification and/or additional functionality should be added in \javaref{\Bean{Servlet}.java}, if necessary
 by overriding functions in \javaref{\Bean{ServletBase}.java} or any of its superclasses.
+See figure~\vref{fig:uml-bean-servlet} for the full class hierarchy.
+
+\begin{figure}[htbp]
+    \centering
+    \input{uml/BeanServlet}
+    \caption{\Bean{Servlet} Class Hierarchy}
+    \label{fig:uml-bean-servlet}
+\end{figure}
 
 \javaref{\Bean{Servlet}} needs to be registered with an appropriate path in the web container, either through
 editing \TT{web.xml} or by adding the appropriate annotation in the source code.
@@ -308,6 +366,14 @@ These two classes implements the logic to display the \ac{html} table with their
 \javaref{\Bean{MasterTableView}} inherits from \javaref{\Bean{MasterTableViewBase}}.
 Any modification and/or additional functionality should be added in \javaref{\Bean{MasterTableView}.java},
 if necessary by overriding functions in \javaref{\Bean{MasterTableViewBase}.java} or any of its superclasses.
+Figure~\vref{fig:uml-bean-master-table-view} shows the full class hierarchy.
+
+\begin{figure}[htbp]
+    \centering
+    \input{uml/BeanMasterTableView}
+    \caption{\Bean{MasterTableView} Class Hierarchy}
+    \label{fig:uml-bean-master-table-view}
+\end{figure}
 
 \paragraph{\texttt{Formatted\Bean{Data}} and \texttt{Formatted\Bean{DataBase}}}
 
@@ -351,17 +417,33 @@ let you do it at the bean level.
 \javaref{\Bean{CsvImport}} inherits from \javaref{\Bean{CsvImportBase}}.
 As usual, any modification and/or additional functionality should be added in \javaref{\Bean{CsvImport}.java},
 if necessary by overriding functions in \javaref{\Bean{CsvImportBase}.java} or any of its superclasses.
+See figure~\vref{fig:uml-bean-csv-import} for the full class hierarchy.
+
+\begin{figure}[htbp]
+    \centering
+    \input{uml/BeanCsvImport}
+    \caption{\Bean{CsvImport} Class Hierarchy}
+    \label{fig:uml-bean-csv-import}
+\end{figure}
 
 \subsubsection{\acs{html} \acs{jsp} Wrapper Code Files}
 \label{sec:html-jsp-wrapper-code-files}
 
 The classes in table~\vref{tab:generated-files-wrap} are to used in \ac{jsp} to interact with beans.
+See figure~\vref{fig:uml-bean-html-wrapper} for the full class hierarchy.
 
 \begin{Table}{\acs{html} \acs{jsp} Wrapper Bean Classes}{tab:generated-files-wrap}{llcc}[cell{2-Z}{1-2}={font=\ttfamily}]
     Generated Class        & Generator Class               & Global & Editable   \\
     \Bean{HTMLWrapperBase} & BeanHTMLWrapperBaseSourceFile &        &            \\
     \Bean{HTMLWrapper}     & BeanHTMLWrapperSourceFile     &        & \CheckMark \\
 \end{Table}
+
+\begin{figure}[htbp]
+    \centering
+    \input{uml/BeanHTMLWrapper}
+    \caption{\Bean{HTMLWrapper} Class Hierarchy}
+    \label{fig:uml-bean-html-wrapper}
+\end{figure}
 
 Using these classes require the presence of the data classes, the editor classes and the \ac{html} dialog
 classes.

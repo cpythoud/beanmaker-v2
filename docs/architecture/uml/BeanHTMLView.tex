@@ -1,0 +1,36 @@
+% BeanHTMLView -- converted from IntelliJ's BeanHTMLView.plantuml
+% Requires \usepackage{tikz-umld} in the preamble. Include with \input{BeanHTMLView}.
+% Annotation usage (IntelliJ: dotted line, no arrowhead).
+\providecommand{\umlannot}[3][]{\umlrelation[style={tikzuml association style}, densely dotted, #1]{#2}{#3}}
+\begin{tikzpicture}
+  % --- class chain (centre column) ---
+  \umlsimpleclass[x=0, y=0]{BaseView}
+  \umlsimpleclass[x=0, y=-2]{BaseEditableView}
+  \umlsimpleclass[x=0, y=-4]{BaseHTMLView}
+  \umlsimpleclass[x=0, y=-6]{HTMLView}
+  \umlsimpleclass[x=0, y=-8]{BeanHTMLViewBase}
+  \umlsimpleclass[x=0, y=-10]{BeanHTMLView}
+
+  % --- interfaces (right) ---
+  \umlsimpleclass[type=interface, x=6.5, y=-2.5]{DbBeanViewInterface}
+  \umlsimpleclass[type=interface, x=6.5, y=-5]{DbBeanHTMLViewInterface}
+
+  % --- annotations ---
+  \umlsimpleclass[type=annotation, x=-5, y=-8]{DoNotEdit}
+  \umlsimpleclass[type=annotation, x=5, y=-8]{Editable}
+
+  % --- generalisation / realisation ---
+  \umlinherit{BaseEditableView}{BaseView}
+  \umlinherit{BaseHTMLView}{BaseEditableView}
+  \umlinherit{HTMLView}{BaseHTMLView}
+  \umlinherit{BeanHTMLViewBase}{HTMLView}
+  \umlinherit{BeanHTMLView}{BeanHTMLViewBase}
+  \umlinherit{DbBeanHTMLViewInterface}{DbBeanViewInterface}
+  \umlimpl{BaseHTMLView}{DbBeanHTMLViewInterface}
+  \umlimpl{HTMLView}{DbBeanHTMLViewInterface}
+
+  % --- annotation usage ---
+  \umlannot{BeanHTMLViewBase}{DoNotEdit}
+  \umlannot{HTMLView}{Editable}
+  \umlannot{BeanHTMLView}{Editable}
+\end{tikzpicture}

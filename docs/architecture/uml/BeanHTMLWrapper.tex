@@ -1,0 +1,22 @@
+% BeanHTMLWrapper -- converted from IntelliJ's BeanHTMLWrapper.plantuml
+% Requires \usepackage{tikz-umld} in the preamble. Include with \input{BeanHTMLWrapper}.
+% Annotation usage (IntelliJ: dotted line, no arrowhead).
+\providecommand{\umlannot}[3][]{\umlrelation[style={tikzuml association style}, densely dotted, #1]{#2}{#3}}
+\begin{tikzpicture}
+  % --- class chain ---
+  \umlsimpleclass[x=0, y=0]{DbBeanHTMLWrapperBase}
+  \umlsimpleclass[x=0, y=-2]{BeanHTMLWrapperBase}
+  \umlsimpleclass[x=0, y=-4]{BeanHTMLWrapper}
+
+  % --- annotations ---
+  \umlsimpleclass[type=annotation, x=-5, y=-2]{DoNotEdit}
+  \umlsimpleclass[type=annotation, x=5, y=-4]{Editable}
+
+  % --- generalisation ---
+  \umlinherit{BeanHTMLWrapperBase}{DbBeanHTMLWrapperBase}
+  \umlinherit{BeanHTMLWrapper}{BeanHTMLWrapperBase}
+
+  % --- annotation usage ---
+  \umlannot{BeanHTMLWrapperBase}{DoNotEdit}
+  \umlannot{BeanHTMLWrapper}{Editable}
+\end{tikzpicture}

@@ -1,0 +1,32 @@
+% Bean -- converted from IntelliJ's Bean.plantuml
+% Requires \usepackage{tikz-umld} in the preamble. Include with \input{Bean}.
+% Annotation usage (IntelliJ: dotted line, no arrowhead).
+\providecommand{\umlannot}[3][]{\umlrelation[style={tikzuml association style}, densely dotted, #1]{#2}{#3}}
+\begin{tikzpicture}
+  % --- types ---
+  \umlsimpleclass[type=interface, x=0, y=0]{IdBasedReference}
+  \umlsimpleclass[type=interface, x=0, y=-2]{CodeBasedReference}
+  \umlsimpleclass[type=interface, x=0, y=-4]{DbBeanInterface}
+  \umlsimpleclass[type=interface, x=8, y=-2]{BeanDataModelBase}
+  \umlsimpleclass[type=interface, x=8, y=-4]{BeanDataModel}
+  \umlsimpleclass[x=4, y=-6]{BeanBase}
+  \umlsimpleclass[x=4, y=-8]{Bean}
+
+  % --- annotations ---
+  \umlsimpleclass[type=annotation, x=4, y=-2]{DoNotEdit}
+  \umlsimpleclass[type=annotation, x=8, y=-8]{Editable}
+
+  % --- generalisation / realisation ---
+  \umlinherit{CodeBasedReference}{IdBasedReference}
+  \umlinherit{DbBeanInterface}{CodeBasedReference}
+  \umlinherit{BeanDataModel}{BeanDataModelBase}
+  \umlimpl{BeanBase}{DbBeanInterface}
+  \umlimpl{BeanBase}{BeanDataModel}
+  \umlinherit{Bean}{BeanBase}
+
+  % --- annotation usage ---
+  \umlannot{BeanBase}{DoNotEdit}
+  \umlannot{BeanDataModelBase}{DoNotEdit}
+  \umlannot{Bean}{Editable}
+  \umlannot{BeanDataModel}{Editable}
+\end{tikzpicture}

@@ -1,0 +1,39 @@
+% BeanServlet -- converted from IntelliJ's BeanServlet.plantuml
+% Requires \usepackage{tikz-umld} in the preamble. Include with \input{BeanServlet}.
+% Annotation usage (IntelliJ: dotted line, no arrowhead).
+\providecommand{\umlannot}[3][]{\umlrelation[style={tikzuml association style}, densely dotted, #1]{#2}{#3}}
+\begin{tikzpicture}
+  % --- Jakarta/Java servlet interfaces ---
+  \umlsimpleclass[type=interface, x=-4, y=0]{Serializable}
+  \umlsimpleclass[type=interface, x=0, y=0]{Servlet}
+  \umlsimpleclass[type=interface, x=4, y=0]{ServletConfig}
+
+  % --- class chain ---
+  \umlsimpleclass[x=0, y=-2]{GenericServlet}
+  \umlsimpleclass[x=0, y=-4]{HttpServlet}
+  \umlsimpleclass[x=0, y=-6]{BeanMakerBaseServlet}
+  \umlsimpleclass[x=0, y=-8]{OperationsBaseServlet}
+  \umlsimpleclass[x=0, y=-10]{BaseServlet}
+  \umlsimpleclass[x=0, y=-12]{BeanServletBase}
+  \umlsimpleclass[x=0, y=-14]{BeanServlet}
+
+  % --- annotations ---
+  \umlsimpleclass[type=annotation, x=-5, y=-12]{DoNotEdit}
+  \umlsimpleclass[type=annotation, x=5, y=-12]{Editable}
+
+  % --- generalisation / realisation ---
+  \umlimpl{GenericServlet}{Serializable}
+  \umlimpl{GenericServlet}{Servlet}
+  \umlimpl{GenericServlet}{ServletConfig}
+  \umlinherit{HttpServlet}{GenericServlet}
+  \umlinherit{BeanMakerBaseServlet}{HttpServlet}
+  \umlinherit{OperationsBaseServlet}{BeanMakerBaseServlet}
+  \umlinherit{BaseServlet}{OperationsBaseServlet}
+  \umlinherit{BeanServletBase}{BaseServlet}
+  \umlinherit{BeanServlet}{BeanServletBase}
+
+  % --- annotation usage ---
+  \umlannot{BeanServletBase}{DoNotEdit}
+  \umlannot{BaseServlet}{Editable}
+  \umlannot{BeanServlet}{Editable}
+\end{tikzpicture}
