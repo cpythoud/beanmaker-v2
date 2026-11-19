@@ -13,6 +13,10 @@ import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.InvocationTargetException;
 
+import java.sql.Date;
+import java.sql.Time;
+import java.sql.Timestamp;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -157,6 +161,18 @@ public abstract class BeanImportBase implements DbBeanCsvImport {
 
     protected DecimalValue getDecimalValue(DataEntry dataEntry, String field, DecimalValueParser parser) {
         return dataEntry.getDecimalValue(fieldToHeaderMap.get(field), parser);
+    }
+
+    protected Date getDateValue(DataEntry dataEntry, String field) {
+        return dataEntry.getDateValue(fieldToHeaderMap.get(field));
+    }
+
+    protected Time getTimeValue(DataEntry dataEntry, String field) {
+        return dataEntry.getTimeValue(fieldToHeaderMap.get(field));
+    }
+
+    protected Timestamp getTimestampValue(DataEntry dataEntry, String field) {
+        return dataEntry.getTimestampValue(fieldToHeaderMap.get(field));
     }
 
 }

@@ -4,6 +4,10 @@ import org.beanmaker.v2.util.DecimalValue;
 import org.beanmaker.v2.util.DecimalValueParser;
 import org.beanmaker.v2.util.Strings;
 
+import java.sql.Date;
+import java.sql.Time;
+import java.sql.Timestamp;
+
 import java.util.Map;
 
 public class DataEntry {
@@ -93,6 +97,17 @@ public class DataEntry {
 
     // TODO: code other data types (numeric, bean reference, etc.)
 
+    public Date getDateValue(String header) {
+        throw new UnsupportedOperationException("Parsing date values not implemented yet.");
+    }
+
+    public Time getTimeValue(String header) {
+        throw new UnsupportedOperationException("Parsing time values not implemented yet.");
+    }
+
+    public Timestamp getTimestampValue(String header) {
+        throw new UnsupportedOperationException("Parsing timestamp values not implemented yet.");
+    }
 
     @Override
     public String toString() {
