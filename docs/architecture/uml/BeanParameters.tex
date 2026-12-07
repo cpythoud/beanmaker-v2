@@ -10,15 +10,15 @@
   \umlsimpleclass[template=E, x=0, y=-2.5]{Enum}
 
   % --- project interfaces ---
-  \umlsimpleclass[type=interface, x=8, y=0]{DbBeanParameters}
-  \umlsimpleclass[type=interface, x=8, y=-2.5]{BeanParametersBase}
+  \umlsimpleclass[type=interface, x=8, y=0,\umlRuntimeStyle]{DbBeanParameters}
+  \umlsimpleclass[type=interface, x=8, y=-2.5,\umlGeneratedProtectedStyle]{BeanParametersBase}
 
   % --- the enum itself ---
-  \umlsimpleclass[type=enumeration, x=4, y=-5]{BeanParameters}
+  \umlsimpleclass[type=enumeration, x=4, y=-5,\umlGeneratedEditableStyle]{BeanParameters}
 
   % --- annotations ---
-  \umlsimpleclass[type=annotation, x=0, y=-5]{Editable}
-  \umlsimpleclass[type=annotation, x=8, y=-5]{DoNotEdit}
+  \umlsimpleclass[type=annotation, x=0, y=-5,\umlRuntimeStyle]{Editable}
+  \umlsimpleclass[type=annotation, x=8, y=-5,\umlRuntimeStyle]{DoNotEdit}
 
   % --- generalisation / realisation ---
   \umlimpl{Enum}{Comparable}

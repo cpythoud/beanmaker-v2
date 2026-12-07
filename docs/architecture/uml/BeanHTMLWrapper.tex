@@ -4,13 +4,13 @@
 \providecommand{\umlannot}[3][]{\umlrelation[style={tikzuml association style}, densely dotted, #1]{#2}{#3}}
 \begin{tikzpicture}
   % --- class chain ---
-  \umlsimpleclass[x=0, y=0]{DbBeanHTMLWrapperBase}
-  \umlsimpleclass[x=0, y=-2]{BeanHTMLWrapperBase}
-  \umlsimpleclass[x=0, y=-4]{BeanHTMLWrapper}
+  \umlsimpleclass[x=0, y=0,\umlRuntimeStyle]{DbBeanHTMLWrapperBase}
+  \umlsimpleclass[x=0, y=-2,\umlGeneratedProtectedStyle]{BeanHTMLWrapperBase}
+  \umlsimpleclass[x=0, y=-4,\umlGeneratedEditableStyle]{BeanHTMLWrapper}
 
   % --- annotations ---
-  \umlsimpleclass[type=annotation, x=-5, y=-2]{DoNotEdit}
-  \umlsimpleclass[type=annotation, x=5, y=-4]{Editable}
+  \umlsimpleclass[type=annotation, x=-5, y=-2,\umlRuntimeStyle]{DoNotEdit}
+  \umlsimpleclass[type=annotation, x=5, y=-4,\umlRuntimeStyle]{Editable}
 
   % --- generalisation ---
   \umlinherit{BeanHTMLWrapperBase}{DbBeanHTMLWrapperBase}

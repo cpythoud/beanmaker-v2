@@ -4,18 +4,18 @@
 \providecommand{\umlannot}[3][]{\umlrelation[style={tikzuml association style}, densely dotted, #1]{#2}{#3}}
 \begin{tikzpicture}
   % --- supertypes ---
-  \umlsimpleclass[x=-2, y=0]{BaseView}
-  \umlsimpleclass[type=interface, x=4, y=0]{MasterTableView}
+  \umlsimpleclass[x=-2, y=0,\umlRuntimeStyle]{BaseView}
+  \umlsimpleclass[type=interface, x=4, y=0,\umlRuntimeStyle]{MasterTableView}
 
   % --- class chain ---
-  \umlsimpleclass[x=1, y=-2]{BaseMasterTableView}
-  \umlsimpleclass[x=1, y=-4]{LocalMasterTableView}
-  \umlsimpleclass[x=1, y=-6]{BeanMasterTableViewBase}
-  \umlsimpleclass[x=1, y=-8]{BeanMasterTableView}
+  \umlsimpleclass[x=1, y=-2,\umlRuntimeStyle]{BaseMasterTableView}
+  \umlsimpleclass[x=1, y=-4,\umlGeneratedEditableStyle]{LocalMasterTableView}
+  \umlsimpleclass[x=1, y=-6,\umlGeneratedProtectedStyle]{BeanMasterTableViewBase}
+  \umlsimpleclass[x=1, y=-8,\umlGeneratedEditableStyle]{BeanMasterTableView}
 
   % --- annotations ---
-  \umlsimpleclass[type=annotation, x=-4.5, y=-6]{DoNotEdit}
-  \umlsimpleclass[type=annotation, x=6.5, y=-6]{Editable}
+  \umlsimpleclass[type=annotation, x=-4.5, y=-6,\umlRuntimeStyle]{DoNotEdit}
+  \umlsimpleclass[type=annotation, x=6.5, y=-6,\umlRuntimeStyle]{Editable}
 
   % --- generalisation / realisation ---
   \umlinherit{BaseMasterTableView}{BaseView}

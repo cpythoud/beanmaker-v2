@@ -11,15 +11,15 @@
   % --- class chain ---
   \umlsimpleclass[x=0, y=-2]{GenericServlet}
   \umlsimpleclass[x=0, y=-4]{HttpServlet}
-  \umlsimpleclass[x=0, y=-6]{BeanMakerBaseServlet}
-  \umlsimpleclass[x=0, y=-8]{OperationsBaseServlet}
-  \umlsimpleclass[x=0, y=-10]{BaseServlet}
-  \umlsimpleclass[x=0, y=-12]{BeanServletBase}
-  \umlsimpleclass[x=0, y=-14]{BeanServlet}
+  \umlsimpleclass[x=0, y=-6,\umlRuntimeStyle]{BeanMakerBaseServlet}
+  \umlsimpleclass[x=0, y=-8,\umlRuntimeStyle]{OperationsBaseServlet}
+  \umlsimpleclass[x=0, y=-10,\umlGeneratedEditableStyle]{BaseServlet}
+  \umlsimpleclass[x=0, y=-12,\umlGeneratedProtectedStyle]{BeanServletBase}
+  \umlsimpleclass[x=0, y=-14,\umlGeneratedEditableStyle]{BeanServlet}
 
   % --- annotations ---
-  \umlsimpleclass[type=annotation, x=-5, y=-12]{DoNotEdit}
-  \umlsimpleclass[type=annotation, x=5, y=-12]{Editable}
+  \umlsimpleclass[type=annotation, x=-5, y=-12,\umlRuntimeStyle]{DoNotEdit}
+  \umlsimpleclass[type=annotation, x=5, y=-12,\umlRuntimeStyle]{Editable}
 
   % --- generalisation / realisation ---
   \umlimpl{GenericServlet}{Serializable}

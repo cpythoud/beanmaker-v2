@@ -4,20 +4,20 @@
 \providecommand{\umlannot}[3][]{\umlrelation[style={tikzuml association style}, densely dotted, #1]{#2}{#3}}
 \begin{tikzpicture}
   % --- class chain (centre column) ---
-  \umlsimpleclass[x=0, y=0]{BaseView}
-  \umlsimpleclass[x=0, y=-2]{BaseEditableView}
-  \umlsimpleclass[x=0, y=-4]{BaseHTMLView}
-  \umlsimpleclass[x=0, y=-6]{HTMLView}
-  \umlsimpleclass[x=0, y=-8]{BeanHTMLViewBase}
-  \umlsimpleclass[x=0, y=-10]{BeanHTMLView}
+  \umlsimpleclass[x=0, y=0,\umlRuntimeStyle]{BaseView}
+  \umlsimpleclass[x=0, y=-2,\umlRuntimeStyle]{BaseEditableView}
+  \umlsimpleclass[x=0, y=-4,\umlGeneratedProtectedStyle]{BaseHTMLView}
+  \umlsimpleclass[x=0, y=-6,\umlGeneratedEditableStyle]{HTMLView}
+  \umlsimpleclass[x=0, y=-8,\umlGeneratedProtectedStyle]{BeanHTMLViewBase}
+  \umlsimpleclass[x=0, y=-10,\umlGeneratedEditableStyle]{BeanHTMLView}
 
   % --- interfaces (right) ---
-  \umlsimpleclass[type=interface, x=6.5, y=-2.5]{DbBeanViewInterface}
-  \umlsimpleclass[type=interface, x=6.5, y=-5]{DbBeanHTMLViewInterface}
+  \umlsimpleclass[type=interface, x=6.5, y=-2.5,\umlRuntimeStyle]{DbBeanViewInterface}
+  \umlsimpleclass[type=interface, x=6.5, y=-5,\umlRuntimeStyle]{DbBeanHTMLViewInterface}
 
   % --- annotations ---
-  \umlsimpleclass[type=annotation, x=-5, y=-8]{DoNotEdit}
-  \umlsimpleclass[type=annotation, x=5, y=-8]{Editable}
+  \umlsimpleclass[type=annotation, x=-5, y=-8,\umlRuntimeStyle]{DoNotEdit}
+  \umlsimpleclass[type=annotation, x=5, y=-8,\umlRuntimeStyle]{Editable}
 
   % --- generalisation / realisation ---
   \umlinherit{BaseEditableView}{BaseView}

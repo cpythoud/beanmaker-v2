@@ -3,9 +3,8 @@
 %! Date = 8/30/26
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{cp-general}[2026-11-19 My LaTeX Baseline Style v1.4.7]
+\ProvidesPackage{cp-general}[2026-12-07 My LaTeX Baseline Style v1.5.2]
 
-\RequirePackage[text={175mm,250mm}]{geometry}
 \RequirePackage{xspace}
 \RequirePackage[svgnames]{xcolor}
 \RequirePackage[nospace]{varioref}
@@ -20,18 +19,27 @@
 \RequirePackage{luacolor}
 \RequirePackage{lua-ul}
 \RequirePackage{tikz-umld}
+\RequirePackage{adforn}
+\RequirePackage{lipsum}
 
 % PACKAGE OPTIONS
 
 \newif\ifcpgeneral@formulae@persection
-\DeclareOption{formulae-per-section}{%
-    \cpgeneral@formulae@persectiontrue
+\newcommand{\cpgeneral@geometry}{text={175mm,250mm}}
+\DeclareKeys[cpgeneral]{
+    formulae-per-section .code  = \cpgeneral@formulae@persectiontrue,
+    formulae-per-section .usage = load,
+    formulae-continuous  .code  = \cpgeneral@formulae@persectionfalse,
+    formulae-continuous  .usage = load,
+    geometry             .store = \cpgeneral@geometry,
+    geometry             .usage = load,
 }
-\DeclareOption{formulae-continuous}{%
-    \cpgeneral@formulae@persectionfalse
-}
-\ExecuteOptions{formulae-continuous}
-\ProcessOptions\relax
+\ProcessKeyOptions[cpgeneral]
+
+% PAGE LAYOUT
+% geometry=<options> replaces the default options; it does not add to them.
+
+\expandafter\RequirePackage\expandafter[\cpgeneral@geometry]{geometry}
 
 % ACRONYMS & FANCY NAMES
 
@@ -322,6 +330,8 @@
 
 \newcommand{\CheckMark}{\emoji{symbol-check-mark}}
 
+\newcommand{\colorsquare}[1]{\textcolor{#1}{\rule{1.5ex}{1.5ex}}}
+
 \colorlet{cpinlinecodebg}{black!8!white}
 % The url package drops spaces from its argument unless loaded with the obeyspaces option.
 % Enable that behaviour for \cpcodeurl only (same code as url.sty uses for the option).
@@ -436,6 +446,23 @@
     \end{listing}%
 }
 
+% LITTERARY COMMANDS
+
+
+\newcommand{\ornamentbreak}{%
+    \par\bigskip
+    \begin{center}
+        \adforn{64}
+    \end{center}
+    \bigskip\par
+}
+
+\newcommand{\scenebreak}{%
+    \par\bigskip
+    \centerline{\adforn{64}}
+    \bigskip\par
+}
+
 % ENVIRONMENTS
 
 \colorlet{cptablehead}{SlateGray}
@@ -501,6 +528,7 @@
 \colorlet{cpboxtip}{SeaGreen}
 \colorlet{cpboxfaq}{DarkCyan}
 \colorlet{cpboxformula}{DarkSlateBlue}
+\colorlet{cpboxdefinition}{DarkOliveGreen}
 
 \newtcolorbox{cpbox}[3]{
     enhanced,
@@ -534,6 +562,10 @@
 
 \newenvironment{faqbox}
 {\begin{cpbox}{cpboxfaq}{doc-question1}{Question}}
+{\end{cpbox}}
+
+\newenvironment{defbox}
+{\begin{cpbox}{cpboxdefinition}{doc-book1}{Definition}}
 {\end{cpbox}}
 
 % FORMULAE

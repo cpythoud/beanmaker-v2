@@ -1,0 +1,20 @@
+% FormattedBeanData -- converted from IntelliJ's FormattedBeanData.plantuml
+% Requires \usepackage{tikz-umld} in the preamble. Include with \input{FormattedBeanData}.
+% Annotation usage (IntelliJ: dotted line, no arrowhead).
+\providecommand{\umlannot}[3][]{\umlrelation[style={tikzuml association style}, densely dotted, #1]{#2}{#3}}
+\begin{tikzpicture}
+  % --- class chain ---
+  \umlsimpleclass[x=0, y=0,\umlGeneratedProtectedStyle]{FormattedBeanDataBase}
+  \umlsimpleclass[x=0, y=-2,\umlGeneratedEditableStyle]{FormattedBeanData}
+
+  % --- annotations ---
+  \umlsimpleclass[type=annotation, x=-5, y=0,\umlRuntimeStyle]{DoNotEdit}
+  \umlsimpleclass[type=annotation, x=5, y=-2,\umlRuntimeStyle]{Editable}
+
+  % --- generalisation ---
+  \umlinherit{FormattedBeanData}{FormattedBeanDataBase}
+
+  % --- annotation usage ---
+  \umlannot{FormattedBeanDataBase}{DoNotEdit}
+  \umlannot{FormattedBeanData}{Editable}
+\end{tikzpicture}

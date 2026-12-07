@@ -4,17 +4,17 @@
 \providecommand{\umlannot}[3][]{\umlrelation[style={tikzuml association style}, densely dotted, #1]{#2}{#3}}
 \begin{tikzpicture}
   % --- interface ---
-  \umlsimpleclass[type=interface, x=0, y=0]{DbBeanCsvImport}
+  \umlsimpleclass[type=interface, x=0, y=0,\umlRuntimeStyle]{DbBeanCsvImport}
 
   % --- class chain ---
-  \umlsimpleclass[x=0, y=-2]{BeanImportBase}
-  \umlsimpleclass[x=0, y=-4]{LocalCsvImport}
-  \umlsimpleclass[x=0, y=-6]{BeanCsvImportBase}
-  \umlsimpleclass[x=0, y=-8]{BeanCsvImport}
+  \umlsimpleclass[x=0, y=-2,\umlRuntimeStyle]{BeanImportBase}
+  \umlsimpleclass[x=0, y=-4,\umlGeneratedEditableStyle]{LocalCsvImport}
+  \umlsimpleclass[x=0, y=-6,\umlGeneratedProtectedStyle]{BeanCsvImportBase}
+  \umlsimpleclass[x=0, y=-8,\umlGeneratedEditableStyle]{BeanCsvImport}
 
   % --- annotations ---
-  \umlsimpleclass[type=annotation, x=-5, y=-6]{DoNotEdit}
-  \umlsimpleclass[type=annotation, x=5, y=-6]{Editable}
+  \umlsimpleclass[type=annotation, x=-5, y=-6,\umlRuntimeStyle]{DoNotEdit}
+  \umlsimpleclass[type=annotation, x=5, y=-6,\umlRuntimeStyle]{Editable}
 
   % --- generalisation / realisation ---
   \umlimpl{BeanImportBase}{DbBeanCsvImport}
