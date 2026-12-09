@@ -1,25 +1,71 @@
 \section{The Primary Runtime}
 \label{sec:runtime}
 
+\BM runtime is articulated around the \TT{runtime} module, in package \javaref{\Pruntime} and a few “subpackages”
+dedicated to specific functionality:
+\begin{itemize}
+    \item \javaref{\Pruntime.annotations} defines annotations used by the code generator.
+    \item \javaref{\Pruntime.csv} offers facilities to import \ac{csv} files.
+    \item \javaref{\Pruntime.dbutil} exposes tools that the programmer can use to implement parts of the \BM
+    required infrastructure, mainly the management of labels and files.
+    It also contains database utility classes to help implementing frequently required operations.
+    \item \javaref{\Pruntime.util} contains some generic utility classes to help implementing frequent operations.
+\end{itemize}
+
+\begin{warnbox}
+    The runtime “subpackages” have evolved organically over the years.
+    We are aware that the current distribution of classes between these packages, and also between these packages
+    and the main package might not be optimal.
+    Some refactoring will be done in the future.
+\end{warnbox}
+
+The main runtime module uses these other modules:
+\begin{itemize}
+    \item \javaref{\Psql} contains basic classes and methods to access the database via \ac{jdbc}.
+    \item \javaref{\Phtml} allows the programmatic creation of \ac{html} code.
+    It is used in all \ac{html} related runtime classes.
+    \item \javaref{\Putil} contains accumulated utility function and classes.
+    It also contains important utility classes like \javaref{DecimalValue}.
+\end{itemize}
+
+These extra modules can be used outside of \BM projects.
+
+\subsection{The Main Runtime Library}
+
+The runtime module contains classes and interfaces that implement the following functionalities:
+\begin{itemize}
+    \item Basic bean management and communication with the database.
+    \item Management of \ac{html} forms full lifecycle: from composition to processing.
+    \item Management of complex \ac{html} tables.
+    \item Ordering and reordering beans.
+    \item Label (\ac{i18n}) management.
+    \item File management.
+    \item Data versioning management (advanced feature).
+\end{itemize}
+
+\subsubsection{Bean management}
+
+Most classes and interfaces involved in bean management appear in purple (\colorsquare{BeanMakerRuntime})
+on diagram number~\ref{fig:uml-bean} to~\ref{fig:uml-bean-html-wrapper},
+from pages~\pageref{fig:uml-bean} to~\pageref{fig:uml-bean-html-wrapper}.
+
+They contain most of the common code used to transfer data to and from the database and the Java runtime.
+It is an architectural principle of \BM to prefer having code in the runtime instead of in the code-generated
+classes.
+It helps propagate improvements to your application via an upgrade of the runtime, which is preferable to having
+to regenerate source code for all \BM classes.
+
+
+
+\subsection{\ac{sql}}
+
 \TW
 
-\subsection{Runtime Modules and Libraries}
+\subsection{\ac{html} Generation}
 
 \TW
 
-\subsubsection{The Main Runtime Library}
-
-\TW
-
-\subsubsection{\ac{sql}}
-
-\TW
-
-\subsubsection{\ac{html} Generation}
-
-\TW
-
-\subsubsection{The \emph{util} Library}
+\subsection{The \emph{util} Library}
 
 \TW
 
@@ -27,7 +73,7 @@
 
 \TW
 
-\subsubsection{File Management}
+\subsection{File Management}
 \label{sec:runtime-file-management}
 
 \TW
