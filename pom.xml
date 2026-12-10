@@ -277,7 +277,7 @@
                                     </requireMavenVersion>
 
                                     <requireJavaVersion>
-                                        <version>[17,)</version>
+                                        <version>[21,)</version>
                                     </requireJavaVersion>
                                 </rules>
                             </configuration>
