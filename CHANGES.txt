@@ -1,6 +1,6 @@
 THIS IS A WORK FILE THAT CHANGES FREQUENTLY AND SHOULD NOT BE USED AS DOCUMENTATION
 THIS FILE CONTAINS NOTES REGARDING CHANGES THAT WILL NEED AN ENTRY IN THE NEXT RELEASE NOTES
-LAST UPDATE: 2026-06-03
+LAST UPDATE: 2026-12-10
 
 /!\ = incompatible change, requires changes to user code
 (^) = requires code regeneration
@@ -14,6 +14,10 @@ DbBeans and LocalFileManager)
 - SecureQuery (elaborate on benefits and usage)
 - introduce DbExecutor to harmonize interface between DbAccess and DbTransaction, might require user code adjustments,
 at a minimum to remove deprecation warnings for DbTransaction add...() functions
+- /!\ fix JPMS module name of the console library: it was wrongly declared as org.beanmaker.v2.util (clashing with
+the util library) and is now org.beanmaker.v2.console; modular projects that use the console library must add
+"requires org.beanmaker.v2.console;" to their module-info.java (and keep "requires org.beanmaker.v2.util;" only if
+they also use the util library)
 
 
 TODO:
