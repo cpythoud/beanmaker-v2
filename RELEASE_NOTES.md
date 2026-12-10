@@ -52,7 +52,7 @@
 - Add possibility to dynamically instantiate bean editors to the runtime.
 - Add `BeanEditorInterface` to the runtime to allow client classes that mimic an editor to implement it without subclassing `DbBeanEditor`.
 
-## v2.3 — 2025-05-25
+## v2.3 — 2026-05-25
 
 ### Incompatible Changes
 
@@ -247,3 +247,115 @@
 - Add various small improvements and fixes.
 - Add various utility functions.
 - Replace manual composition of JSON strings with `org.json` library calls.
+
+## v2.4.0 — 2026-12-10
+
+### Incompatible Changes
+
+- Java 21 is now required, both to build Beanmaker and to use its libraries (previously Java 17).
+
+- The license changed from the Apache License 2.0 to the MIT License.
+
+- The external libraries that Beanmaker depended on now live in this project as modules:
+
+  | Former library | New module | New package |
+  |---|---|---|
+  | `org.dbbeans:dbbeans-sql-lib` | `org.beanmaker:beanmaker2-database-sql` | `org.beanmaker.v2.database.sql` |
+  | `org.jcodegen:java-codegen` | `org.beanmaker:beanmaker2-codegen-java` | `org.beanmaker.v2.codegen.java` |
+  | `org.jcodegen:html-codegen` | `org.beanmaker:beanmaker2-codegen-html` | `org.beanmaker.v2.codegen.html` |
+
+  Update the Maven dependencies, the `requires` lines in `module-info.java` and the imports in your code.
+  The old packages can be replaced in bulk, for example:
+
+  ```bash
+  find . -type f -name '*.java' -print0 | xargs -0 perl -pi -e 's/org\.dbbeans\.sql/org.beanmaker.v2.database.sql/g'
+  find . -type f -name '*.java' -print0 | xargs -0 perl -pi -e 's/org\.jcodegen\.html/org.beanmaker.v2.codegen.html/g'
+  ```
+
+- In the SQL library, classes and interfaces were renamed to follow standard Java naming conventions, for example:
+    - `DB` → `Db`, `DBAccess` → `DbAccess`, `DBTransaction` → `DbTransaction`
+    - `DBFromDataSource` → `DbFromDataSource`, `DBFromJDBCDriver` → `DbFromJDBCDriver`
+    - `DBQuerySetup`, `DBQueryProcess`, `DBQueryRetrieveData`, `DBQueries`, `DBQueriesNoReturn`, `DBUpdates`, `DBUtils`
+      → `Db…` equivalents
+    - `SQLRuntimeException` → `SqlRuntimeException`
+
+  `DbUtils` is now `final`. Generated code must be regenerated, and the editable classes `<Bean>`, `<Bean>Editor`,
+  `DbBeans` and `LocalFileManager` must be adjusted by hand.
+
+- Remove the deprecated `DBQueries` class from the runtime.
+
+- Move `SqlIdentifierPolicy`, `MySqlIdentifierPolicy` and `StrictSqlIdentifierPolicy` from `org.beanmaker.v2.runtime` to
+  `org.beanmaker.v2.database.sql`.
+
+- Remove obsolete classes from the HTML code generation library: `TagTreeFragmentCache`, `Style`, `StyleSheet`,
+  `CompositeProperty` and `FormHelper`. `Tag`-related signatures now use wildcard generics (`Tag<?>`). Throughout the
+  libraries, raw types were replaced with wildcard generics and unnecessary `final` modifiers were removed.
+
+- Fix JPMS module names:
+    - The console library was wrongly declared as `org.beanmaker.v2.util`, the same name as the util library.
+      It is now `org.beanmaker.v2.console`.
+    - The email libraries are renamed to follow the convention of the other libraries:
+      `beanmaker.v2.email` → `org.beanmaker.v2.email` and `beanmaker.v2.email.smtp` → `org.beanmaker.v2.email.smtp`.
+
+  Modular projects that use these libraries must update the `requires` lines in their `module-info.java`.
+  Package names are unchanged.
+
+- In code generation, `int` and `long` can no longer be assigned as field types (they are reserved for internal use).
+  `Column.JAVA_TYPES` is renamed `SUPPORTED_JAVA_TYPES`.
+
+- `Ids` is now `final`.
+
+> **Important:** All generated code from version 2.3 must be regenerated.
+>
+> In editable files, references to the renamed SQL classes and to the former external libraries must be updated.
+
+### New Features
+
+- Introduce `DbExecutor`, a common interface for `DbAccess` and `DbTransaction`.
+    - Runtime functions that previously came in pairs (one for `DbAccess`, one for `DbTransaction`) now take a single
+      `DbExecutor` argument.
+    - `DbTransaction` methods prefixed with `add…` are deprecated in favor of `process…` equivalents.
+    - Add a `processUpdate()` variant that doesn't need a `DbQuerySetup`.
+
+- Introduce `SecureQuery` to build parameterized SQL queries with table, field and field-list placeholders.
+  Identifiers are validated against the identifier policy of the target database.
+    - `DbQuery` (a sealed interface) represents a query as either a raw string or a `SecureQuery`.
+    - `DbAccess`, `DbTransaction`, `DbExecutor` and `SingleElements` accept `SecureQuery` arguments.
+
+- Introduce the `DbType` enum to identify the database type and its identifier policy.
+  `Db` gains `getType()`, and `DbFromDataSource` and `DbFromJDBCDriver` accept a `DbType`.
+
+- Add SID (secure ID) support throughout the runtime and generated code:
+    - Form helpers, views, servlets, master tables and `Ids` accept an ID or a SID (`idOrSid`).
+      Methods that only accept numeric IDs are deprecated.
+    - `SidManager` centralizes SID creation, SID-to-ID resolution, creation of missing SIDs and resetting of all SIDs.
+    - `SidRequiredException` signals that a SID is required.
+    - `IdNamePair.getIdAsLong()` also handles SIDs.
+
+- Add `getDatabaseFields()` and `getVersionedDatabaseFields()` to `DbBeanParameters` (implemented in generated
+  parameter classes).
+
+- In code generation, introduce management of reserved database fields (`ReservedDatabaseFieldManager`,
+  `DefaultReservedDatabaseFieldManager`, `ReservedDatabaseFieldTypeMappings`). `DatabaseServer` implementations can use a
+  custom field manager.
+
+- Add date, time and timestamp accessors to CSV import classes (`BeanImportBase` and `DataEntry`).
+
+- In `Processes`, add `run()`, which runs an external process with a timeout and returns a structured `Result`
+  (exit code and output lines). Timed-out processes are terminated and reported with `ProcessTimeoutException`.
+
+### Deprecations
+
+- `XMLConfig` and `WebXMLConfig` in code generation.
+- `Ids.getProtectionCodeFromParameterName()`, replaced by `getCodeFromParameterName()`.
+- `DbTransaction` methods prefixed with `add…`.
+- Methods in form helpers and related classes that only accept numeric IDs.
+
+> **Note:** The deprecation of `Money`, `MoneyFormat` and related classes, announced in v2.3 for this version, is
+> postponed to v2.5. New code should already use `DecimalValue` and related classes.
+
+### Bug Fixes
+
+- Fix `SqlIdentifierPolicy` implementations that validated table and column names as qualified identifiers and vice
+  versa.
+- Fix potential concurrency problems in `SidManager` by no longer sharing `SecureQuery` builders between calls.
