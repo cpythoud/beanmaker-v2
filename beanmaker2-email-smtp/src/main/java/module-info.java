@@ -1,6 +1,6 @@
 @SuppressWarnings("module")
-module beanmaker.v2.email.smtp {
-    requires beanmaker.v2.email;
+module org.beanmaker.v2.email.smtp {
+    requires org.beanmaker.v2.email;
     requires commons.email;
     requires javax.mail;
 

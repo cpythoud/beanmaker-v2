@@ -77,5 +77,4 @@ Every module is a JPMS module (`src/main/java/module-info.java`); adding a packa
 
 ## Gotchas
 
-- The `email` and `email-smtp` module names have no `org.` prefix (`beanmaker.v2.email`), unlike the others.
 - Commit messages follow Conventional Commits with a module scope, e.g. `feat(runtime): …`, `feat(docs): …`.

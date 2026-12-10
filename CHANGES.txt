@@ -18,6 +18,10 @@ at a minimum to remove deprecation warnings for DbTransaction add...() functions
 the util library) and is now org.beanmaker.v2.console; modular projects that use the console library must add
 "requires org.beanmaker.v2.console;" to their module-info.java (and keep "requires org.beanmaker.v2.util;" only if
 they also use the util library)
+- /!\ rename JPMS modules of the email libraries to follow the naming convention of the other libraries:
+beanmaker.v2.email -> org.beanmaker.v2.email and beanmaker.v2.email.smtp -> org.beanmaker.v2.email.smtp;
+modular projects must update the corresponding "requires" lines in their module-info.java (package names are
+unchanged)
 
 
 TODO:

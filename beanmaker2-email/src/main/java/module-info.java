@@ -1,5 +1,5 @@
 @SuppressWarnings("module")
-module beanmaker.v2.email {
+module org.beanmaker.v2.email {
     requires org.beanmaker.v2.util;
     requires org.apache.tika.core;
 
