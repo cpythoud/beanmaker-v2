@@ -16,6 +16,7 @@ module org.beanmaker.v2.runtime {
 
     exports org.beanmaker.v2.runtime;
     exports org.beanmaker.v2.runtime.annotations;
+    exports org.beanmaker.v2.runtime.csv;
     exports org.beanmaker.v2.runtime.dbutil;
     exports org.beanmaker.v2.runtime.util;
 }
