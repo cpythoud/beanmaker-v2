@@ -22,6 +22,12 @@ they also use the util library)
 beanmaker.v2.email -> org.beanmaker.v2.email and beanmaker.v2.email.smtp -> org.beanmaker.v2.email.smtp;
 modular projects must update the corresponding "requires" lines in their module-info.java (package names are
 unchanged)
+- /!\ escape data values in the generated HTML: codegen-html escapes the quote character in attribute values;
+the runtime escapes data values (& < > " ') through overridable escapeDataValue() functions in the form helpers
+(except LegacyHTMLFormHelper), DbBeanFormatter (strings, bean names, file names/links; not label values) and
+BaseMasterTableView (drop-down option texts); code that put pre-escaped values or raw HTML into these paths, or
+that uses FormattedBeanData for non-HTML output, will see escaped text; BaseHTMLView.getParameter() is
+deprecated; no regeneration needed
 
 
 TODO:

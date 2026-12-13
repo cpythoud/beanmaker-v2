@@ -34,6 +34,13 @@ public abstract class BaseHTMLView extends BaseEditableView implements DbBeanHTM
         this.servletContext = servletContext;
     }
 
+    /**
+     * Returns a request parameter with &lt;, &gt; and &amp; escaped.
+     * @deprecated data values are now escaped when they are written to the HTML output (see
+     * AbstractHtmlFormHelper.escapeDataValue() and DbBeanFormatter.escapeDataValue()): escaping them on input
+     * as well would escape them twice. Use HttpRequestParameters instead.
+     */
+    @Deprecated
     protected String getParameter(ServletRequest request, String parameterName) {
         String value = request.getParameter(parameterName);
         if (value == null)

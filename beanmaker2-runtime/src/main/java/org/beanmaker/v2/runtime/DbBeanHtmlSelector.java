@@ -4,6 +4,7 @@ import org.beanmaker.v2.codegen.html.OptionTag;
 import org.beanmaker.v2.codegen.html.SelectTag;
 import org.beanmaker.v2.codegen.html.Tag;
 
+import org.beanmaker.v2.util.HTMLText;
 import org.beanmaker.v2.util.Types;
 
 import java.util.List;
@@ -115,7 +116,7 @@ public class DbBeanHtmlSelector {
     private void addOptions(SelectTag tag) {
         String selectedOptionId = Long.toString(selectedId);
         for (var idNamePair : getIdNamePairs()) {
-            var option = new OptionTag(idNamePair.getName(), idNamePair.getIdOrSid());
+            var option = new OptionTag(HTMLText.escapeHTMLtext(idNamePair.getName()), idNamePair.getIdOrSid());
             if (selectedOptionId.equals(idNamePair.getIdOrSid()))
                 option.selected();
             tag.child(option);

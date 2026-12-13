@@ -15,6 +15,7 @@ import org.beanmaker.v2.codegen.html.Tag;
 import org.beanmaker.v2.codegen.html.TextareaTag;
 import org.beanmaker.v2.codegen.html.util.CssClasses;
 
+import org.beanmaker.v2.util.HTMLText;
 import org.beanmaker.v2.util.Strings;
 
 import java.util.List;
@@ -408,7 +409,7 @@ public abstract class AbstractHtmlFormHelper implements HtmlFormHelper {
                 if (groupName.equals(SELECT_OFF_GROUP_MAP_KEY))
                     addPairs(select, pairMap.get(groupName), params.getSelected());
                 else {
-                    OptgroupTag group = new OptgroupTag(groupName);
+                    OptgroupTag group = new OptgroupTag(escapeDataValue(groupName));
                     addPairs(group, pairMap.get(groupName), params.getSelected());
                     select.child(group);
                 }
@@ -421,7 +422,7 @@ public abstract class AbstractHtmlFormHelper implements HtmlFormHelper {
 
     protected void addPairs(Tag<?> selectOrGroup, List<IdNamePair> pairs, String selected) {
         for (IdNamePair pair: pairs) {
-            OptionTag optionTag = new OptionTag(pair.getName(), pair.getIdOrSid());
+            OptionTag optionTag = new OptionTag(escapeDataValue(pair.getName()), pair.getIdOrSid());
             if (pair.isDisabled())
                 optionTag.disabled();
             if (pair.getIdOrSid().equals(selected))
@@ -463,24 +464,24 @@ public abstract class AbstractHtmlFormHelper implements HtmlFormHelper {
         if (type == InputTag.InputType.DATE)
             return new InputTag(inputTypeForDateFields == null ? type : inputTypeForDateFields)
                     .cssClass(CssClasses.start(baseInputCssClass).add(cssClassForDateFields, !readonly).add(extraCssClasses).get())
-                    .id(id).name(name).value(value);
+                    .id(id).name(name).value(escapeDataValue(value));
 
         if (type == InputTag.InputType.TIME)
             return new InputTag(readonly || inputTypeForTimeFields == null ? type : inputTypeForTimeFields)
                     .cssClass(CssClasses.start(baseInputCssClass).add(cssClassForTimeFields).add(extraCssClasses).get())
-                    .id(id).name(name).value(value);
+                    .id(id).name(name).value(escapeDataValue(value));
 
         if (type == InputTag.InputType.NUMBER)
             return new InputTag(inputTypeForNumberFields == null ? type : inputTypeForNumberFields)
                     .cssClass(CssClasses.start(baseInputCssClass).add(cssClassForNumberFields).add(extraCssClasses).get())
-                    .id(id).name(name).value(value);
+                    .id(id).name(name).value(escapeDataValue(value));
 
         if (type == InputTag.InputType.FILE) {
             InputTag fileInput = new InputTag(InputTag.InputType.FILE);
             if (!Strings.isEmpty(cssClassForFileFields))
                 fileInput.cssClass(CssClasses.start(cssClassForFileFields).add(extraCssClasses).get());
             if (!Strings.isEmpty(value))
-                fileInput.placeholder(value);
+                fileInput.placeholder(escapeDataValue(value));
             return fileInput.id(id).name(name);
         }
 
@@ -488,7 +489,7 @@ public abstract class AbstractHtmlFormHelper implements HtmlFormHelper {
                 .cssClass(CssClasses.start(baseInputCssClass).add(extraCssClasses).get())
                 .id(id)
                 .name(name)
-                .value(value);
+                .value(escapeDataValue(value));
     }
 
     protected SelectTag getSelectTag(String name, String id, String extraCssClasses) {
@@ -549,7 +550,7 @@ public abstract class AbstractHtmlFormHelper implements HtmlFormHelper {
     }
 
     protected TextareaTag getTextAreaTag(String id, String name, String value, String extraCssClasses) {
-        var textarea = new  TextareaTag(value)
+        var textarea = new  TextareaTag(escapeDataValue(value))
                 .id(id)
                 .name(name);
 
@@ -679,7 +680,24 @@ public abstract class AbstractHtmlFormHelper implements HtmlFormHelper {
         return new InputTag(InputTag.InputType.HIDDEN)
                 .name(field)
                 .id(getFieldId(field, beanIdOrSid, false))
-                .value(value);
+                .value(escapeDataValue(value));
+    }
+
+    /**
+     * Escapes a data value (typically a bean field value) before it is inserted in the generated HTML, as an
+     * attribute value (input values, hidden fields), a textarea body or an option text. Labels, placeholders
+     * and other texts supplied by the programmer are not passed through this function.
+     * <p>
+     * The default implementation escapes &amp;, &lt;, &gt;, " and ' (see {@link HTMLText#escapeHTMLtext(String)}).
+     * Override it to change or disable the escaping policy.
+     * @param value to be escaped, can be null.
+     * @return the escaped value, or null if value is null.
+     */
+    protected String escapeDataValue(String value) {
+        if (value == null)
+            return null;
+
+        return HTMLText.escapeHTMLtext(value);
     }
 
 }

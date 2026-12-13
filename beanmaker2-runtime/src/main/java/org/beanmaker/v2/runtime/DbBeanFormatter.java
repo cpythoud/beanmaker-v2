@@ -1,9 +1,12 @@
 package org.beanmaker.v2.runtime;
 
+import org.beanmaker.v2.codegen.html.ATag;
+
 import org.beanmaker.v2.util.Dates;
 import org.beanmaker.v2.util.DecimalValue;
 import org.beanmaker.v2.util.DecimalValueFormat;
 import org.beanmaker.v2.util.DecimalValueParser;
+import org.beanmaker.v2.util.HTMLText;
 import org.beanmaker.v2.util.Money;
 import org.beanmaker.v2.util.MoneyFormat;
 import org.beanmaker.v2.util.SimpleInputDateFormat;
@@ -24,11 +27,27 @@ public interface DbBeanFormatter {
     DecimalValueParser DEFAULT_LENIENT_DECIMAL_VALUE_PARSER =
             DecimalValueParser.builder().addSeparators(".", ",").addDecorator(" ").lenient(true).build();
 
+    /**
+     * Escapes a data value before it is returned as formatted, HTML-ready text. Applied to strings, bean names
+     * and file names, but not to label values (which may contain HTML on purpose), nor to {@link #noData()}.
+     * <p>
+     * The default implementation escapes &amp;, &lt;, &gt;, " and ' (see {@link HTMLText#escapeHTMLtext(String)}).
+     * Override it (typically in LocalDbBeanFormatter) to change or disable the escaping policy.
+     * @param value to be escaped, can be null.
+     * @return the escaped value, or null if value is null.
+     */
+    default String escapeDataValue(String value) {
+        if (value == null)
+            return null;
+
+        return HTMLText.escapeHTMLtext(value);
+    }
+
     default String formatString(String text) {
         if (text == null)
             return noData();
 
-        return text;
+        return escapeDataValue(text);
     }
 
     default String formatString(String text, DbBeanLocalization dbBeanLocalization) {
@@ -95,7 +114,7 @@ public interface DbBeanFormatter {
         if (bean == null)
             return noData();
 
-        return bean.getNameForIdNamePairsAndTitles(dbBeanLocalization.getLanguage());
+        return escapeDataValue(bean.getNameForIdNamePairsAndTitles(dbBeanLocalization.getLanguage()));
     }
 
     default String formatLabel(DbBeanLabel label, DbBeanLocalization dbBeanLocalization) {
@@ -125,14 +144,14 @@ public interface DbBeanFormatter {
         if (file == null)
             return noData();
 
-        return file.getFilename();
+        return escapeDataValue(file.getFilename());
     }
 
     default String formatFileLink(DbBeanFile file, DbBeanLocalization dbBeanLocalization) {
         if (file == null)
             return noData();
 
-        return DbBeanFile.getLink(file).toString();
+        return new ATag(escapeDataValue(file.getFilename()), file.getFileUrl()).toString();
     }
 
     default String formatDecimalValue(DecimalValue value, DecimalValueFormat format, DbBeanLocalization dbBeanLocalization) {

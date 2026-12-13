@@ -4,6 +4,7 @@ import org.beanmaker.v2.codegen.html.HtmlCodeFragment;
 import org.beanmaker.v2.codegen.html.Tag;
 
 import org.beanmaker.v2.util.DecimalValue;
+import org.beanmaker.v2.util.HTMLText;
 import org.beanmaker.v2.util.Money;
 import org.beanmaker.v2.util.Strings;
 
@@ -132,7 +133,7 @@ public class MasterTableCellDefinition {
             DbBeanInterface bean,
             DbBeanLanguage language)
     {
-        return new MasterTableCellDefinition(fieldName, bean.getNameForIdNamePairsAndTitles(language));
+        return new MasterTableCellDefinition(fieldName, escapeBeanName(bean, language));
     }
 
     public static MasterTableCellDefinition createBeanValueCellDefinition(
@@ -141,7 +142,7 @@ public class MasterTableCellDefinition {
             DbBeanLanguage language,
             int zeroFilledMaxDigits)
     {
-        return new MasterTableCellDefinition(fieldName, bean.getNameForIdNamePairsAndTitles(language))
+        return new MasterTableCellDefinition(fieldName, escapeBeanName(bean, language))
                 .filteringValue(bean.getId(), zeroFilledMaxDigits);
     }
 
@@ -280,6 +281,14 @@ public class MasterTableCellDefinition {
     public MasterTableCellDefinition extraCssClasses(String extraCssClasses) {
         this.extraCssClasses = extraCssClasses;
         return this;
+    }
+
+    private static String escapeBeanName(DbBeanInterface bean, DbBeanLanguage language) {
+        String name = bean.getNameForIdNamePairsAndTitles(language);
+        if (name == null)
+            return null;
+
+        return HTMLText.escapeHTMLtext(name);
     }
 
 }

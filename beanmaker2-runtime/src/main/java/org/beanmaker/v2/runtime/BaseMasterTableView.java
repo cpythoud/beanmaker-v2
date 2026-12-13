@@ -18,6 +18,7 @@ import org.beanmaker.v2.codegen.html.TrTag;
 import org.beanmaker.v2.codegen.html.util.CssClasses;
 
 import org.beanmaker.v2.util.Money;
+import org.beanmaker.v2.util.HTMLText;
 import org.beanmaker.v2.util.Strings;
 
 import java.sql.Date;
@@ -421,7 +422,7 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
 
         select.child(new OptionTag("", "").selected());
         for (String value: values)
-            select.child(new OptionTag(value));
+            select.child(new OptionTag(escapeDataValue(value)));
 
         return select;
     }
@@ -437,7 +438,7 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
 
         select.child(new OptionTag("", "").selected());
         for (var pair: nameValuePairs)
-            select.child(new OptionTag(pair.name(), pair.value()));
+            select.child(new OptionTag(escapeDataValue(pair.name()), pair.value()));
 
         return select;
     }
@@ -448,7 +449,7 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         select.child(new OptionTag("", "").selected());
         for (IdNamePair pair: pairs)
             select.child(new OptionTag(
-                    pair.getName(),
+                    escapeDataValue(pair.getName()),
                     Strings.zeroFill(Long.parseLong(pair.getIdOrSid()), zeroFilledMaxDigits)));
 
         return getTableFilterCell().child(select);
@@ -836,8 +837,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
 
         String sortValue = null;
         for (IdNamePair pair: pairs) {
-            OptionTag option =
-                    new OptionTag(pair.getName(), Strings.zeroFill(Long.parseLong(pair.getIdOrSid()), zeroFilledMaxDigits));
+            OptionTag option = new OptionTag(
+                    escapeDataValue(pair.getName()),
+                    Strings.zeroFill(Long.parseLong(pair.getIdOrSid()), zeroFilledMaxDigits));
             if (pair.getIdOrSid().equals(Long.toString(idSelected))) {
                 option.selected();
                 sortValue = pair.getName();
@@ -1265,6 +1267,23 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
 
     public long getMasterTableRenderingTimeInMillis() {
         return masterTableRenderingTimeInMillis;
+    }
+
+    /**
+     * Escapes a data value that is inserted in the table without going through the bean formatter, such as the
+     * option texts of filter drop-down lists. Cell contents are escaped by the formatter (see
+     * {@link DbBeanFormatter#escapeDataValue(String)}).
+     * <p>
+     * The default implementation escapes &amp;, &lt;, &gt;, " and ' (see {@link HTMLText#escapeHTMLtext(String)}).
+     * Override it to change or disable the escaping policy.
+     * @param value to be escaped, can be null.
+     * @return the escaped value, or null if value is null.
+     */
+    protected String escapeDataValue(String value) {
+        if (value == null)
+            return null;
+
+        return HTMLText.escapeHTMLtext(value);
     }
 
 }

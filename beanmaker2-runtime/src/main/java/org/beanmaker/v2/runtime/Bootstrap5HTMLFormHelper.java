@@ -254,7 +254,7 @@ public class Bootstrap5HTMLFormHelper extends AbstractHtmlFormHelper {
 
     @Override
     protected TextareaTag getTextAreaTag(String id, String name, String value, String extraCssClasses) {
-        return new  TextareaTag(value)
+        return new  TextareaTag(escapeDataValue(value))
                 .id(id)
                 .name(name)
                 .style("height: 100px;")

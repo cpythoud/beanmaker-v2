@@ -128,7 +128,7 @@ public class W3CssHtmlFormHelper extends AbstractHtmlFormHelper {
 
     @Override
     protected TextareaTag getTextAreaTag(String id, String name, String value, String extraCssClasses) {
-        return new TextareaTag(value)
+        return new TextareaTag(escapeDataValue(value))
                 .cssClass(CssClasses.start("w3-input w3-border").add(extraCssClasses).get())
                 .id(id)
                 .name(name);

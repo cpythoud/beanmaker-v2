@@ -434,7 +434,7 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
                 if (groupName.equals(SELECT_OFF_GROUP_MAP_KEY))
                     addPairs(select, pairMap.get(groupName), params.getSelected());
                 else {
-                    OptgroupTag group = new OptgroupTag(groupName);
+                    OptgroupTag group = new OptgroupTag(escapeDataValue(groupName));
                     addPairs(group, pairMap.get(groupName), params.getSelected());
                     select.child(group);
                 }
@@ -454,7 +454,7 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
 
     @Override
     protected TextareaTag getTextAreaTag(String id, String name, String value, String extraCssClasses) {
-        return new TextareaTag(value)
+        return new TextareaTag(escapeDataValue(value))
                 .cssClass(CssClasses.start("form-control").add(extraCssClasses).get())
                 .id(id)
                 .name(name);

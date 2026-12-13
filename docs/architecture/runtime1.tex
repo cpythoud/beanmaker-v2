@@ -431,10 +431,22 @@ Tags have a fluent interface: attribute methods (\TT{id()}, \TT{cssClass()}, \TT
 \javaref{HtmlCodeFragment} and \javaref{CData} insert raw \ac{html} or text when needed.
 
 \begin{warnbox}
-    \emph{codegen-html} inserts text and attribute values as they are: it does not escape them.
-    Apart from \javaref{BaseHTMLView.getParameter()}, the runtime does not escape values either.
-    Escaping user-provided text (for example with \javaref{HTMLText} from \emph{util}) is the responsibility of
-    the code that builds the tags.
+    \emph{codegen-html} is a low-level library without an escaping policy: it inserts text bodies as they are,
+    and in attribute values it only escapes the quote character that delimits the value
+    (\TT{"} as \texttt{\&quot;}), so that the markup is always well-formed.
+    Escaping data is done by the runtime, through overridable \TT{escapeDataValue()} hooks
+    (by default \javaref{HTMLText.escapeHTMLtext()} from \emph{util}, which escapes
+    \texttt{\& < > " '}):
+    \begin{itemize}
+        \item in forms, \javaref{AbstractHtmlFormHelper.escapeDataValue()} escapes input values, textarea
+        contents and option texts, including the values of label fields;
+        \item in tables, \javaref{DbBeanFormatter.escapeDataValue()} (override it in \javaref{LocalDbBeanFormatter})
+        escapes strings, bean names and file names returned by \TT{FormattedBeanData}, but not label values,
+        which may contain \ac{html} on purpose; \javaref{BaseMasterTableView.escapeDataValue()} escapes the
+        option texts of the filter drop-down lists.
+    \end{itemize}
+    Labels, placeholders, help texts and any other text supplied by the programmer are never escaped.
+    Code that builds tags itself is responsible for escaping the data it inserts.
 \end{warnbox}
 
 Runtime functions return \javaref{Tag} objects whenever possible, so that the programmer can modify the result
