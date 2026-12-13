@@ -2,6 +2,9 @@ package org.beanmaker.v2.runtime;
 
 import org.beanmaker.v2.util.Types;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -10,6 +13,8 @@ import javax.servlet.http.HttpSession;
 import java.io.IOException;
 
 public abstract class OperationsBaseServlet extends BeanMakerBaseServlet {
+
+    private final Logger logger = LoggerFactory.getLogger(getClass());
 
     @Override
     protected void processRequest(HttpServletRequest request, HttpServletResponse response)
@@ -80,7 +85,10 @@ public abstract class OperationsBaseServlet extends BeanMakerBaseServlet {
 
         if (htmlView.isDataOK()) {
             htmlView.updateDB();
-            return getJsonStatusObject("ok").put("id", htmlView.getIdOrSid()).toString();
+            var jsonOk = getJsonStatusObject("ok").put("id", htmlView.getIdOrSid());
+            if (htmlView.hasWarnings())
+                jsonOk.put("warnings", WarningMessage.toJsonArray(htmlView.getWarningMessages()));
+            return jsonOk.toString();
         }
 
         return getJsonStatusObject("errors")
@@ -91,7 +99,7 @@ public abstract class OperationsBaseServlet extends BeanMakerBaseServlet {
     protected String getJsonOk(DbBeanHTMLViewInterface htmlView) {
         if (htmlView.hasWarnings())
             return getJsonStatusObject("ok")
-                    .put("warnings", WarningMessage.toJsonArray(htmlView.getErrorMessages()))
+                    .put("warnings", WarningMessage.toJsonArray(htmlView.getWarningMessages()))
                     .toString();
 
         return getJsonOk();
@@ -163,15 +171,13 @@ public abstract class OperationsBaseServlet extends BeanMakerBaseServlet {
         String idOrSid = getBeanIdOrSid(requestParameters, "id");
 
         var editor = getVersionedBeanEditor(idOrSid, requestParameters);
-        System.out.println(editor);
         if (!editor.isLatestVersionedBean())
             throw new ServletException("New version can only be created from the latest version of the bean");
         if (!editor.needsNewBeanVersion())
             throw new ServletException("Creating a new version is not required at this time");
 
         var newVersion = editor.newVersionedEditor();
-        System.out.println(newVersion);
-        System.out.println("ID = " + newVersion.getId() + ", SID = " + newVersion.getSid() + ", idOrSid = " + newVersion.getIdOrSid());
+        logger.debug("New version created: id = {}, sid = {}", newVersion.getId(), newVersion.getSid());
         return getJsonStatusObject("ok").put("id", newVersion.getIdOrSid()).toString();
     }
 

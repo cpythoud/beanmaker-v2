@@ -560,7 +560,8 @@ The application provides the current language through \TT{BaseServlet.getLanguag
 \end{Table}
 
 \ac{json} responses always contain a \TT{status} field:
-\texttt{\{"status": "ok", "id": "<idOrSid>"\}} after a successful submission,
+\texttt{\{"status": "ok", "id": "<idOrSid>"\}} after a successful submission
+(plus a \TT{warnings} array of \javaref{WarningMessage}s when the validation produced warnings),
 \texttt{\{"status": "errors", "errors": [...]\}} with one object per \javaref{ErrorMessage}
 (bean \TT{ID}, field name, field label, message) when the validation fails,
 and \texttt{\{"status": "no session"\}} when the session has expired.
