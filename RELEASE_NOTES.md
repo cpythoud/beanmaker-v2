@@ -359,3 +359,35 @@
 - Fix `SqlIdentifierPolicy` implementations that validated table and column names as qualified identifiers and vice
   versa.
 - Fix potential concurrency problems in `SidManager` by no longer sharing `SecureQuery` builders between calls.
+
+## Unreleased (v2.5.0)
+
+### Incompatible Changes
+
+- Data values are now escaped in the generated HTML. The runtime escapes `& < > " '` through overridable
+  `escapeDataValue()` functions:
+    - in form helpers (input values, textarea contents, option texts; `LegacyHTMLFormHelper` is unchanged),
+    - in `DbBeanFormatter`, so in `FormattedBeanData` (strings, bean names, file names and links; not label values),
+    - in `BaseMasterTableView` (option texts of drop-down lists).
+
+  Code that passed pre-escaped values or raw HTML through these paths will now display escaped text, and
+  `FormattedBeanData` used for non-HTML output will contain HTML entities. Override `escapeDataValue()` (for
+  example in `LocalDbBeanFormatter`) to change the policy. No regeneration is needed.
+
+- The HTML code generation library now escapes the quote character in attribute values.
+
+- `Transactions.wrap()` and `extract()` no longer wrap unchecked exceptions (such as `SqlRuntimeException`) in a
+  `RuntimeException`. Code that inspects `getCause()` must be adjusted.
+
+### Deprecations
+
+- `BaseHTMLView.getParameter()`, which escaped values on input.
+
+### Bug Fixes
+
+- Export the `org.beanmaker.v2.runtime.csv` package: generated `LocalCsvImport` classes could not be compiled in
+  modular applications.
+- `Transactions.wrap()` and `extract()` with an error processor called `commit()` after `rollback()`.
+- Validation warnings were never sent to the client after a successful form submission, and
+  `OperationsBaseServlet.getJsonOk()` sent error messages instead of warnings.
+- Remove debugging output from `OperationsBaseServlet.newVersion()`.

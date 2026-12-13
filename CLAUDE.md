@@ -44,7 +44,7 @@ Every module is a JPMS module (`src/main/java/module-info.java`); adding a packa
 | `email-smtp` | email | SMTP implementation of `email` |
 
 `database-sql`, `codegen-java` and `codegen-html` were formerly separate libraries (`org.dbbeans.sql`,
-`org.jcodegen.html`); `CHANGES.txt` has the migration greps for user code.
+`org.jcodegen.html`); the v2.4.0 release notes explain how to migrate user code.
 
 ## Code generation model (codegen ↔ runtime contract)
 
@@ -58,8 +58,8 @@ Every module is a JPMS module (`src/main/java/module-info.java`); adding a packa
   JSP wrappers (`HTMLWrapper`), plus per-package files (`DbBeans`, `LabelManager`, `LocalFileManager`, …).
 - Generated code extends or implements classes in `beanmaker2-runtime`. **Changing a runtime base class or
   interface signature can break all existing generated code**, so codegen and runtime changes usually go
-  together. Note such changes in `CHANGES.txt` using its markers: `/!\` = incompatible, user code must change;
-  `(^)` = requires code regeneration.
+  together. Record such changes under "Incompatible Changes" in the `Unreleased` section of
+  `RELEASE_NOTES.md`, saying whether user code must change and whether code must be regenerated.
 - Table schema rules (mandatory `ID` field, reserved fields such as `item_order`, SID and versioning fields,
   the three mandatory label tables, the files table) are what codegen validates against. See
   `ReservedDatabaseField*` and `docs/architecture/database.tex`.
@@ -70,8 +70,11 @@ Every module is a JPMS module (`src/main/java/module-info.java`); adding a packa
   `architecture.tex` is the root and `\input`s one file per section; UML class diagrams are in `uml/`.
   Build: `cd docs/architecture && lualatex architecture.tex` (run twice for TOC/refs). It is written to be
   readable by AI agents: read the relevant section before making non-trivial changes to codegen or runtime.
-- `RELEASE_NOTES.md` holds published release notes; `CHANGES.txt` is a scratch list of changes pending the
-  next release notes plus TODOs.
+- `RELEASE_NOTES.md` holds the release notes, oldest version first. Changes pending release go in its last
+  section, `Unreleased (vX.Y.Z)`, using the same subsections as published versions (Incompatible Changes, New
+  Features, Deprecations, Bug Fixes); at release time the heading becomes `vX.Y.Z — <date>`. Only record what
+  users of the libraries need to know.
+- `TODO.md` lists work items for upcoming versions (not release notes).
 - `beanmaker2-runtime/src/main/diagrams/*.d2` are D2 diagrams (`compose.sh` renders them; the outputs are
   gitignored).
 

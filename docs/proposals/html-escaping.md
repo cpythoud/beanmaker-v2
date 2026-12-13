@@ -40,7 +40,7 @@ Status: decided and implemented 2026-12-13. codegen-html escapes only the quote 
 - **C. Deprecate `BaseHTMLView.getParameter()`**: its input escaping would double-escape once output escaping
   is in place.
 
-Mark as `/!\` in `CHANGES.txt`: applications that pre-escape values or rely on raw HTML in data cells
+Mark as `/!\` in the release notes: applications that pre-escape values or rely on raw HTML in data cells
 would see a visible change.
 
 ## Open question: where the policy belongs
