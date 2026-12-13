@@ -1,0 +1,30 @@
+% LabelNameResolution -- how DbBeanLabelBasicFunctions.get(prefix, name, language) picks a label name.
+% Include with \input{uml/LabelNameResolution}. Colors come from uml/colors.tex.
+\begin{tikzpicture}[
+    font=\footnotesize,
+    node distance=6mm and 10mm,
+    lnstep/.style={draw, rounded corners=2pt, fill=\umlRuntimeColor, align=center, text width=40mm, minimum height=8mm},
+    lntest/.style={draw, diamond, aspect=2.4, fill=white, align=center, inner sep=1pt, text width=34mm},
+    lnout/.style={draw, rounded corners=6pt, fill=\umlGeneratedEditableColor, align=center, text width=44mm, minimum height=8mm},
+    lnbad/.style={draw, rounded corners=6pt, fill=\umlGeneratedProtectedColor, align=center, text width=44mm, minimum height=8mm},
+    flow/.style={-{Stealth[length=2mm]}},
+]
+    \node[lnstep] (start) {\texttt{getLabel("name")} on a \texttt{DbBeanLocalization} with prefix \texttt{P}};
+    \node[lntest, below=of start] (t1) {label \texttt{P\_name} exists?};
+    \node[lnout, right=of t1] (o1) {use \texttt{P\_name}};
+    \node[lntest, below=of t1] (t2) {label \texttt{global\_name} exists?};
+    \node[lnout, right=of t2] (o2) {use \texttt{global\_name}};
+    \node[lntest, below=of t2] (t3) {\texttt{name} ends with a generic suffix (\texttt{\_required})?};
+    \node[lnout, right=of t3] (o3) {use \texttt{generic\_required}};
+    \node[lnstep, below=of t3] (miss) {look up \texttt{global\_name} anyway};
+    \node[lnbad, right=of miss] (o4) {\texttt{lenient()} (default): return\\\texttt{"MISSING LABEL(S): \ldots"}\\otherwise: throw};
+
+    \draw[flow] (start) -- (t1);
+    \draw[flow] (t1) -- node[above] {yes} (o1);
+    \draw[flow] (t1) -- node[right] {no} (t2);
+    \draw[flow] (t2) -- node[above] {yes} (o2);
+    \draw[flow] (t2) -- node[right] {no} (t3);
+    \draw[flow] (t3) -- node[above] {yes} (o3);
+    \draw[flow] (t3) -- node[right] {no} (miss);
+    \draw[flow] (miss) -- node[above] {not found} (o4);
+\end{tikzpicture}

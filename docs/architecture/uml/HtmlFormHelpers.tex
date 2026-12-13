@@ -1,0 +1,26 @@
+% HtmlFormHelpers -- the HtmlFormHelper strategy used by BaseHTMLView to build form elements.
+% Include with \input{uml/HtmlFormHelpers}. Colors come from uml/colors.tex.
+\begin{tikzpicture}
+  % --- user of the strategy and its parameter object ---
+  \umlsimpleclass[x=-4.5, y=0,\umlRuntimeStyle]{BaseHTMLView}
+  \umlsimpleclass[type=interface, x=1.5, y=0,\umlRuntimeStyle]{HtmlFormHelper}
+  \umlsimpleclass[x=6.2, y=0,\umlRuntimeStyle]{HFHParameters}
+
+  % --- implementations ---
+  \umlsimpleclass[type=abstract, x=-1, y=-2.5,\umlRuntimeStyle]{AbstractHtmlFormHelper}
+  \umlsimpleclass[x=5, y=-2.5,\umlRuntimeStyle]{LegacyHTMLFormHelper}
+  \umlsimpleclass[x=-6.4, y=-5,\umlRuntimeStyle]{Bootstrap3HTMLFormHelper}
+  \umlsimpleclass[x=-1, y=-5,\umlRuntimeStyle]{Bootstrap5HTMLFormHelper}
+  \umlsimpleclass[x=4.3, y=-5,\umlRuntimeStyle]{W3CssHtmlFormHelper}
+  \umlsimpleclass[x=-1, y=-7.5,\umlGeneratedEditableStyle]{AppHtmlFormHelper}
+
+  % --- relations ---
+  \umluniassoc{BaseHTMLView}{HtmlFormHelper}
+  \umldep{HtmlFormHelper}{HFHParameters}
+  \umlimpl{AbstractHtmlFormHelper}{HtmlFormHelper}
+  \umlimpl{LegacyHTMLFormHelper}{HtmlFormHelper}
+  \umlinherit{Bootstrap3HTMLFormHelper}{AbstractHtmlFormHelper}
+  \umlinherit{Bootstrap5HTMLFormHelper}{AbstractHtmlFormHelper}
+  \umlinherit{W3CssHtmlFormHelper}{AbstractHtmlFormHelper}
+  \umlinherit{AppHtmlFormHelper}{Bootstrap5HTMLFormHelper}
+\end{tikzpicture}

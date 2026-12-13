@@ -122,7 +122,8 @@ other generated classes.
 These functions need to be implemented by the programmer as they are specific to the current project.
 The runtime contains utility classes to help with, and speed up, this process.
 
-\TODO{Add reference to appropriate section(s) in the runtime and/or database sections}
+See section~\vref{sec:i18n-tables} for the database tables and section~\vref{sec:runtime-labels} for the
+role of \javaref{LabelManager} in the runtime.
 
 If you don't use the labels at all in your application, you don't have to code these functions,
 but the file still needs to be generated.
@@ -137,7 +138,7 @@ need to be implemented by the programmer to match the context of the current app
 
 The runtime contains utility classes to help with, and speed up, this process.
 
-\TODO{Add reference to appropriate section(s) in the runtime}
+See section~\vref{sec:runtime-file-management} for the functions to implement.
 
 If you don't manage files anywhere, generating this class is optional.
 But if you start using \BM file management facilities by having a \textit{File} field in any bean, then this
@@ -212,7 +213,7 @@ for details on bean parameters work (see section~\vref{sec:runtime}).
     \label{fig:uml-bean-parameters}
 \end{figure}
 
-\TODO{Add reference to appropriate runtime section for parameterization.}
+See section~\vref{sec:runtime-beans} for the role of bean parameters in the runtime.
 
 \subsubsection{Editing (Read-write) Code Files}
 \label{sec:editing-rw-code-files}
@@ -264,7 +265,8 @@ the interfaces are explained in the section on the runtime (see section~\vref{se
     \label{fig:uml-bean-editor}
 \end{figure}
 
-\TODO{Add references to validation and update facilities where explained in the runtime.}
+See section~\vref{sec:runtime-beans} for the editing lifecycle and section~\vref{sec:runtime-validation} for
+validation.
 
 \subsubsection{\acs{html} Dialog Code Files}
 \label{sec:html-dialog-code-files}

@@ -1,0 +1,22 @@
+Sub-directory threshold == 0 (one directory per file ID):
+
+<default upload dir>/    LocalFileManager.getDefaultUploadDir()
+|-- 17/
+|   `-- Report01.pdf     internal filename of "Report 01.pdf"
+`-- 42/
+    `-- photoxxx.jpg     internal filename of "photo.jpg"
+
+Sub-directory threshold == 1000 (ID directories grouped in P-<id / 1000>):
+
+<default upload dir>/
+|-- P-0/
+|   |-- 17/
+|   `-- 42/
+`-- P-1/
+    `-- 1203/
+
+Alternative directory (alt_dir field of the files table is not empty):
+
+<alt_dir>/
+`-- 77/
+    `-- contract.docx

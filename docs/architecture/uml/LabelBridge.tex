@@ -1,0 +1,33 @@
+% LabelBridge -- how the runtime reaches the application's label implementation.
+% The runtime only knows DbBeanLabelBasicFunctions; the generated LabelManager adapts the application classes.
+% Include with \input{uml/LabelBridge}. Colors come from uml/colors.tex.
+\begin{tikzpicture}
+  % --- runtime interfaces implemented by the application ---
+  \umlsimpleclass[type=interface, x=-5, y=0,\umlRuntimeStyle]{DbBeanLabel}
+  \umlsimpleclass[type=interface, x=-5, y=-2,\umlRuntimeStyle]{DbBeanLabelEditor}
+  \umlsimpleclass[type=interface, x=5, y=0,\umlRuntimeStyle]{DbBeanLanguage}
+
+  % --- application classes ---
+  \umlsimpleclass[x=-5, y=-4.5,\umlGeneratedEditableStyle]{LabelEditor}
+  \umlsimpleclass[x=5, y=-2,\umlGeneratedEditableStyle]{Language}
+  \umlsimpleclass[x=0, y=-4.5,\umlGeneratedEditableStyle]{LabelManager}
+  \umlsimpleclass[x=5, y=-4.5,\umlRuntimeStyle]{LabelHelper}
+
+  % --- runtime side ---
+  \umlsimpleclass[type=abstract, x=0, y=-7,\umlRuntimeStyle]{DbBeanLabelBasicFunctions}
+  \umlsimpleclass[x=0, y=-9.5,\umlRuntimeStyle]{DbBeanLocalization}
+  \umlsimpleclass[type=interface, x=-5.5, y=-9.5,\umlGeneratedProtectedStyle]{BeanParametersBase}
+  \umlsimpleclass[name=users, x=5, y=-9.5,\umlRuntimeStyle]{DbBeanEditor, BaseView}
+
+  % --- relations ---
+  \umlinherit{DbBeanLabelEditor}{DbBeanLabel}
+  \umlimpl{LabelEditor}{DbBeanLabelEditor}
+  \umlimpl{Language}{DbBeanLanguage}
+  \umldep{LabelManager}{LabelEditor}
+  \umldep{LabelManager}{Language}
+  \umldep{LabelManager}{LabelHelper}
+  \umlunicompos[arg2=getBasicFunctions(), pos2=0.6, align2=left]{LabelManager}{DbBeanLabelBasicFunctions}
+  \umluniassoc{DbBeanLocalization}{DbBeanLabelBasicFunctions}
+  \umldep[name=creates]{BeanParametersBase}{DbBeanLocalization}
+  \umluniassoc{users}{DbBeanLocalization}
+\end{tikzpicture}

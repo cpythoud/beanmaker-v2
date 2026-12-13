@@ -1,0 +1,65 @@
+% RuntimeOverview -- layered view of the runtime and of the modules and hooks around it.
+% Include with \input{uml/RuntimeOverview}. Colors come from uml/colors.tex.
+\begin{tikzpicture}[
+    font=\footnotesize,
+    box/.style={draw, rounded corners=2pt, align=center, minimum height=8mm, inner sep=3pt},
+    gen/.style={box, fill=\umlGeneratedProtectedColor, text width=31mm},
+    hook/.style={box, fill=\umlGeneratedEditableColor, text width=31mm},
+    rt/.style={box, fill=\umlRuntimeColor, text width=31mm},
+    ext/.style={box, fill=\umlExternalColor, text width=31mm},
+    layer/.style={draw, dashed, rounded corners=4pt, inner sep=6pt},
+    layertitle/.style={font=\footnotesize\bfseries, rotate=90, anchor=south, align=center},
+    uses/.style={-{Stealth[length=2mm]}, thick},
+]
+    % --- generated code (per bean and per package) ---
+    \node[gen] (g1) {\textit{Bean}, \textit{Bean}Editor\\(+ DataModel, Parameters)};
+    \node[gen, right=4mm of g1] (g2) {\textit{Bean}HTMLView\\\textit{Bean}Servlet};
+    \node[gen, right=4mm of g2] (g3) {\textit{Bean}MasterTableView\\Formatted\textit{Bean}Data};
+    \node[gen, right=4mm of g3] (g4) {\textit{Bean}CsvImport\\\textit{Bean}HTMLWrapper};
+
+    % --- application hooks (generated once, implemented by the programmer) ---
+    \node[hook, below=6mm of g1] (h1) {DbBeans\\+ DatabaseProvider};
+    \node[hook, right=4mm of h1] (h2) {LabelManager\\+ Label \&\\Language beans};
+    \node[hook, right=4mm of h2] (h3) {LocalFileManager\\+ File bean};
+    \node[hook, right=4mm of h3] (h4) {Global classes:\\BaseServlet,\\HTMLView, Local\ldots};
+
+    \begin{scope}[on background layer]
+        \node[layer, fit=(g1)(g4)(h1)(h4)] (genlayer) {};
+    \end{scope}
+    \node[layertitle] at (genlayer.west) {Application package};
+
+    % --- runtime module ---
+    \node[rt, below=14mm of h1] (r1) {Bean management\\validation, ordering,\\SID, versioning};
+    \node[rt, right=4mm of r1] (r2) {\acs{html} forms \& tables\\servlet operations};
+    \node[rt, right=4mm of r2] (r3) {Labels \& languages\\(\acs{i18n})};
+    \node[rt, right=4mm of r3] (r4) {Files\\\acs{csv} import};
+
+    \begin{scope}[on background layer]
+        \node[layer, fit=(r1)(r4)] (rtlayer) {};
+    \end{scope}
+    \node[layertitle] at (rtlayer.west) {Module \emph{runtime}};
+
+    % --- library modules ---
+    \node[rt, below=12mm of r1] (l1) {\emph{database-sql}\\\acs{jdbc} access};
+    \node[rt, below=12mm of r2] (l2) {\emph{codegen-html}\\\acs{html} tag trees};
+    \node[rt, below=12mm of r3] (l3) {\emph{util}\\strings, numbers, dates};
+
+    % --- external ---
+    \node[ext, below=12mm of r4] (e1) {Servlet \textsc{api}, \acs{jndi}\\commons-fileupload\\commons-csv, org.json};
+    \node[ext, below=8mm of l1] (e2) {\mysql through a\\container DataSource};
+
+    % --- relationships ---
+    \draw[uses] (genlayer.south -| r1.north) ++(0,-0.1) -- (r1.north);
+    \draw[uses] (genlayer.south -| r2.north) ++(0,-0.1) -- (r2.north);
+    \draw[uses] (genlayer.south -| r3.north) ++(0,-0.1) -- (r3.north);
+    \draw[uses] (genlayer.south -| r4.north) ++(0,-0.1) -- (r4.north);
+    \draw[uses] (rtlayer.south -| l1.north) -- (l1.north);
+    \draw[uses] (rtlayer.south -| l2.north) -- (l2.north);
+    \draw[uses] (rtlayer.south -| l3.north) -- (l3.north);
+    \draw[uses] (rtlayer.south -| e1.north) -- (e1.north);
+    \draw[uses] (l1) -- (e2);
+
+    % --- browser, above everything: it talks to the generated servlets ---
+    \node[ext, above=10mm of genlayer.north -| g2, text width=40mm] (e3) {Browser: \acs{jsp} pages,\\beanmaker2.js, cctable2.js};
+    \draw[uses, {Stealth[length=2mm]}-{Stealth[length=2mm]}] (e3) -- node[right, font=\scriptsize] {\textsc{http} / \acs{html} \& \acs{json}} (g2);
+\end{tikzpicture}

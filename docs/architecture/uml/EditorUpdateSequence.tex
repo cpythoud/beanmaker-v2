@@ -1,0 +1,29 @@
+% EditorUpdateSequence -- what happens when updateDB() is called on a new editor (id == 0).
+% Include with \input{uml/EditorUpdateSequence}. Colors come from uml/colors.tex.
+\begin{tikzpicture}[font=\footnotesize]
+    \begin{umlseqdiag}
+        \umlobject[class=client code, fill=\umlExternalColor, x=0]{app}
+        \umlobject[class=\textit{Bean}Editor, fill=\umlGeneratedEditableColor, x=3]{editor}
+        \umlobject[class=Transactions, fill=\umlRuntimeColor, x=10.5]{wrap}
+
+        \begin{umlcall}[op=updateDB()]{app}{editor}
+            \umlcreatecall[class=DbTransaction, fill obj=\umlRuntimeColor, x=14]{editor}{tx}
+            \begin{umlcall}[op={wrap(this::updateDB, tx)}]{editor}{wrap}
+                \begin{umlcall}[op=updateDB(tx), return=id]{wrap}{editor}
+                    \begin{umlcallself}[op={preUpdateConversions(tx): isDataOK(tx)}]{editor}
+                    \end{umlcallself}
+                    \begin{umlcallself}[op={createRecord(tx) [id == 0] / updateRecord(tx)}]{editor}
+                        \begin{umlcallself}[op={preCreateExtraDbActions(tx)}]{editor}
+                        \end{umlcallself}
+                        \begin{umlcall}[op={createRecord(INSERT, setup)}, return=id]{editor}{tx}
+                        \end{umlcall}
+                        \begin{umlcallself}[op={createExtraDbActions(tx, id)}]{editor}
+                        \end{umlcallself}
+                    \end{umlcallself}
+                \end{umlcall}
+                \begin{umlcall}[op=commit()]{wrap}{tx}
+                \end{umlcall}
+            \end{umlcall}
+        \end{umlcall}
+    \end{umlseqdiag}
+\end{tikzpicture}

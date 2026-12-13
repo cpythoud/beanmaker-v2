@@ -427,8 +427,8 @@ and the following sections go into further detail.
 If file management is required in the project, it's the responsibility of the programmer to set it up
 properly.
 Basically, a table like \TT{files} from listing~\vref{lst:file-table-sql} must be present in the database
-and the code-generated beans must be able to reference an implementation of the
-\javaref{\Pruntime.LocalFileManager} interface.
+and the static functions of the generated \javaref{LocalFileManager} class must be implemented
+(see section~\vref{sec:runtime-file-management}).
 Most of it happens automatically during code generation when the first bean is created
 as explained later in section~\vref{sec:codegen}.
 
@@ -447,7 +447,7 @@ Each file is stored in its own directory, inside a main directory (typically \TT
 but this can be changed).
 On some platforms, when a great number of files is expected, file directories are placed in subdirectories
 of the main directory.
-%File management in the runtime is explained in detail at section~\vref{sec:runtime-file-management}.
+File management in the runtime is explained in detail in section~\vref{sec:runtime-file-management}.
 
 \subsubsection{The \texttt{code} field}
 

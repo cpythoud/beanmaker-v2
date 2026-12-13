@@ -1,0 +1,33 @@
+% FormRoundTrip -- the "get" then "submit" operations of a bean servlet.
+% Each HTTP request builds its own editor and view; they are drawn once to keep the diagram readable.
+% Include with \input{uml/FormRoundTrip}. Colors come from uml/colors.tex.
+\begin{tikzpicture}[font=\footnotesize]
+    \begin{umlseqdiag}
+        \umlobject[class=beanmaker2.js, fill=\umlExternalColor, x=0]{browser}
+        \umlobject[class=\textit{Bean}Servlet, fill=\umlGeneratedEditableColor, x=4]{servlet}
+
+        \begin{umlcall}[op={get, id}, return=form \acs{html}]{browser}{servlet}
+            \umlcreatecall[class=\textit{Bean}Editor, fill obj=\umlGeneratedEditableColor, x=13.5]{servlet}{editor}
+            \umlcreatecall[class=\textit{Bean}HTMLView, fill obj=\umlGeneratedEditableColor, x=9]{servlet}{view}
+            \begin{umlcall}[op=getHtmlForm(), return=String]{servlet}{view}
+                \begin{umlcallself}[op=getHtmlFormTag()]{view}
+                \end{umlcallself}
+            \end{umlcall}
+        \end{umlcall}
+
+        \begin{umlcall}[op={submit, fields}, return=\acs{json} status]{browser}{servlet}
+            \begin{umlcall}[op=setAllFields(params)]{servlet}{view}
+                \begin{umlcall}[op={setXxx(...)}]{view}{editor}
+                \end{umlcall}
+            \end{umlcall}
+            \begin{umlcall}[op=isDataOK(), return=boolean]{servlet}{view}
+                \begin{umlcall}[op=isDataOK(), return=errors]{view}{editor}
+                \end{umlcall}
+            \end{umlcall}
+            \begin{umlcall}[op={updateDB() [if ok]}]{servlet}{view}
+                \begin{umlcall}[op=updateDB()]{view}{editor}
+                \end{umlcall}
+            \end{umlcall}
+        \end{umlcall}
+    \end{umlseqdiag}
+\end{tikzpicture}

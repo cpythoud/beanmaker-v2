@@ -30,6 +30,41 @@ The main runtime module uses these other modules:
 
 These extra modules can be used outside of \BM projects.
 
+Unless otherwise specified, the classes and interfaces mentioned in section~\ref{sec:runtime} belong to the
+package \javaref{\Pruntime}.
+
+\subsection{How the Pieces Fit Together}
+\label{sec:runtime-overview}
+
+Figure~\vref{fig:runtime-overview} shows the runtime between the code of an application package and the
+library modules.
+The generated classes (see section~\vref{sec:codegen}) extend or implement runtime classes and interfaces,
+and the runtime, in turn, relies on \emph{database-sql}, \emph{codegen-html} and \emph{util}.
+
+\begin{figure}[htbp]
+    \centering
+    \input{uml/RuntimeOverview}
+    \caption{The Runtime and its Surroundings}
+    \label{fig:runtime-overview}
+\end{figure}
+
+The runtime never references application classes directly: it cannot know their names.
+Whenever it needs something that only the application can provide (a database connection, a label,
+a file, the current language), it goes through one of the per-package classes generated once by \BM and then
+completed by the programmer.
+Table~\vref{tab:runtime-contract} lists these application hooks.
+It is the first thing to check when a \BM application fails with a \javaref{MissingImplementationException}:
+the generated hooks throw this exception until they are implemented.
+
+\begin{Table}{Application Hooks Required by the Runtime}{tab:runtime-contract}{X[2.5,l]X[4,l]X[3,l]}[width=\linewidth, cell{2-Z}{1}={font=\ttfamily}]
+    Hook                       & What the programmer provides                                                                                          & Used by \\
+    DbBeans                    & the name of a class implementing \TT{DatabaseProvider} (usually a subclass of \TT{JndiDatabaseProvider})              & every database access of the generated classes (section~\ref{sec:runtime-sql}) \\
+    LabelManager               & implementations of the static functions, typically delegating to a \TT{Label} bean, a \TT{Language} bean and \TT{LabelHelper} & labels, languages, error messages, every displayed text (section~\ref{sec:runtime-labels}) \\
+    LocalFileManager           & implementations of the static functions, typically delegating to a \TT{File} bean                                    & \textit{File} fields, uploads (section~\ref{sec:runtime-file-management}) \\
+    BaseServlet                & \TT{getLanguage(HttpSession)}: the language of the current user                                                       & all servlet operations (section~\ref{sec:runtime-servlets}) \\
+    {HTMLView\\LocalMasterTableView\\LocalCsvImport\\LocalDbBeanFormatter} & optional application-wide overrides                                  & forms, tables, \acs{csv} imports, conversions between strings and values \\
+\end{Table}
+
 \subsection{The Main Runtime Library}
 
 The runtime module contains classes and interfaces that implement the following functionalities:
@@ -44,6 +79,7 @@ The runtime module contains classes and interfaces that implement the following 
 \end{itemize}
 
 \subsubsection{Bean management}
+\label{sec:runtime-beans}
 
 Most classes and interfaces involved in bean management appear in purple (\colorsquare{BeanMakerRuntime})
 on diagram number~\ref{fig:uml-bean} to~\ref{fig:uml-bean-html-wrapper},
@@ -55,25 +91,733 @@ classes.
 It helps propagate improvements to your application via an upgrade of the runtime, which is preferable to having
 to regenerate source code for all \BM classes.
 
+\paragraph{Reference interfaces}
 
+A small hierarchy of interfaces describes how a bean can be identified:
+\begin{itemize}
+    \item \javaref{IdBasedReference}: the bean has a \TT{long} \TT{ID}, and possibly an \TT{SID}
+    (see section~\vref{sec:runtime-sid}).
+    \javaref{getIdOrSid()} returns whichever identifier should be shown publicly.
+    \item \javaref{CodeBasedReference} adds an optional unique \emph{code}, a human-readable identifier.
+    \item \javaref{DbBeanInterface} is implemented by every read-only bean (\javaref{\Bean{Base}}).
+    It adds \javaref{getNameForIdNamePairsAndTitles(DbBeanLanguage)}, the name used in drop-down lists
+    and titles.
+    \item \javaref{DbBeanEditorInterface} is implemented by every editor, through the abstract class
+    \javaref{DbBeanEditor}.
+\end{itemize}
+Many runtime functions are generic on these interfaces, which is how a single runtime function can work on all
+the beans of an application.
+
+\paragraph{Bean parameters}
+
+Each bean has a \javaref{\Bean{Parameters}} singleton that implements \javaref{DbBeanParameters}.
+It is the runtime's source of metadata about the bean.
+Default methods in the generated \javaref{\Bean{ParametersBase}} interface return:
+\begin{itemize}
+    \item the table name and the list of fields, in the order used by all \TT{SELECT} statements;
+    \item the naming fields (used to build titles) and the ordering fields (default \TT{ORDER BY});
+    \item the \javaref{DbBeanLocalization} of the bean (see section~\vref{sec:runtime-labels});
+    \item the \javaref{ItemOrderManager} if the bean has an \TT{item_order} field;
+    \item the SID flags \javaref{useSids()} and \javaref{requireSid()};
+    \item for versioned beans, the name and fields of the versioning view (see section~\vref{sec:runtime-versioning});
+    \item field-specific objects, such as the required languages of a \textit{Label} field or the parser of a
+    \textit{Decimal Value} field.
+\end{itemize}
+The programmer customizes the behavior of a bean by overriding these methods in \javaref{\Bean{Parameters}}.
+Two of them have no generated value and often need to be overridden:
+\javaref{getDatabaseReferences()}, which lists the tables and fields that reference the bean and are checked
+before a deletion, and \javaref{getBeanDuplicator()}, which controls how a bean is duplicated.
+
+\paragraph{Reading data}
+
+A read-only bean is immutable: all its fields are \TT{final} and initialized in its constructors.
+The constructor taking an \TT{ID} delegates to \javaref{DbBeanInitializer}.
+It selects the record (\TT{SELECT ... WHERE id=?}, with the table and fields given by the bean parameters)
+and passes the \javaref{ResultSet} to a lambda that extracts the values with the typed getters of
+\javaref{DBUtil}.
+The static functions of \javaref{\Bean{Base}} (\TT{getAll()}, \TT{getSelection(where, ...)}, \TT{getCount()},
+\TT{isIdOK(id)}, \ldots) call the corresponding functions of \javaref{DBUtil}
+with the bean parameters, and the result set is turned into a list of beans by the generated \TT{getList(ResultSet)}.
+A bean is never refreshed: \TT{refreshFromDataBase()} returns a new instance.
+
+\paragraph{Editing data}
+
+\javaref{DbBeanEditor} implements the editing lifecycle once for all editors.
+The generated \javaref{\Bean{EditorBase}} contains the mutable fields, the setters and getters, the validation
+code and the \ac{sql} statements.
+The main operations are:
+\begin{itemize}
+    \item \TT{setId(id)} loads the data of an existing record (through a read-only bean);
+    \TT{reset()} clears the fields but keeps the \TT{ID}; \TT{fullReset()} also sets the \TT{ID} to 0.
+    \item \TT{isDataOK()} runs the validation (see section~\vref{sec:runtime-validation}).
+    \item \TT{updateDB()} creates the record if the \TT{ID} is 0 and updates it otherwise.
+    Figure~\vref{fig:uml-editor-update} shows the sequence of calls.
+    \item \TT{delete()} checks that the bean is not referenced elsewhere (\javaref{DbBeanParameters.isReferenced()})
+    and, for versioned beans, that it is the latest version.
+    Then it deletes the record and its auto-generated labels.
+    \item \TT{duplicate(transaction)} creates a new editor with a copy of the data.
+    Labels and files are duplicated through a \javaref{BeanDuplicator}
+    (default: \javaref{DefaultBeanDuplicator}), and bean references are copied by default.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \input{uml/EditorUpdateSequence}
+    \caption{Creation of a New Record by an Editor}
+    \label{fig:uml-editor-update}
+\end{figure}
+
+\javaref{DbBeanEditor} offers empty hook methods that the programmer can override in \javaref{\Bean{Editor}} to
+perform extra database operations in the same transaction:
+\javaref{preCreateExtraDbActions}, \javaref{createExtraDbActions}, \javaref{preUpdateExtraDbActions},
+\javaref{updateExtraDbActions}, \javaref{preDeleteExtraDbActions}, \javaref{deleteExtraDbActions}
+and \javaref{extraDuplicatingActions}.
+
+Fields whose \BM type is not \textit{Text} (numbers, dates, times\ldots) are stored twice in an editor:
+as a typed value and as a string (for example \TT{publishedOn} and \TT{publishedOnStr}).
+\ac{html} forms only set the string version, which is validated, then converted in
+\javaref{preUpdateConversions()}.
+The conversions and the format checks are implemented by the default methods of \javaref{DbBeanFormatter},
+through the generated singleton \javaref{LocalDbBeanFormatter}, where they can be overridden for the whole package.
+
+\paragraph{The transaction convention}
+
+Almost every function that touches the database exists in two versions: one without a
+\javaref{DbTransaction} argument and one with it.
+The version without a transaction is often \TT{final}.
+It either uses the package's \javaref{DbAccess} (for reads) or opens its own transaction (for writes).
+The version with a transaction runs inside the caller's transaction and never commits it.
+To build an operation that spans several beans, always call the transactional versions with the same
+\javaref{DbTransaction}, and commit it at the end (see listing~\vref{lst:transaction-example}).
+Generated code passes \TT{null} for “no transaction”, and many functions test for it.
+
+\subsubsection{Validation}
+\label{sec:runtime-validation}
+
+An editor validates its data in \TT{isDataOK(transaction)}.
+The generated implementation validates every field, then, if all fields are valid, runs the global validation.
+
+Each field is validated by a \javaref{FieldValidator}, built by the generated
+\TT{get<Field>Validator()} function.
+The validator first checks emptiness: an empty field is valid if it is optional and reported as missing if it is
+required, and no other check is run.
+Then it runs the list of \javaref{FieldValidationFunction}s returned by \TT{get<Field>ValidationFunctions()}
+and, last, checks that a field that must be unique is unique (\javaref{DBUtil.checkUnicity()}).
+The generated list checks the format of the field (dates, numbers, bean references, labels, files).
+The programmer adds business rules by overriding that function in \javaref{\Bean{Editor}}.
+
+A validation function returns a \javaref{FieldValidationResult}:
+\TT{FieldValidationResult.OK}, or a result created by \TT{fatal(labelName, parameters...)},
+\TT{error(...)} or \TT{warning(...)}.
+A fatal result stops the validation of the field, an error does not, and a warning is reported without
+invalidating the data.
+Rules involving more than one field are added by overriding
+\javaref{getDbBeanGlobalValidationFunctions()}; they are run by a \javaref{GlobalValidator}.
+
+Validation messages are labels, never literal strings: a validation function returns a label name and the
+validator resolves it through the bean's \javaref{DbBeanLocalization}, which stores the resulting
+\javaref{ErrorMessage}s and \javaref{WarningMessage}s.
+The generated checks use the field name followed by one of the suffixes defined in \javaref{DbBeanLocalization}:
+\TT{_required}, \TT{_bad_format}, \TT{_not_unique} and \TT{_too_long}.
+\javaref{ErrorMessage} can be serialized to \ac{json}, which is how errors are sent back to the browser
+(see section~\vref{sec:runtime-servlets}).
+
+\subsubsection{Item Ordering}
+\label{sec:runtime-item-order}
+
+When a table contains an \TT{item_order} field (see section~\vref{sec:item-order-field}), the generated read-only
+bean implements \javaref{DbBeanWithItemOrder} and the editor extends \javaref{DbBeanEditorWithItemOrder}.
+If the order is relative to a bean reference (for example, order items ordered per order), the editor extends
+\javaref{DbBeanEditorWithItemOrderAndSecondaryField} instead.
+
+The actual work is done by an \javaref{ItemOrderManager}, created in \javaref{\Bean{ParametersBase}} with the table
+name and, if any, the secondary field.
+It computes the next \TT{item_order} value when a record is created, closes the gap when a record is
+deleted or moved to another group, and implements the moves offered by the editor:
+\TT{itemOrderMoveUp()}, \TT{itemOrderMoveDown()}, \TT{itemOrderMoveAfter(bean)} and \TT{itemOrderMoveBefore(bean)}.
+These moves are exposed by the servlet operation \TT{order} (see table~\vref{tab:servlet-operations}),
+which the \ac{html} tables use for drag-and-drop reordering.
+\javaref{\Pruntime.dbutil.ItemOrderFixer} renumbers the \TT{item_order} values of a table (or of each group)
+from 1, without gaps, which repairs a table whose ordering has become inconsistent.
+
+The runtime also supports \emph{local} orderings: several orderings of the same beans, one per
+\emph{context} (for example, one per user).
+They are stored in a separate table with the fields \TT{id_context}, \TT{id_bean} and \TT{item_order}.
+\javaref{TableLocalOrderUtil} synchronizes that table with a list of beans and sorts the beans accordingly.
+A \javaref{TableLocalOrderContext} provides the context, and
+\javaref{BaseMasterTableView.setLocalOrderContext()} applies the local order to an \ac{html} table.
+
+\subsubsection{Secure IDs}
+\label{sec:runtime-sid}
+
+When a table contains an \TT{sid} field (see section~\vref{sec:sid-field}), its beans can be identified publicly
+by a random string instead of their \TT{ID}.
+\javaref{SidManager} creates SIDs (25 letters and digits, from a \javaref{SecureRandom}).
+It also translates an \emph{ID or SID} string into an \TT{ID} (\javaref{SidManager.getId()}) and can
+create the missing SIDs of an existing table (\javaref{createMissingSids()}).
+
+The whole \ac{html} layer manipulates \emph{ID or SID} strings (\TT{idOrSid}) rather than numbers:
+forms, servlet parameters, table rows and \ac{json} responses use \TT{getIdOrSid()}, which returns the SID
+when the bean uses SIDs and the \TT{ID} otherwise.
+\javaref{DbBeanParameters.useSids()} tells whether a bean uses SIDs.
+If \javaref{requireSid()} also returns \TT{true}, a numeric \TT{ID} received from the outside is rejected
+with a \javaref{SidRequiredException}.
+
+\javaref{DbBeanProtectedIdManager} (with \javaref{DbBeanWithProtectedIdInterface} and
+\javaref{BadProtectionCodeException}) is an older mechanism based on 32-character protection codes.
+It is kept for compatibility and should not be used in new code.
+
+\subsubsection{Data Versioning}
+\label{sec:runtime-versioning}
+
+Data versioning (see section~\vref{sec:versioning-fields} for the database fields) keeps the previous versions
+of a record in the same table.
+When the \TT{bean_version} and \TT{id_original_bean} fields are present, the read-only bean implements
+\javaref{VersionedBean} and the editor implements \javaref{VersionedBeanEditor}.
+
+\paragraph{The versioning view}
+
+A versioned table needs a companion database view, named \TT{versioned_<table>} by default
+(\javaref{DbBeanParameters.getVersionedDatabaseViewName()}).
+The view contains only the latest version of each bean.
+The first version of a bean has a \TT{NULL} \TT{id_original_bean}, hence the \TT{COALESCE} in
+listing~\vref{lst:versioned-view-sql}.
+
+\FileListing{Versioning View \acs{sql}}{lst:versioned-view-sql}{sql}{versioned_view.sql}
+
+The generated bean offers two families of static functions:
+\TT{getAll()}, \TT{getSelection()}\ldots{} read the table (all versions),
+while \TT{getAllVersioned()}, \TT{getVersionedSelection()}\ldots{} read the view (latest versions only),
+through \javaref{DBUtil.getVersionedSelection()}.
+
+\paragraph{Creating a new version}
+
+A new version is not created automatically when a versioned bean is updated.
+The application decides when a new version is needed: \javaref{VersionedBean.needsNewBeanVersion()} calls
+\TT{isNewBeanVersionRequired(bean, transaction)} in \javaref{\Bean{Parameters}}, which returns \TT{false} by default
+and must be overridden.
+Typically, a new version is required when the current version is already referenced by other data that must
+not change, such as a recipe already used in a menu.
+
+\javaref{VersionedBeanEditor.newVersionedEditor()} creates the new version: it duplicates the bean
+(\TT{duplicate(transaction)}), sets the version number to the next one and \TT{id_original_bean} to the
+first version, and saves it.
+The servlet operation \TT{new_version} exposes this operation to the browser.
+Only the latest version of a bean can be deleted.
+
+\begin{tipbox}
+    Versioning usually requires customization in several places:
+    overriding \TT{isNewBeanVersionRequired()} in \javaref{\Bean{Parameters}};
+    overriding \TT{extraDuplicatingActions()} and the \TT{getDuplicatedIdXxx()} functions in
+    \javaref{\Bean{Editor}}, to decide which referenced beans must be duplicated with the new version;
+    filtering the \ac{html} tables to show only the latest versions;
+    and checking the static functions of \javaref{\Bean{}} that return lists of beans, to decide whether they
+    should use the versioned view.
+\end{tipbox}
+
+\subsubsection{\acs{csv} Import}
+\label{sec:runtime-csv}
+
+Package \javaref{\Pruntime.csv} imports \ac{csv} data with Apache Commons \ac{csv}.
+A \javaref{DataFile} parses the file into \javaref{DataEntries}, an iterable of \javaref{DataEntry} (one line,
+with its line number and typed accessors by column header).
+\javaref{BeanImportBase} (extended by the generated \javaref{LocalCsvImport} and \javaref{\Bean{CsvImportBase}})
+creates one editor for the whole import and, for each entry:
+\begin{enumerate}
+    \item loads the existing bean if the \TT{id} column is not empty, or resets the editor otherwise;
+    \item sets the fields from the entry (generated \TT{setFields()}, one \TT{set<Field>()} function per field);
+    \item asks a \javaref{DataValidator} whether the data can be recorded
+    (\TT{DataValidator.ALWAYS_TRUST} by default, \TT{DataValidator.BASIC_TEST} to run the editor validation);
+    \item calls \TT{updateDB(transaction)}, then the hook \TT{executeExtraUpdateActions()}.
+\end{enumerate}
+The whole import runs in one transaction, which is rolled back if any line fails.
+By default, a column header is the Java field name.
+The mapping can be changed in \javaref{getFieldToHeaderMap()}.
 
 \subsection{\ac{sql}}
+\label{sec:runtime-sql}
 
-\TW
+All \ac{jdbc} code lives in module \emph{database-sql} (package \javaref{\Psql}).
+The runtime and the generated code never open a connection themselves.
+
+\subsubsection{The \emph{database-sql} Module}
+
+The module is built around a few types:
+\begin{itemize}
+    \item \javaref{Db} provides connections.
+    \javaref{DbFromDataSource} obtains them from a container \TT{DataSource}, looked up by its \ac{jndi} name;
+    \javaref{DbFromJDBCDriver} uses a \ac{jdbc} \ac{url} and is meant for console applications and tests.
+    \item \javaref{DbExecutor} is the common interface of the two ways to run statements:
+    \javaref{DbAccess} and \javaref{DbTransaction}, compared in table~\vref{tab:dbaccess-vs-transaction}.
+    \item Statements are always prepared statements.
+    The caller passes small lambdas: a \javaref{DbQuerySetup} sets the parameters, a
+    \javaref{DbQueryRetrieveData} (or \javaref{DbQueryProcess}) reads the \javaref{ResultSet}.
+    \item Every \javaref{SQLException} is wrapped in an unchecked \javaref{SqlRuntimeException}.
+    \item \javaref{SecureQuery} is used when a table or column name must be inserted in a statement at runtime.
+    Placeholders such as \TT{[TABLE_1]} or \TT{[FIELD_2]} are replaced by identifiers that are validated and
+    quoted by the \javaref{SqlIdentifierPolicy} of the database type.
+    \javaref{DbQuery} lets a function accept either a plain string or a \javaref{SecureQuery}.
+\end{itemize}
+
+\begin{Table}{\texttt{DbAccess} vs. \texttt{DbTransaction}}{tab:dbaccess-vs-transaction}{lX[l]X[l]}[width=\linewidth]
+    {}           & \texttt{DbAccess}                                  & \texttt{DbTransaction} \\
+    Connection   & a new connection for each call, closed at once     & one connection for the life of the object \\
+    Commit       & auto-commit: each statement is committed           & explicit \TT{commit()} or \TT{rollback()}, which also close the connection \\
+    Typical use  & reading data; one-statement updates                & every write made by an editor; multi-bean operations \\
+    In \BM code  & the static \TT{DbBeans.dbAccess}                    & \TT{DbBeans.createDBTransaction()} \\
+\end{Table}
+
+\subsubsection{Database Access in the Runtime and in Generated Code}
+
+Each application package has a generated \javaref{DbBeans} class (see section~\vref{sec:basic-ro-code-files})
+holding the package's \javaref{Db} and \javaref{DbAccess}, and a factory function for transactions.
+\javaref{DbBeans} obtains the \javaref{Db} from a class implementing \javaref{DatabaseProvider}.
+It instantiates that class by reflection (\javaref{Types.createInstanceOf()} from \emph{util}),
+from its fully qualified name.
+In a web application, this class simply extends \javaref{JndiDatabaseProvider} and returns the \ac{jndi} name of
+the \TT{DataSource}.
+
+The runtime receives a \javaref{DbExecutor} or a \javaref{DbTransaction} as an argument and never decides which
+database to use.
+The main runtime classes involved in database access are:
+\begin{itemize}
+    \item \javaref{DBUtil}: typed getters and setters that handle \TT{NULL}
+    (a bean reference \TT{ID} of 0 is written as \TT{NULL});
+    generic selections and counts driven by \javaref{DbBeanParameters}; unicity checks;
+    lists of \javaref{IdNamePair}s for drop-down lists; human-readable titles.
+    \item \javaref{\Pruntime.dbutil.Transactions}: \TT{wrap()} and \TT{extract()} run a lambda in a transaction,
+    commit it, and roll it back if an exception is thrown.
+    \item Other classes of \javaref{\Pruntime.dbutil}: \javaref{SingleElements} (one bean, editor or \TT{ID} from
+    a query), \javaref{ListOf} and \javaref{SetOf} (columns of a result set as lists or sets),
+    \javaref{Beans} (instantiation of beans and editors from their class), \javaref{Associations}
+    (many-to-many pairing tables), \javaref{Codes} (validation and generation of codes) and
+    \javaref{IdMapCache}.
+\end{itemize}
+
+Listing~\vref{lst:transaction-example} shows the typical shape of application code that modifies several beans
+atomically.
+
+\begin{Listing}{java}{Updating Several Beans in One Transaction}{lst:transaction-example}
+Transactions.wrap(transaction -> {
+    var invoice = new InvoiceEditor(idInvoice, transaction);
+    invoice.setStatus(InvoiceStatus.PAID);
+    invoice.updateDB(transaction);
+    var items = Item.getSelection(
+            "id_invoice=?", stat -> stat.setLong(1, idInvoice), transaction);
+    for (var item: items) {
+        var editor = new ItemEditor(item);
+        editor.setLocked(true);
+        editor.updateDB(transaction);
+    }
+}, DbBeans.createDBTransaction());
+\end{Listing}
 
 \subsection{\ac{html} Generation}
+\label{sec:runtime-html}
 
-\TW
+\BM produces \ac{html} on the server, as fragments that the application inserts in its pages, usually with the
+help of a little JavaScript.
+It does not impose any page structure, style or navigation.
+
+\subsubsection{The \emph{codegen-html} Module}
+
+The runtime never concatenates \ac{html} strings.
+It builds trees of tag objects from package \javaref{\Phtml}: one class per element
+(\javaref{FormTag}, \javaref{InputTag}, \javaref{SelectTag}, \javaref{TableTag}, \javaref{TrTag}, \javaref{DivTag}, \ldots),
+all subclasses of \javaref{Tag}.
+Tags have a fluent interface: attribute methods (\TT{id()}, \TT{cssClass()}, \TT{data()}, \ldots) and
+\TT{child()} return the tag itself.
+\TT{toString()} renders the whole tree, indented.
+\javaref{HtmlCodeFragment} and \javaref{CData} insert raw \ac{html} or text when needed.
+
+\begin{warnbox}
+    \emph{codegen-html} inserts text and attribute values as they are: it does not escape them.
+    Apart from \javaref{BaseHTMLView.getParameter()}, the runtime does not escape values either.
+    Escaping user-provided text (for example with \javaref{HTMLText} from \emph{util}) is the responsibility of
+    the code that builds the tags.
+\end{warnbox}
+
+Runtime functions return \javaref{Tag} objects whenever possible, so that the programmer can modify the result
+(add a \ac{css} class, wrap it in a container, \ldots) before it is rendered.
+
+\subsubsection{Forms}
+\label{sec:runtime-forms}
+
+An \ac{html} form is produced by a view: \javaref{BaseHTMLView} extended by the generated
+\javaref{HTMLView} and \javaref{\Bean{HTMLViewBase}} (see figure~\vref{fig:uml-bean-html-view}).
+A view wraps an editor and shares the editor's \javaref{DbBeanLocalization}, which provides labels and
+collects error messages.
+
+\javaref{\Bean{HTMLViewBase}.getHtmlFormTag()} composes the form in a fixed sequence of overridable steps:
+\begin{enumerate}
+    \item \TT{getFormStart()} creates the \TT{<form>} element, named after the bean;
+    \item \TT{getFormElementsContainer()} adds an optional container for the fields;
+    \item \TT{composeErrorContainer()} and \TT{composeHiddenSubmitField()} add the error area and a hidden field
+    \TT{submitted<Bean>} that contains the \TT{idOrSid} of the bean;
+    \item one \TT{compose<Field>FormElement()} per field, each using the parameters returned by
+    \TT{get<Field>FormElementParameters()};
+    \item \TT{composeAdditionalHtmlFormFields()}, empty, for application-specific fields;
+    \item \TT{getFormButtonsContainer()} and \TT{composeButtons()};
+    \item \TT{finalizeForm()} assembles the parts.
+\end{enumerate}
+The form can be made read-only, horizontal, or have its buttons displayed separately
+(\TT{setReadonly()}, \TT{setHorizontal()}, \TT{setDisplayButtonsSeparately()}).
+
+The individual form elements are created by an \javaref{HtmlFormHelper}, a strategy object stored in the view's
+\TT{htmlFormHelper} field (see figure~\vref{fig:uml-form-helpers}).
+The helper decides the exact markup and \ac{css} classes for each kind of element: text fields, text areas,
+check-boxes, drop-down lists, one input per active language for \textit{Label} fields, file inputs and buttons.
+The view describes each element with an \javaref{HFHParameters} object (field name, value, label, input type,
+required, read-only, options of a list, \ldots), so that new options can be added without changing the helper
+interface.
+
+\begin{figure}[htbp]
+    \centering
+    \input{uml/HtmlFormHelpers}
+    \caption{\texttt{HtmlFormHelper} Implementations}
+    \label{fig:uml-form-helpers}
+\end{figure}
+
+The runtime provides several helpers:
+\begin{itemize}
+    \item \javaref{Bootstrap5HTMLFormHelper} is the current reference implementation.
+    \item \javaref{Bootstrap3HTMLFormHelper} is the historical default: it is still the helper that
+    \javaref{BaseHTMLView} creates when nothing else is configured.
+    \item \javaref{W3CssHtmlFormHelper} targets the W3.CSS framework.
+    \item \javaref{LegacyHTMLFormHelper} is deprecated.
+\end{itemize}
+
+\begin{tipbox}
+    Ideally, each application has its own \ac{html} helper, usually extending \javaref{Bootstrap5HTMLFormHelper}
+    or \javaref{AbstractHtmlFormHelper}, and matching the styles of its pages.
+    It should be installed once for the whole package, in the constructor of the generated global class
+    \javaref{HTMLView}.
+\end{tipbox}
+
+Processing a submitted form is the reverse operation.
+\javaref{HttpRequestParameters} wraps the request: it gives uniform access to normal and multipart requests
+(through Apache Commons FileUpload) and to the uploaded files.
+\TT{setAllFields(HttpRequestParameters)}, generated in \javaref{\Bean{HTMLViewBase}}, copies the submitted values
+into the editor (string versions of the fields, one value per language for labels, uploaded files).
+Then \TT{isDataOK()} validates the editor and copies its error and warning messages into the view,
+and \TT{updateDB()} saves the data.
+
+\subsubsection{Tables}
+\label{sec:runtime-tables}
+
+\javaref{BaseMasterTableView} (extended by the generated \javaref{LocalMasterTableView} and
+\javaref{\Bean{MasterTableViewBase}}, see figure~\vref{fig:uml-bean-master-table-view}) produces the large
+interactive tables of \BM.
+Such a table has a three-line header: a filter row (a text input or a drop-down list per column), a title row
+(sortable titles) and, optionally, a super-title row.
+The body has one row per bean.
+
+The generated code provides the bean-specific parts: \TT{getFilterRow()}, \TT{getTitleRow()}, \TT{getData()},
+\TT{getLineCount()} and \TT{addDataToLine()}, which creates the cells of a row.
+The formatting of values is delegated to \javaref{Formatted\Bean{Data}}, and each cell is described by a
+\javaref{MasterTableCellDefinition}, which separates the displayed value from the value used for sorting and
+filtering.
+\javaref{BaseMasterTableView} provides everything else: cell creation for each data type, edit and delete links,
+reordering handles for beans with an \TT{item_order} field, a summary line (total, shown, filtered out), and many
+\ac{css} class names exposed as \TT{protected} fields.
+The filtering, sorting and reordering are done in the browser by \TT{cctable2.js}, which relies on these \ac{css}
+classes and \TT{data-} attributes.
+All the texts of a table are labels (\TT{cct_no_data}, \TT{cct_total}, \TT{tooltip_edit}, \ldots).
+
+\subsubsection{Other \ac{html} Helpers}
+
+\begin{itemize}
+    \item \javaref{DbBeanHtmlSelector} builds a drop-down list from a list of beans.
+    \item \javaref{HtmlTableHelper} builds simple two-column tables (label, value) to display a bean.
+    \item \javaref{HtmlHelper} builds lists of named beans.
+    \item \javaref{DbBeanHTMLWrapperBase}, extended by the generated \javaref{\Bean{HTMLWrapperBase}}, exposes a bean
+    and its form to \ac{jsp} pages, through JavaBean-style setters (\TT{setId()}, \TT{setLanguage()}) and getters
+    (\TT{getForm()}, \TT{getDisplayName()}).
+\end{itemize}
+
+\subsubsection{Servlets and the Client-Server Protocol}
+\label{sec:runtime-servlets}
+
+Each bean has a servlet, \javaref{\Bean{Servlet}}, which inherits from the generated global \javaref{BaseServlet}
+and from the runtime classes \javaref{OperationsBaseServlet} and \javaref{BeanMakerBaseServlet}
+(see figure~\vref{fig:uml-bean-servlet}).
+\javaref{BeanMakerBaseServlet} treats \TT{GET} and \TT{POST} identically and provides \ac{json} helpers.
+\javaref{OperationsBaseServlet.processRequest()} reads the request parameter \TT{beanmaker_operation} and
+dispatches it to one of the operations of table~\vref{tab:servlet-operations}.
+The generated \javaref{\Bean{ServletBase}} only provides factories: an editor, an \ac{html} view, the name of the
+table class.
+The application provides the current language through \TT{BaseServlet.getLanguage(HttpSession)}.
+
+\begin{Table}{Servlet Operations}{tab:servlet-operations}{llX[l]l}[width=\linewidth, cell{2-Z}{1-2}={font=\ttfamily}]
+    {\texttt{beanmaker\_}\\\texttt{operation}} & Parameters                      & Action                                                           & Response \\
+    get                      & id                              & build the view of the bean (\TT{0} = new bean), \TT{getHtmlForm()} & \ac{html} \\
+    submit                   & submitted<Bean>, fields         & \TT{setAllFields()}, \TT{isDataOK()}, \TT{updateDB()}            & \ac{json} \\
+    delete                   & id                              & \TT{delete()} on the editor                                      & \ac{json} \\
+    order                    & id, direction, companionId      & move the bean \TT{UP}, \TT{DOWN}, \TT{BEFORE} or \TT{AFTER} the companion & \ac{json} \\
+    display\_table           & (application-defined)           & instantiate the table class, \TT{getSummaryInfo()} + \TT{getMasterTable()} & \ac{html} \\
+    buttons                  & id                              & form buttons, when they are displayed outside the form           & \ac{html} \\
+    new\_version             & id                              & \TT{newVersionedEditor()} (versioned beans only)                 & \ac{json} \\
+\end{Table}
+
+\ac{json} responses always contain a \TT{status} field:
+\texttt{\{"status": "ok", "id": "<idOrSid>"\}} after a successful submission,
+\texttt{\{"status": "errors", "errors": [...]\}} with one object per \javaref{ErrorMessage}
+(bean \TT{ID}, field name, field label, message) when the validation fails,
+and \texttt{\{"status": "no session"\}} when the session has expired.
+Figure~\vref{fig:uml-form-round-trip} shows a complete round trip.
+
+\begin{figure}[htbp]
+    \centering
+    \input{uml/FormRoundTrip}
+    \caption{Displaying and Submitting a Form}
+    \label{fig:uml-form-round-trip}
+\end{figure}
+
+\subsubsection{The Client Side}
+
+The JavaScript and \ac{css} files that work with the runtime are in \TT{beanmaker2-runtime/src/main/web}.
+
+\begin{warnbox}
+    These files are not packaged in the runtime jar.
+    They must be copied into the web application, and kept in sync with the runtime version.
+\end{warnbox}
+
+\begin{itemize}
+    \item \TT{js/beanmaker2.js} defines the class \TT{Beanmaker2}, created once per bean type in a page with the
+    \ac{url} of the bean servlet and options.
+    It submits forms with \TT{fetch()} (\TT{submit} operation), displays the errors returned in the
+    \ac{json} response next to the fields, opens forms in a dialog when an edit link is clicked (\TT{get} and
+    \TT{buttons} operations), and handles delete links and item order moves.
+    Callbacks (success, error, no session, confirmation) can be configured.
+    \item \TT{js/cctable2.js} defines \TT{CCTable2}, which adds filtering, sorting, advanced search and
+    show more/less to a table produced by \javaref{BaseMasterTableView}, and drag-and-drop reordering through
+    \TT{js/sortable.js} (the Sortable library).
+    \item \TT{js/beanmaker2-util.js} contains small helpers, such as the periodic refresh of a page fragment.
+    \item \TT{css/beanmaker2.css}, \TT{css/cctable2.css} and \TT{css/beanmaker.file-upload.css} contain the
+    styles expected by the generated markup.
+    \item \TT{js/beanmaker.js}, \TT{js/jquery.cctable.js}, \TT{css/beanmaker.css} and \TT{css/cctable.css}
+    are the older, jQuery-based, versions and are kept for legacy applications only.
+\end{itemize}
 
 \subsection{The \emph{util} Library}
+\label{sec:runtime-util}
 
-\TW
+Module \emph{util} (package \javaref{\Putil}) has no dependency, so it can be used by both the code generator and
+the runtime.
+The runtime mostly uses:
+\begin{itemize}
+    \item \javaref{Strings}: emptiness tests, number parsing, case conversions, parameter replacement in texts.
+    \item \javaref{DecimalValue}, \javaref{DecimalValueFormat} and \javaref{DecimalValueParser}: the Java type of the
+    \textit{Decimal Value} data type and its conversions.
+    \javaref{Money} and \javaref{MoneyFormat} are their obsolete predecessors.
+    \item \javaref{Dates}, \javaref{SimpleInputDateFormat}, \javaref{SimpleInputTimeFormat} and
+    \javaref{SimpleInputTimestampFormat}: parsing and checking of dates and times typed in forms
+    (used by \javaref{DbBeanFormatter}).
+    \item \javaref{Types}: reflection helpers, in particular \TT{createInstanceOf()}, used to load the
+    \javaref{DatabaseProvider} and the table classes from their names.
+    \item \javaref{HTMLText} (escaping), \javaref{EmailValidator}, \javaref{MimeTypes} and \javaref{Sets}.
+\end{itemize}
+
+Besides the \BM modules, the runtime depends on: the JavaEE~8 Web Profile \ac{api} (provided by the container),
+Apache Commons FileUpload (multipart requests), Apache Commons \ac{csv}, org.json (\ac{json} responses),
+\textsc{slf4j} (logging) and a random string generator (\TT{rodeo.password.pgencheck}) used for SIDs and codes.
 
 \subsection{\ac{i18n} and Label Management}
+\label{sec:runtime-labels}
 
-\TW
+The database side of the label system (languages, labels and label data tables) is described in
+section~\vref{sec:i18n-tables}.
+The runtime uses labels for two different purposes:
+\begin{itemize}
+    \item multilingual \emph{data}: the values of \textit{Label} fields (see section~\vref{sec:type-label});
+    \item the \emph{user interface}: field names, error messages, button and table texts.
+\end{itemize}
+Both use the same tables and the same \javaref{DbBeanLabel} interface.
+
+\subsubsection{The Bridge between the Runtime and the Application}
+
+\BM does not provide the classes that read and write labels and languages: the application implements them,
+usually by generating beans for its label and language tables.
+The runtime only knows interfaces:
+\begin{itemize}
+    \item \javaref{DbBeanLanguage}: a language (\ac{iso} code, region, default and active flags, \javaref{Locale});
+    \item \javaref{DbBeanLabel}: a label, with its text in each language (\TT{get(language)}, \TT{hasDataFor(language)}),
+    optionally with parameters;
+    \item \javaref{DbBeanLabelEditor}: a label being edited.
+    Its texts are cached in memory (\javaref{updateLater()}) and written to the database by
+    \javaref{updateDB()} or \javaref{commitTextsToDatabase()}.
+\end{itemize}
+
+The generated per-package class \javaref{LabelManager} is the bridge between the two worlds
+(see figure~\vref{fig:uml-label-bridge}).
+Its static functions must be implemented by the programmer.
+Generated code calls them directly; the runtime instead receives a \javaref{DbBeanLabelBasicFunctions} object,
+created by \javaref{LabelManager} and returned by \javaref{LabelManager.getBasicFunctions()}.
+This object is passed to every \javaref{DbBeanLocalization} and \javaref{BeanDuplicator}.
+
+\begin{figure}[htbp]
+    \centering
+    \input{uml/LabelBridge}
+    \caption{Label System: Runtime and Application Classes}
+    \label{fig:uml-label-bridge}
+\end{figure}
+
+The implementation of \javaref{LabelManager} is helped by classes from \javaref{\Pruntime.dbutil}:
+\begin{itemize}
+    \item \javaref{LabelHelper} implements all the \ac{sql} operations on the label and label data tables, whose
+    names are given to its constructor: reading a text, creating and updating labels and texts, duplicating and
+    deleting labels.
+    It also replaces parameters in texts: \texttt{\#1} to \texttt{\#9} for positional parameters and
+    \texttt{\$\{name\}} for named parameters.
+    Labels created for \textit{Label} fields get a generated unique name starting with \TT{XXX-} (the
+    \emph{auto labels}); \TT{deleteAutoLabel()} only deletes labels with such a name.
+    \TT{getJavascriptLabelMap()} exports labels to JavaScript.
+    \item \javaref{CascadingLabelHelper} implements the label value determination algorithm of
+    section~\vref{sec:label-algo} (requested language, then bare language, then default language).
+    \item \javaref{LanguageHelper} implements \javaref{DbBeanLanguage} operations: language from a tag (\TT{fr-CH}),
+    bare language, default language, and the working language matching the locales of an \textsc{http} request.
+    \item \javaref{LocalLabelCache} loads in memory, for one language, the texts of the \textit{Label} field of
+    all the records of a table (for example, to fill a long drop-down list).
+\end{itemize}
+
+\subsubsection{Multilingual Data}
+
+For each \textit{Label} field, an editor holds the \TT{ID} of the label and a \javaref{DbBeanLabelEditor}
+(created by \TT{LabelManager.createEditorInstance()}) that caches the texts being edited.
+When the editor creates or updates its record, it first saves the label editor in the same transaction, then
+writes the label \TT{ID} in the record (or 0 if no text was entered).
+When the bean is deleted, its auto labels are deleted.
+
+In a form, a \textit{Label} field becomes one input per active language
+(\TT{HtmlFormHelper.getLabelFormField()}), and the submitted texts are named \TT{<field><language tag>}.
+The languages in which a text is required are given by a \javaref{DbBeanRequiredLanguages} object returned by
+\javaref{\Bean{Parameters}}.
+Beans with a \textit{Label} field used as their name can implement \javaref{DbBeanMultilingual}; the
+\javaref{SafeLabels} class then returns a fallback text instead of failing when a translation is missing.
+
+\subsubsection{User Interface Labels}
+
+Each bean has a \javaref{DbBeanLocalization}, created by its parameters (\TT{getLocalization(language)}) and shared
+by its editor, views and tables.
+It holds the current language, a label name prefix and the error and warning messages of the bean.
+The prefix is built from the package and the bean class name: for bean \javaref{Brochure} in package
+\javaref{ch.abcis.dbtest}, it is \TT{ch-abcis-dbtest-Brochure}.
+
+\TT{dbBeanLocalization.getLabel("publishedOn")} resolves a name in three steps, shown in
+figure~\vref{fig:label-name-resolution}:
+first the bean-specific label \TT{<prefix>_publishedOn}, then the application-wide label \TT{global_publishedOn},
+and finally a \emph{generic} label chosen by the end of the name.
+\javaref{DefaultGenericDbBeanLabels} maps the suffix \TT{_required} to \TT{generic_required}, so a single label can
+provide the “required field” message for all fields.
+This allows a label to be defined once and refined for a specific bean when needed.
+
+\begin{figure}[htbp]
+    \centering
+    \input{uml/LabelNameResolution}
+    \caption{Resolution of a User Interface Label Name}
+    \label{fig:label-name-resolution}
+\end{figure}
+
+The behavior can be changed by overriding methods of \javaref{DbBeanLabelBasicFunctions} in \javaref{LabelManager}:
+\TT{lookForGlobalLabel()}, \TT{lookForGenericLabel()}, \TT{globalPrefix()}, \TT{genericPrefix()},
+\TT{getGenericLabels()}, \TT{fallbackToDefaultLanguage()} and \TT{lenient()}.
+When \TT{lenient()} returns \TT{true} (the default), a missing label or a missing translation is displayed as a
+\TT{MISSING LABEL(S)} or \TT{MISSING LANGUAGE} message, which makes missing labels easy to spot during
+development.
+Otherwise an exception is thrown.
+
+\begin{infobox}
+    Several labels are used by the runtime itself and must exist in every application,
+    either as \TT{global_} labels or for each bean.
+    They include \TT{yes}, \TT{no}, \TT{submit_button}, \TT{tooltip_edit}, \TT{tooltip_delete},
+    \TT{tooltip_detail} and the table labels \TT{cct_no_data}, \TT{cct_remove_filtering}, \TT{cct_total},
+    \TT{cct_shown}, \TT{cct_filtered}, \TT{cct_move_up}, \TT{cct_move_down}, \TT{cct_show_more},
+    \TT{cct_show_less} and \TT{cct_excel_export}.
+\end{infobox}
+
+\paragraph{Languages}
+
+The current language is always passed explicitly: there is no global or thread-local language.
+In a web application, the servlets obtain it from \TT{BaseServlet.getLanguage(HttpSession)}, and the \ac{jsp}
+wrappers from their \TT{setLanguage()} setter.
+Views and editors receive it in their constructor or through \TT{setCurrentDbBeanLanguage()}, which updates
+their \javaref{DbBeanLocalization}.
+\javaref{\Pruntime.util.Languages} and \javaref{OnLabelSorter} provide language-aware formatting and sorting.
 
 \subsection{File Management}
 \label{sec:runtime-file-management}
 
-\TW
+The database side of file management (the files table and its fields) is described in
+section~\vref{sec:file-mgmt}.
+As with labels, the runtime does not know the application's \TT{File} bean: it only uses the interfaces
+\javaref{DbBeanFile} (a file record and its location on disk) and \javaref{DbBeanFileEditor}
+(the editable record, which gives access to its \javaref{DbBeanEditor} through \TT{getAssociatedEditor()}).
+
+\subsubsection{The \texttt{LocalFileManager} Class}
+
+The generated per-package class \javaref{LocalFileManager} is the bridge to the application's \TT{File} bean.
+Its static functions, listed in table~\vref{tab:local-file-manager}, must be implemented by the programmer
+as soon as one bean has a \textit{File} field.
+
+\begin{Table}{Functions of the Generated \texttt{LocalFileManager}}{tab:local-file-manager}{lX[l]}[width=\linewidth, cell{2-Z}{1}={font=\ttfamily}]
+    Function                         & Purpose \\
+    get(id)                          & the \TT{DbBeanFile} with this \TT{ID} \\
+    getOrCreateEditor(id)            & an editor on this file, or a new file editor if \TT{id} is 0 \\
+    isIdOK(id[, transaction])        & validation of a \textit{File} field: does the file record exist? \\
+    getFilename(id)                  & the original filename, displayed in forms \\
+    getDefaultUploadDir()            & the root directory of stored files, for example \TT{.../WEB-INF/FILES} \\
+    getInternalFileNameCalculator()  & the \TT{DbBeanFileInternalFilenameCalculator} used for new files \\
+    getSubDirFileCountThreshold()    & the number of file directories per sub-directory (0: no sub-directories) \\
+\end{Table}
+
+\begin{warnbox}
+    The runtime also contains an interface named \javaref{\Pruntime.LocalFileManager}, with similar functions.
+    It is a remnant of an earlier design: no generated code implements or uses it,
+    and it should not be used.
+    The generated \javaref{LocalFileManager} class is the actual contract.
+\end{warnbox}
+
+\subsubsection{Storing Files}
+
+\javaref{DbBeanFileCreator} stores a new file and creates or updates its record.
+Generated views create one with the three values provided by \javaref{LocalFileManager}.
+It accepts an uploaded file (\javaref{HttpRequestParameters.UploadedFile}), a file on disk (\javaref{Path}) or a
+database \javaref{Blob}, and proceeds as follows:
+\begin{enumerate}
+    \item compute the internal filename from the original filename with a
+    \javaref{DbBeanFileInternalFilenameCalculator};
+    \item set the filename, the internal filename and the alternative directory in the file editor, and save the
+    record if it is new, to obtain its \TT{ID};
+    \item compute the directory of the file from its \TT{ID} and create it if needed;
+    \item write the file; if writing fails, the new record is deleted;
+    \item save the record again if it already existed, and return the \javaref{DbBeanFile}.
+\end{enumerate}
+
+Each file has its own directory, named after its \TT{ID}, as shown in listing~\vref{lst:file-storage-layout}.
+Directories are created in the default upload directory, or in the directory stored in the \TT{alt_dir} field.
+If the sub-directory threshold is not 0, the file directories are grouped in sub-directories named
+\TT{P-<id / threshold>}, to avoid having too many entries in one directory.
+\TT{DbBeanFileCreator.getUploadDirectory()} implements this rule; \javaref{DbBeanFile} implementations can use it
+to locate their file.
+
+\FileListing{Storage of Files on Disk}{lst:file-storage-layout}{text}{file_storage_layout.txt}
+
+Two filename calculators are provided:
+\javaref{DbBeanFileDefaultInternalFilenameCalculator} keeps the first eight letters and digits of the original
+name (padded with \TT{x}) and its extension;
+\javaref{DbBeanFileIdenticalInternalFilenameCalculator} keeps the original name.
+
+\subsubsection{Files in Beans, Forms and Tables}
+
+A \textit{File} field is stored as a file \TT{ID}.
+The read-only bean and the editor return the \javaref{DbBeanFile} through \TT{LocalFileManager.get()}, and the
+editor validates the field with \TT{LocalFileManager.isIdOK()}.
+When a bean is duplicated, its files are duplicated through the \javaref{BeanDuplicator}.
+
+A form containing a \textit{File} field is a multipart form.
+The field is rendered by \TT{HtmlFormHelper.getFileField()}, with the current filename and a check-box to remove
+the file.
+In \TT{setAllFields()}, an uploaded file is stored immediately with the \javaref{DbBeanFileCreator} and its
+\TT{ID} is set in the editor; a parameter \TT{delete_<field>} sets the \TT{ID} to 0.
+In tables, a file is displayed as a link (\TT{DbBeanFile.getLink()}) to \TT{getFileUrl()}, which the application
+implements, typically with a download servlet.
