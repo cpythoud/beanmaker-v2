@@ -28,7 +28,7 @@ import java.util.OptionalLong;
 public class HttpRequestParameters {
 
     public static final int DEFAULT_UPLOADED_FILE_SIZE_THRESHOLD =
-            DiskFileItemFactory.DEFAULT_SIZE_THRESHOLD;  // * 10 MB
+            DiskFileItemFactory.DEFAULT_SIZE_THRESHOLD;  // * 10 KB: larger uploads are buffered to disk (not a size limit)
 
     private final Map<String, String> parameters = new HashMap<>();
     private final Map<String, List<String>> multiValueParameters = new HashMap<>();
