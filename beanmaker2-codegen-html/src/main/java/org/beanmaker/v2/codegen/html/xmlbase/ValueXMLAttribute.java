@@ -1,7 +1,11 @@
 package org.beanmaker.v2.codegen.html.xmlbase;
 
 /**
- * ...
+ * An attribute with a value, rendered as name="value" (or name='value').
+ * <p>
+ * Only the quote character used to delimit the value is escaped (as &amp;quot; or &amp;#39;), so that the
+ * generated markup is always well-formed. Any other escaping (&amp;, &lt;, &gt;) is the responsibility of the
+ * caller: this low-level library does not impose an escaping policy.
  */
 public class ValueXMLAttribute extends XMLAttribute {
 
@@ -25,9 +29,16 @@ public class ValueXMLAttribute extends XMLAttribute {
 
     private String getQuotedValue() {
         if (useSingleQuotes)
-            return "'" + value + "'";
+            return "'" + escapeQuote(value, '\'', "&#39;") + "'";
 
-        return "\"" + value + "\"";
+        return "\"" + escapeQuote(value, '"', "&quot;") + "\"";
+    }
+
+    private static String escapeQuote(String value, char quote, String entity) {
+        if (value == null || value.indexOf(quote) < 0)
+            return value;
+
+        return value.replace(String.valueOf(quote), entity);
     }
 
     public XMLAttribute copy() {
