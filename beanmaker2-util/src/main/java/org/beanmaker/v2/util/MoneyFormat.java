@@ -11,7 +11,11 @@ import java.util.List;
  * decimals separator and thousands decorator.
  * <br/>
  * MoneyFormat are created through a {@link MoneyFormat.Builder} object.
+ *
+ * @deprecated Use {@link DecimalValueFormat} to print {@link DecimalValue}s and {@link DecimalValueParser} to read
+ * them. {@link #isValOK(String)} corresponds to a successful {@link DecimalValueParser#parse(String)}.
  */
+@Deprecated(since = "2.5")
 public final class MoneyFormat {
 
     private final int decimals;

@@ -25,6 +25,10 @@ public interface BeanDuplicator {
 
     Timestamp duplicateTimestamp(Timestamp timestamp);
 
+    /**
+     * @deprecated Use {@link #duplicateDecimalValue(DecimalValue)} instead.
+     */
+    @Deprecated(since = "2.5")
     Money duplicateMoney(Money money);
 
     DecimalValue duplicateDecimalValue(DecimalValue value);

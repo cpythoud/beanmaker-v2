@@ -1,5 +1,6 @@
 package org.beanmaker.v2.runtime.dbutil;
 
+import org.beanmaker.v2.util.DecimalValue;
 import org.beanmaker.v2.util.Money;
 import org.beanmaker.v2.util.MoneyFormat;
 
@@ -79,10 +80,18 @@ public final class ListOf {
         return list;
     }
 
+    /**
+     * @deprecated Use {@link #decimalValues(ResultSet, int)} instead.
+     */
+    @Deprecated(since = "2.5")
     public static List<Money> monies(ResultSet rs) throws SQLException {
         return monies(rs, MoneyFormat.DEFAULT_FORMAT);
     }
 
+    /**
+     * @deprecated Use {@link #decimalValues(ResultSet, int)} instead.
+     */
+    @Deprecated(since = "2.5")
     public static List<Money> monies(ResultSet rs, MoneyFormat moneyFormat) throws SQLException {
         List<Money> list = new ArrayList<>();
 
@@ -91,5 +100,14 @@ public final class ListOf {
 
         return list;
     }
-    
+
+    public static List<DecimalValue> decimalValues(ResultSet rs, int decimals) throws SQLException {
+        List<DecimalValue> list = new ArrayList<>();
+
+        while (rs.next())
+            list.add(DecimalValue.from(rs.getLong(1), decimals));
+
+        return list;
+    }
+
 }

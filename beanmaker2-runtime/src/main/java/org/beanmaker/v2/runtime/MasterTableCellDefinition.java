@@ -85,6 +85,10 @@ public class MasterTableCellDefinition {
         return new MasterTableCellDefinition(fieldName, text).orderingValue(value, zeroFilledMaxDigits);
     }
 
+    /**
+     * @deprecated Use {@link #createDecimalValueCellDefinition(String, String, DecimalValue, int)} instead.
+     */
+    @Deprecated(since = "2.5")
     public static MasterTableCellDefinition createMoneyCellDefinition(
             String fieldName,
             String text,
@@ -211,6 +215,10 @@ public class MasterTableCellDefinition {
         return this;
     }
 
+    /**
+     * @deprecated Use {@link #orderingValue(DecimalValue, int)} instead.
+     */
+    @Deprecated(since = "2.5")
     public MasterTableCellDefinition orderingValue(Money orderingValue, int zeroFilledMaxDigits) {
         if (orderingValue == null)
             this.orderingValue = null;
@@ -269,8 +277,17 @@ public class MasterTableCellDefinition {
         return this;
     }
 
+    /**
+     * @deprecated Use {@link #sumValue(DecimalValue)} instead.
+     */
+    @Deprecated(since = "2.5")
     public MasterTableCellDefinition sumValue(Money sumValue) {
         this.sumValue = Double.toString(sumValue.getDoubleVal());
+        return this;
+    }
+
+    public MasterTableCellDefinition sumValue(DecimalValue sumValue) {
+        this.sumValue = sumValue == null ? null : sumValue.toBigDecimal().toPlainString();
         return this;
     }
 

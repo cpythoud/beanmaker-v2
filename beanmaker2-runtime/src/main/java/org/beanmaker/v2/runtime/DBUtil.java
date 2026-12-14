@@ -2,7 +2,6 @@ package org.beanmaker.v2.runtime;
 
 import org.beanmaker.v2.database.sql.DbExecutor;
 import org.beanmaker.v2.database.sql.DbQuerySetup;
-import org.beanmaker.v2.database.sql.DbTransaction;
 import org.beanmaker.v2.database.sql.SqlRuntimeException;
 
 import org.beanmaker.v2.util.DecimalValue;
@@ -115,6 +114,10 @@ public final class DBUtil {
         }
     }
 
+    /**
+     * @deprecated Use {@link #getDecimalValue(ResultSet, int, int)} instead.
+     */
+    @Deprecated(since = "2.5")
     public static Money getMoney(ResultSet rs, int index, DbBeanFormatter formatter) {
         Long amount = getLong(rs, index);
         if (amount == null)
@@ -160,10 +163,18 @@ public final class DBUtil {
             stat.setLong(index, value);
     }
 
+    /**
+     * @deprecated Use {@link #setDecimalValue(PreparedStatement, int, DecimalValue)} instead.
+     */
+    @Deprecated(since = "2.5")
     public static void setMoney(PreparedStatement stat, int index, Money value) throws SQLException {
         setMoney(stat, index, value, Types.INTEGER);
     }
 
+    /**
+     * @deprecated Use {@link #setDecimalValue(PreparedStatement, int, DecimalValue, int)} instead.
+     */
+    @Deprecated(since = "2.5")
     public static void setMoney(PreparedStatement stat, int index, Money value, int sqlType) throws SQLException {
         if (value == null)
             setLong(stat, index, null, sqlType);
@@ -381,6 +392,7 @@ public final class DBUtil {
         return "SELECT id FROM " + parameters.getDatabaseTableName() + " WHERE " + fieldName + "=? AND id <> ?";
     }
 
+    @SuppressWarnings("deprecation")  // * Money is still supported until it is removed
     private static void setValueForUnicityCheck(PreparedStatement stat, Object value) throws SQLException {
         String typeName = value.getClass().getName();
         switch (typeName) {

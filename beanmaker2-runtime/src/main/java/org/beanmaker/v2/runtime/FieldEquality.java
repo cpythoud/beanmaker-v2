@@ -50,6 +50,10 @@ public class FieldEquality {
         return Objects.equals(field1, field2);
     }
 
+    /**
+     * @deprecated Use {@link #areEqual(DecimalValue, DecimalValue)} instead.
+     */
+    @Deprecated(since = "2.5")
     public static boolean areEqual(Money field1, Money field2) {
         if (field1 == null || field2 == null)
             return field1 == null && field2 == null;

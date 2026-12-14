@@ -9,6 +9,7 @@ import java.util.List;
 public class Column {
 
     // * int and long are used internally but are not allowed as user types
+    // ! Money is deprecated since v2.5 (use DecimalValue); it stays supported until the Money classes are removed.
     public static final List<String> SUPPORTED_JAVA_TYPES =
             List.of("long", "Boolean", "Integer", "Long", "String", "Date", "Time", "Timestamp", "Money",
                     "DecimalValue");

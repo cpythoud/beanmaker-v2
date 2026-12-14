@@ -773,11 +773,21 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
                 .attribute("data-sort-value", Strings.zeroFill(value, zeroFilledMaxDigits));
     }
 
+    /**
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)} with
+     * {@link MasterTableCellDefinition#createDecimalValueCellDefinition(String, String, org.beanmaker.v2.util.DecimalValue, int)}
+     * instead.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, Money value) {
         return getTableCell(name, value, null);
     }
 
+    /**
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)} with
+     * {@link MasterTableCellDefinition#createDecimalValueCellDefinition(String, String, org.beanmaker.v2.util.DecimalValue, int)}
+     * instead.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, Money value, String extraCssClasses) {
         return getTableCell(name, value.toString(), extraCssClasses)

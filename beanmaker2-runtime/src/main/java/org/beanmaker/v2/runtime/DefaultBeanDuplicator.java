@@ -60,6 +60,10 @@ public class DefaultBeanDuplicator implements BeanDuplicator {
         return DBUtil.copy(timestamp);
     }
 
+    /**
+     * @deprecated Use {@link #duplicateDecimalValue(DecimalValue)} instead.
+     */
+    @Deprecated(since = "2.5")
     @Override
     public Money duplicateMoney(Money money) {
         return money;  // * Money is immutable

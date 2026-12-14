@@ -126,7 +126,7 @@ Table~\vref{tab:bm-data-types} list them all, with their associated \ac{sql} and
     \BM Data Type    & \acs{sql} data type          & Java type                            \\
     Integer          & any integer type             & java.lang.Long / java.lang.Integer   \\
     Decimal Value    & any integer type             & \Putil.DecimalValue                  \\
-    Money (obsolete) & any integer type             & \Putil.Money                         \\
+    Money (deprecated) & any integer type           & \Putil.Money                         \\
     Boolean          & \texttt{UNSIGNED TINYINT}(1) & java.lang.Boolean                    \\
     Date             & \texttt{DATE}                & java.sql.Date                        \\
     Time             & \texttt{TIME}                & java.sql.Time                        \\
@@ -167,9 +167,14 @@ For these reasons, \textit{Decimal Value} data is stored as integers in the data
 numeric types, like \TT{float}, \TT{double} or \javaref{java.math.BigDecimal}.
 
 The \textit{Money} type, supported by classes \javaref{Money} and \javaref{MoneyFormat} in package
-\javaref{\Putil} is an older implementation of the \textit{Decimal Value} approach
-and is now obsolete.
-It should not be used in new projects and will be deprecated, then removed, in future versions of \BM.
+\javaref{\Putil} is an older implementation of the \textit{Decimal Value} approach.
+It is deprecated since version 2.5, together with the runtime functions that use it, and will be removed in a future
+version of \BM.
+The code generator still accepts it, but the generated code produces deprecation warnings.
+Since both types store the amount as an integer in the smallest unit, a \textit{Money} field can be migrated by
+changing its type to \textit{Decimal Value} (with 2 decimals for the default \javaref{MoneyFormat}) and
+regenerating the code; the database does not change.
+The release notes for version 2.5 list the replacement of each deprecated function.
 
 \subsubsection{\textit{Boolean}}
 

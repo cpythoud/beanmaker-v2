@@ -103,6 +103,10 @@ public interface DbBeanFormatter {
         return value.toString();
     }
 
+    /**
+     * @deprecated Use {@link #formatDecimalValue(DecimalValue, DecimalValueFormat, DbBeanLocalization)} instead.
+     */
+    @Deprecated(since = "2.5")
     default String formatMoney(Money value, DbBeanLocalization dbBeanLocalization) {
         if (value == null)
             return noData();
@@ -226,6 +230,11 @@ public interface DbBeanFormatter {
 
     // *************
 
+    /**
+     * @deprecated Use {@link #getDefaultDecimalValueFormat(DbBeanLocalization)} to print values and
+     * {@link #getDefaultDecimalValueParser(int, DbBeanLocalization)} to read them.
+     */
+    @Deprecated(since = "2.5")
     default MoneyFormat getDefaultMoneyFormat() {
         return MoneyFormat.DEFAULT_FORMAT;
     }

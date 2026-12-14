@@ -14,7 +14,13 @@ import java.math.RoundingMode;
  * point arithmetic. This is why it is necessary to store the value as the smallest possible unit of representation
  * for the currency that interests us (i.e., cents and not dollars).<br/>
  * Objects of the Money class are immutable and therefore thread safe.
+ *
+ * @deprecated Use {@link DecimalValue} instead, with {@link DecimalValueFormat} to print values and
+ * {@link DecimalValueParser} to read them. The database representation is the same (an integer in the smallest
+ * unit), so a {@code Money} value {@code m} corresponds to {@code DecimalValue.from(m.getVal(), decimals)};
+ * {@link #toDecimalValue()} does this conversion.
  */
+@Deprecated(since = "2.5")
 public final class Money implements Comparable<Money> {
 
     public static final Money ZERO = new Money(0L);

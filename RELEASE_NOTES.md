@@ -379,9 +379,47 @@
 - `Transactions.wrap()` and `extract()` no longer wrap unchecked exceptions (such as `SqlRuntimeException`) in a
   `RuntimeException`. Code that inspects `getCause()` must be adjusted.
 
+### New Features
+
+- `MasterTableCellDefinition.sumValue(DecimalValue)`, and `ListOf.decimalValues()` / `SetOf.decimalValues()` in
+  `org.beanmaker.v2.runtime.dbutil`, the `DecimalValue` counterparts of the `Money` functions deprecated below.
+
 ### Deprecations
 
 - `BaseHTMLView.getParameter()`, which escaped values on input.
+- `Money`, `MoneyFormat` and the functions that use them, as announced. They will be removed in a future version. Use
+  `DecimalValue`, `DecimalValueFormat` (output) and `DecimalValueParser` (input) instead:
+
+  | Deprecated | Replacement |
+  |---|---|
+  | `Money` | `DecimalValue` (`DecimalValue.from(long, decimals)`, `toLong()`, `toInt()`, `toBigDecimal()`); `Money.toDecimalValue()` converts |
+  | `MoneyFormat` | `DecimalValueFormat` to print, `DecimalValueParser` to read (`isValOK()` → `FormatCheckHelper.isNumber()`) |
+  | `Strings.convertMoneyAmountToCents()` | `DecimalValueParser.create(separator, decimals).parse(amount).toInt()` |
+  | `DbBeanFormatter.formatMoney()` | `formatDecimalValue()` |
+  | `DbBeanFormatter.getDefaultMoneyFormat()` | `getDefaultDecimalValueFormat()`, `getDefaultDecimalValueParser()` |
+  | `DBUtil.getMoney()`, `setMoney()` | `getDecimalValue()`, `setDecimalValue()` |
+  | `FieldEquality.areEqual(Money, Money)` | `areEqual(DecimalValue, DecimalValue)` |
+  | `BeanDuplicator.duplicateMoney()` | `duplicateDecimalValue()` |
+  | `MasterTableCellDefinition.createMoneyCellDefinition()`, `orderingValue(Money, int)`, `sumValue(Money)` | `createDecimalValueCellDefinition()`, `orderingValue(DecimalValue, int)`, `sumValue(DecimalValue)` |
+  | `ListOf.monies()`, `SetOf.monies()` | `ListOf.decimalValues()`, `SetOf.decimalValues()` |
+  | `BaseMasterTableView.getTableCell(String, Money…)` (already deprecated) | `getTableCell(MasterTableCellDefinition)` |
+
+  The `Money` column type is still supported by the code generator, but the generated code now produces
+  deprecation warnings. To migrate a column, set its type to `DecimalValue` with the same number of decimals (2 for
+  the default `MoneyFormat`) and regenerate. The database is not affected: both types store the amount as an integer
+  in the smallest unit. Then adapt the code you wrote that uses the field. Points to watch:
+    - `DecimalValue.toString()` is a debugging representation. Format values with a `DecimalValueFormat` (the
+      generated editors and `FormattedBeanData` already do).
+    - `DecimalValue.compareTo()` and `equals()` require the same number of decimals; use `compareNumerically()` to
+      compare values with different precision. `Money.compareTo()` ignored the format.
+    - `DecimalValue` accepts negative values.
+    - `DecimalValueParser` requires at least one decimal; `MoneyFormat` also accepted none.
+    - `Money.getPercent()` has no equivalent: compute with `toBigDecimal()` and convert back with
+      `DecimalValue.from(BigDecimal, decimals)`.
+
+  Known `Money` bugs that will not be fixed: `getPercent()` returns 0 for any percentage under 50 and the full
+  amount from 50 up; `getDoubleVal()` rounds to a whole number (1.50 becomes 2.0) and assumes 2 decimals, which also
+  makes `sumValue(Money)` wrong; `Money(double, MoneyFormat)` always uses 2 decimals, whatever the format.
 
 ### Bug Fixes
 

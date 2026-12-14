@@ -601,6 +601,11 @@ public class Strings {
         }
     }
 
+    /**
+     * @deprecated Use {@code DecimalValueParser.create(separator, decimals).parse(moneyAmount).toInt()}
+     * (see {@link DecimalValueParser} and {@link DecimalValue#toInt()}).
+     */
+    @Deprecated(since = "2.5")
     public static int convertMoneyAmountToCents(String moneyAmount, int decimals, String separator) {
         if (moneyAmount == null)
             throw new IllegalArgumentException("moneyAmount is null");
