@@ -8,3 +8,7 @@ Work items for upcoming versions. Changes that are done and pending release go i
 - Clean up the util library (deprecate, rename, make utility classes final, etc.).
 - Complete the documentation for the SQL library.
 - Deprecate `TableLocalOrderUtil` and the methods/fields in `BaseMasterTableView` that still refer to it.
+- Move web architecture to Jakarta
+- Modernize management of temporal data
+- Create support for PostgreSQL
+- Create support for SQLite
