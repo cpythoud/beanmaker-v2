@@ -12,7 +12,7 @@ tables at runtime. This repo contains the libraries only; generated applications
 ## Build & test
 
 Maven multi-module build (parent `pom.xml`, `org.beanmaker:beanmaker2`, Java release 21; enforcer requires
-Maven ≥ 3.9). All modules share one version (currently `2.4-SNAPSHOT`), declared both in the parent
+Maven ≥ 3.9). All modules share one version (currently `2.5-SNAPSHOT`), declared both in the parent
 `<version>` and in `dependencyManagement` for the inter-module deps. Bump them together
 (`versions-maven-plugin` is configured).
 
