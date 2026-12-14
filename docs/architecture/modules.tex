@@ -61,6 +61,8 @@ See section~\vref{sec:runtime} for a detailed presentation of the mechanisms imp
 
 This is a secondary runtime module useful when creating console applications.
 
+See section~\vref{sec:runtime-console} for a presentation of this module.
+
 \subsection{Module \emph{email}}
 
 \ModuleTable{email}{\Pemail}{beanmaker2-email}{util}{runtime}{yes}
@@ -70,9 +72,13 @@ Concrete implementation can then be created to actually send the messages.
 This separation of concerns allows to substitue one method to another if need be without impacting
 the logic of message creation and distribution.
 
+See section~\vref{sec:runtime-email} for a presentation of this module and of module \emph{email-smtp}.
+
 \subsection{Module \emph{email-smtp}}
 
 \ModuleTable{email-smtp}{\Psmtp}{beanmaker2-email-smtp}{email}{runtime}{yes}
 
 This secondary runtime module contains an \ac{smtp} implementation of the abstract email sending mechanism
 defined in module \emph{email}.
+
+See section~\vref{sec:runtime-email} for a presentation of this module.

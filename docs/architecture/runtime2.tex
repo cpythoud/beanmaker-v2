@@ -1,11 +1,313 @@
 \section{Secondary Runtime Libraries}
+\label{sec:runtime2}
 
-\TW
+Besides the main runtime (see section~\vref{sec:runtime}), \BM offers three smaller runtime modules that
+address needs frequently met in data management applications:
+\begin{itemize}
+    \item \emph{email} and \emph{email-smtp} compose and send email messages;
+    \item \emph{console} helps writing command line applications.
+\end{itemize}
+
+These modules are optional.
+Neither the main runtime nor the generated code depends on them: an application adds them to its dependencies
+(and its \TT{module-info.java}) only when it needs them.
+They do not depend on the main runtime either, so they can be used outside of \BM projects
+(see section~\vref{sec:modules}).
 
 \subsection{Sending Emails}
+\label{sec:runtime-email}
 
-\TW
+Email sending is split between two modules:
+\begin{itemize}
+    \item \emph{email} (package \javaref{\Pemail}) defines \emph{what} a message is and the contract that a
+    message dispatcher must fulfill.
+    It contains interfaces, data classes and builders, but no code that actually sends anything.
+    \item \emph{email-smtp} (package \javaref{\Psmtp}) defines \emph{how} a message is sent, here through an
+    \ac{smtp} server, with the help of the Apache Commons Email library.
+\end{itemize}
+
+Application code builds messages with the classes of the \emph{email} module and hands them to a
+\javaref{MessageDispatcher}, whose only function is \javaref{send(Message)}.
+Only the code that creates the dispatcher knows which implementation is used.
+This separation of concerns allows the programmer to substitute one sending method for another (another
+transport, a dispatcher that only logs the messages during tests\ldots) without impacting the logic of message
+creation and distribution.
+
+Figure~\vref{fig:uml-email} shows the classes and interfaces of both modules.
+The upper part describes a message, the lower part how it is sent.
+
+\begin{figure}[htbp]
+    \centering
+    \input{uml/EmailClasses}
+    \caption{Email Modules}
+    \label{fig:uml-email}
+\end{figure}
+
+\subsubsection{Composing a message}
+
+A \javaref{Message} is made of:
+\begin{itemize}
+    \item a \javaref{Sender}: an email address and an optional display name;
+    \item a list of \javaref{Recipient}s: an email address, an optional display name and an
+    \javaref{AddressField} (\TT{TO}, \TT{CC} or \TT{BCC});
+    \item a subject;
+    \item a text content, an \ac{html} content, or both;
+    \item optional file attachments (\javaref{FileAttachment});
+    \item optional images embedded in the \ac{html} content (\javaref{EmbeddedImageUrl} and
+    \javaref{EmbeddedImageFile}).
+\end{itemize}
+
+Each of these elements is an interface or an immutable class, created through static factory functions or a
+builder.
+\javaref{PlainSender} and \javaref{PlainRecipient} are the simple implementations of \javaref{Sender} and
+\javaref{Recipient}.
+\javaref{PlainRecipient} offers the shortcuts \TT{to()}, \TT{cc()} and \TT{bcc()}, with or without a display
+name.
+The display name is used to format the address (\TT{Display Name <email>}); an empty display name is the same
+as no display name.
+
+A message is created by a \javaref{MessageBuilder}.
+The standard implementation is \javaref{PlainMessage.Builder}, obtained by calling
+\javaref{PlainMessage.builder()}.
+Its setters check that their argument is not \TT{null}, then \javaref{build()} checks that the message is
+complete.
+It throws an \javaref{IllegalStateException} if:
+\begin{itemize}
+    \item there is no sender;
+    \item there is no recipient in the \TT{To:} field (recipients in \TT{Cc:} or \TT{Bcc:} only are not enough);
+    \item the subject is missing;
+    \item there is neither text nor \ac{html} content;
+    \item images are embedded but there is no \ac{html} content.
+\end{itemize}
+The resulting \javaref{PlainMessage} is immutable: the builder copies its lists, and the getters return
+unmodifiable lists.
+A builder can therefore be reused to create several variants of a message.
+
+When a message has both a text and an \ac{html} content, the text is sent as the alternative content shown by
+mail clients that cannot, or are configured not to, display \ac{html}.
+
+\paragraph{Strict and lenient builders}
+
+By default, a builder is \emph{strict}: adding a recipient whose email address is already present, in any
+address field, or attaching a file that is already attached, throws an \javaref{IllegalArgumentException}.
+This catches programming errors early.
+
+When recipients come from several sources (for example, the members of several groups that may overlap),
+checking for duplicates beforehand is tedious.
+Calling \TT{lenient(true)} on the builder changes the behavior:
+\begin{itemize}
+    \item a file that is already attached is silently ignored;
+    \item a recipient that is already present is kept only once, in the most visible of the two address fields,
+    \TT{To:} being more visible than \TT{Cc:}, itself more visible than \TT{Bcc:}.
+    For example, an address first added in \TT{Bcc:}, then in \TT{To:}, ends up in \TT{To:} only.
+\end{itemize}
+Recipients are compared on their email address only, as an exact string comparison.
+Attachments are compared on the file itself (\javaref{Files.isSameFile()}), so two different paths to the same
+file are detected as duplicates.
+
+\begin{warnbox}
+    The priority between address fields is implemented with the order of the constants of the
+    \javaref{AddressField} enum.
+    This order must never be changed.
+
+    Embedded images are not affected by the lenient mode: adding two images with the same name always throws an
+    \javaref{IllegalArgumentException}.
+\end{warnbox}
+
+\paragraph{File attachments}
+
+A \javaref{FileAttachment} is created with \javaref{FileAttachment.builder()}.
+The only required information is the file (as a \javaref{Path}, a \javaref{File} or a string).
+The name shown to the recipient defaults to the name of the file, and the \ac{mime} type, if not given, is
+detected from the content of the file with Apache Tika.
+The file content is read only when the message is sent: the file must still exist at that time.
+
+\paragraph{Embedded images}
+
+Images can be embedded in the message, so that the \ac{html} content can display them without downloading
+anything from the Internet.
+An embedded image has a name, unique in the message, and its source is either a file
+(\javaref{EmbeddedImageFile.create()}; the name defaults to the file name) or a \ac{url}
+(\javaref{EmbeddedImageUrl.create(url, name)}; the image is downloaded when the message is sent).
+
+In the \ac{html} content, an embedded image is referenced with the placeholder \TT{==CID'}\textit{name}\TT{'==},
+used as a content identifier \ac{url}: \TT{<img src="cid:==CID'logo'==">}.
+When the message is sent, the dispatcher replaces each placeholder with the content identifier of the
+corresponding image part.
+
+\begin{infobox}
+    The placeholder syntax belongs to the message, not to the transport: every \javaref{MessageDispatcher}
+    implementation that supports embedded images must replace the placeholders in the same way.
+\end{infobox}
+
+\subsubsection{Sending through \acs{smtp}}
+
+\javaref{BasicSmtpServer} is the \ac{smtp} implementation of \javaref{MessageDispatcher}.
+It is configured with a builder, \javaref{BasicSmtpServer.builder(host)}, which accepts:
+\begin{itemize}
+    \item \TT{port(int)}: the port of the server, 25 by default;
+    \item \TT{encryptionType(EncryptionType)}: \TT{NONE} (default), \TT{SSL} (encrypted connection from the
+    start, usually on port 465) or \TT{TLS} (connection upgraded with \TT{STARTTLS}, usually on port 587;
+    the upgrade is required, the message is not sent if the server does not support it);
+    \item \TT{smtpCredentials(user, password)}: the credentials, if the server requires authentication;
+    \item \TT{debugRecipients(list)}: see below.
+\end{itemize}
+
+The dispatcher only holds its configuration and creates a new Apache Commons Email object for each message.
+A single instance, typically created at startup from the application's configuration, can be used for all the
+messages of the application.
+The kind of Apache Commons Email object depends on the message:
+\begin{itemize}
+    \item text content without attachments: a \javaref{SimpleEmail};
+    \item text content with attachments: a \javaref{MultiPartEmail};
+    \item \ac{html} content: an \javaref{HtmlEmail}, encoded in UTF-8, with the text content (if any) as
+    alternative content, the attachments and the embedded images.
+\end{itemize}
+Display names are always encoded in UTF-8.
+Errors reported by Apache Commons Email (\javaref{EmailException}) are wrapped in a
+\javaref{RuntimeException}.
+
+Listing~\vref{lst:email-example} shows the configuration of a dispatcher and the creation and sending of a
+message with an attachment and an embedded logo.
+
+\begin{Listing}{java}{Sending an Email through \acs{smtp}}{lst:email-example}
+MessageDispatcher dispatcher = BasicSmtpServer.builder("smtp.example.com")
+        .port(587)
+        .encryptionType(EncryptionType.TLS)
+        .smtpCredentials(smtpUser, smtpPassword)
+        .build();
+
+Message message = PlainMessage.builder()
+        .setSender(PlainSender.create("orders@example.com", "Order Desk"))
+        .addRecipient(PlainRecipient.to(customerEmail, customerName))
+        .addRecipient(PlainRecipient.bcc("archive@example.com"))
+        .setSubject("Your invoice")
+        .setHtmlContent("""
+                <p><img src="cid:==CID'logo'==" alt="Logo"></p>
+                <p>Please find your invoice attached.</p>""")
+        .setTextContent("Please find your invoice attached.")
+        .addEmbeddedImage(EmbeddedImageFile.create(logoPath, "logo"))
+        .addFileAttachment(FileAttachment.builder().filePath(invoicePath).build())
+        .build();
+
+dispatcher.send(message);
+\end{Listing}
+
+\begin{tipbox}
+    When a list of debug recipients is set, \javaref{BasicSmtpServer} sends every message to these recipients
+    only, and ignores the recipients of the message.
+    Configure debug recipients on development and test instances of an application: messages created from
+    real data are then delivered to the developers instead of the real users.
+    \javaref{Message.debugString()} returns a readable description of a message (addresses, contents,
+    attachments and images), useful in logs.
+\end{tipbox}
+
+\subsubsection{Other implementations}
+
+A new way of sending messages (another library, a web \ac{api} offered by an email provider, a fake dispatcher
+for tests) is implemented by extending \javaref{AbstractMessageDispatcher}, which offers the helper functions
+\TT{isTextOnly(message)} and \TT{isHtmlOnly(message)}, and providing a builder implementing
+\javaref{MessageDispatcherBuilder}.
+Another \ac{smtp} implementation can extend \javaref{AbstractSmtpServer}, which converts senders, recipients and
+attachments to their Apache Commons Email equivalents.
+Similarly, \javaref{AbstractMessageBuilder} contains the duplicate detection functions used by
+\javaref{PlainMessage.Builder} and can serve as the base of other message builders.
 
 \subsection{Console Applications}
+\label{sec:runtime-console}
 
-\TW
+\BM applications often come with command line tools: batch imports, maintenance tasks, scheduled jobs.
+The \emph{console} module (package \javaref{\Pconsole}) contains a few classes that help write such tools on
+top of picocli, a widely used library to parse command line arguments.
+The module depends only on picocli.
+
+\subsubsection{Data and messages}
+
+A command line tool writes two kinds of output:
+\begin{itemize}
+    \item \emph{data}, the result of the command, which the user may redirect to a file or pipe to another
+    command;
+    \item \emph{messages}, which tell the user what is happening: progress, warnings, errors.
+\end{itemize}
+Mixing them on the same stream would corrupt the data whenever a message is printed.
+\javaref{ConsoleType} therefore defines two consoles: \TT{DATA}, which writes to the standard output
+(\javaref{System.out}), and \TT{MESSAGES}, which writes to the standard error (\javaref{System.err}).
+A tool usually creates one \javaref{Console} of each type.
+
+\subsubsection{Printing with colors}
+
+\javaref{Console} wraps the stream with fluent functions: \TT{print(text)} and \TT{println(text)} return the
+console, so calls can be chained.
+Both functions accept an optional second argument: a list of picocli styles (for example \TT{"italic"},
+\TT{"underline"} or \TT{"fg(cyan)"}, separated by commas) applied to the text.
+
+A console also has an optional \javaref{Status}, set by \TT{status(Status)} and removed by
+\TT{resetStatus()}.
+While a status is set, everything printed by the console is shown in bold and in the color of the status,
+combined with the extra styles, if any.
+\TT{printStatus()} prints the prefix of the current status, if it has one.
+Table~\vref{tab:console-status} lists the statuses.
+
+\begin{Table}{Console Statuses}{tab:console-status}{X[1,l]X[1,l]X[1,l]X[3,l]}[width=\linewidth, cell{2-Z}{1}={font=\ttfamily}]
+    Status  & Color  & Prefix            & Shortcut \\
+    OK      & green  & --none--          & \TT{ok(message)} \\
+    NOTICE  & blue   & \TT{Notice:}      & \TT{notice(message)} \\
+    WARNING & yellow & \TT{Warning:}     & \TT{warning(message)} \\
+    ERROR   & red    & \TT{Error:}       & \TT{error(message)} \\
+\end{Table}
+
+The shortcut functions set the status, print its prefix (if any) and the message, and end the line.
+
+\begin{warnbox}
+    The shortcut functions leave the status set.
+    After \TT{console.error("...")}, everything printed by the console is red until the status is changed or
+    \TT{resetStatus()} is called.
+\end{warnbox}
+
+The text is converted with picocli's \javaref{CommandLine.Help.Ansi.AUTO}: \ac{ansi} escape codes are produced
+only when the output is a terminal that supports them.
+When the output is redirected to a file, the text is written without colors or styles.
+
+\subsubsection{Exit codes}
+
+\javaref{ReturnCode} names the exit codes of a command, mapped to the exit codes defined by picocli:
+\TT{SUCCESS} (0), \TT{SYSTEM_ERROR} (1, an unexpected failure of the program) and \TT{USER_ERROR} (2, a
+problem with the arguments or the input provided by the user).
+\TT{code()} returns the numeric value, to be returned by the \TT{call()} function of the command.
+
+Listing~\vref{lst:console-example} shows the typical structure of a command using the module.
+
+\begin{Listing}{java}{A Command Line Tool Using the \emph{console} Module}{lst:console-example}
+@Command(name = "import-clients", mixinStandardHelpOptions = true)
+public class ImportClients implements Callable<Integer> {
+
+    @Parameters(index = "0", description = "CSV file to import")
+    private Path csvFile;
+
+    private final Console data = new Console(ConsoleType.DATA);
+    private final Console messages = new Console(ConsoleType.MESSAGES);
+
+    @Override
+    public Integer call() {
+        if (!Files.isReadable(csvFile)) {
+            messages.error("Cannot read file: " + csvFile);
+            return ReturnCode.USER_ERROR.code();
+        }
+
+        try {
+            List<String> importedClients = importClients(csvFile);
+            importedClients.forEach(data::println);
+            messages.ok(importedClients.size() + " clients imported");
+            return ReturnCode.SUCCESS.code();
+        } catch (RuntimeException ex) {
+            messages.error(ex.getMessage());
+            return ReturnCode.SYSTEM_ERROR.code();
+        }
+    }
+
+    public static void main(String[] args) {
+        System.exit(new CommandLine(new ImportClients()).execute(args));
+    }
+
+}
+\end{Listing}

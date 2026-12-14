@@ -1,0 +1,60 @@
+% EmailClasses -- the abstract email API (module email) and its SMTP implementation (module email-smtp).
+% The upper part describes a message, the lower part how it is sent.
+% Include with \input{uml/EmailClasses}. Colors come from uml/colors.tex.
+\begin{tikzpicture}
+  % --- message content ---
+  \umlsimpleclass[x=-4, y=2,\umlRuntimeStyle]{FileAttachment}
+  \umlsimpleclass[x=0, y=2,\umlRuntimeStyle]{EmbeddedImageUrl}
+  \umlsimpleclass[x=4, y=2,\umlRuntimeStyle]{EmbeddedImageFile}
+
+  % --- message ---
+  \umlsimpleclass[type=interface, x=-6, y=0,\umlRuntimeStyle]{Sender}
+  \umlsimpleclass[x=-6, y=-2,\umlRuntimeStyle]{PlainSender}
+  \umlsimpleclass[type=interface, x=-3, y=-2,\umlRuntimeStyle]{Recipient}
+  \umlsimpleclass[x=-3, y=-4,\umlRuntimeStyle]{PlainRecipient}
+  \umlsimpleclass[type=enum, x=-6, y=-4,\umlRuntimeStyle]{AddressField}
+  \umlsimpleclass[type=interface, x=0, y=0,\umlRuntimeStyle]{Message}
+  \umlsimpleclass[x=1.5, y=-2,\umlRuntimeStyle]{PlainMessage}
+
+  % --- message builders ---
+  \umlsimpleclass[type=interface, x=6, y=0,\umlRuntimeStyle]{MessageBuilder}
+  \umlsimpleclass[type=abstract, x=6, y=-2,\umlRuntimeStyle]{AbstractMessageBuilder}
+  \umlsimpleclass[name=pmbuilder, x=6, y=-4,\umlRuntimeStyle]{PlainMessage.Builder}
+
+  % --- dispatch ---
+  \umlsimpleclass[type=interface, x=-1, y=-6.5,\umlRuntimeStyle]{MessageDispatcher}
+  \umlsimpleclass[type=abstract, x=-1, y=-8.5,\umlRuntimeStyle]{AbstractMessageDispatcher}
+  \umlsimpleclass[type=abstract, x=-1, y=-10.5,\umlRuntimeStyle]{AbstractSmtpServer}
+  \umlsimpleclass[x=-1, y=-12.5,\umlRuntimeStyle]{BasicSmtpServer}
+  \umlsimpleclass[type=interface, x=5.5, y=-6.5,\umlRuntimeStyle]{MessageDispatcherBuilder}
+  \umlsimpleclass[name=smtpbuilder, x=5.5, y=-12.5,\umlRuntimeStyle]{BasicSmtpServer.Builder}
+  \umlsimpleclass[type=enum, x=5.5, y=-14.5,\umlRuntimeStyle]{EncryptionType}
+  \umlsimpleclass[name=apache, x=-6, y=-10.5,\umlExternalStyle]{Apache Commons Email}
+
+  % --- relations: message ---
+  \umlimpl{PlainSender}{Sender}
+  \umlimpl{PlainRecipient}{Recipient}
+  \umlimpl{PlainMessage}{Message}
+  \umluniassoc{Message}{Sender}
+  \umluniassoc{Message}{Recipient}
+  \umluniassoc{Message}{FileAttachment}
+  \umluniassoc{Message}{EmbeddedImageUrl}
+  \umluniassoc{Message}{EmbeddedImageFile}
+  \umluniassoc{Recipient}{AddressField}
+
+  % --- relations: builders ---
+  \umlimpl{AbstractMessageBuilder}{MessageBuilder}
+  \umlinherit{pmbuilder}{AbstractMessageBuilder}
+  \umldep[stereo=create, st:fill=white]{pmbuilder}{PlainMessage}
+
+  % --- relations: dispatch ---
+  \umldep[stereo=send, st:fill=white]{MessageDispatcher}{Message}
+  \umlimpl{AbstractMessageDispatcher}{MessageDispatcher}
+  \umlinherit{AbstractSmtpServer}{AbstractMessageDispatcher}
+  \umlinherit{BasicSmtpServer}{AbstractSmtpServer}
+  \umldep[stereo=use, st:fill=white]{AbstractSmtpServer}{apache}
+  \umlimpl{smtpbuilder}{MessageDispatcherBuilder}
+  \umldep[stereo=create, st:fill=white]{MessageDispatcherBuilder}{MessageDispatcher}
+  \umldep[stereo=create, st:fill=white]{smtpbuilder}{BasicSmtpServer}
+  \umldep{smtpbuilder}{EncryptionType}
+\end{tikzpicture}
