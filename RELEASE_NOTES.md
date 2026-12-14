@@ -385,6 +385,9 @@
 
 ### Bug Fixes
 
+- `DecimalValueParser` lost the sign of negative values between -1 and 0 (`"-0.50"` was read as `0.50`).
+- In lenient mode, `DecimalValueParser` did not round up when a 5 was followed by other digits (`"1.2350"` and
+  `"1.2351"` gave `1.23` instead of `1.24`), and accepted a non-digit beyond the kept decimals (`"1.234x"`).
 - Export the `org.beanmaker.v2.runtime.csv` package: generated `LocalCsvImport` classes could not be compiled in
   modular applications.
 - `Transactions.wrap()` and `extract()` with an error processor called `commit()` after `rollback()`.

@@ -726,4 +726,62 @@ public class DecimalValueTest {
         assertEquals(0, dv4.compareNumerically(dv5));
     }
 
+    @Test
+    public void testParseNegativeBelowOne() {
+        DecimalValue decimalValue = STANDARD_PARSER.parse("-0.50");
+        assertTrue(decimalValue.isNegative());
+        assertEquals(-50, decimalValue.toLong());
+        assertEquals("-0.50", DecimalValueFormat.DOT.format(decimalValue));
+
+        decimalValue = STANDARD_PARSER.parse("-.5");
+        assertEquals(-50, decimalValue.toLong());
+
+        DecimalValueParser lenientParser = DecimalValueParser.create(".", 2, true);
+        assertEquals(-100, lenientParser.parse("-0.995").toLong());
+
+        decimalValue = lenientParser.parse("-0.001");
+        assertEquals(0, decimalValue.toLong());
+        assertFalse(decimalValue.isNegative());
+    }
+
+    @Test
+    public void testLenientRoundingHalfUp() {
+        DecimalValueParser lenientParser = DecimalValueParser.create(".", 2, true);
+        assertEquals(124, lenientParser.parse("1.235").toLong());
+        assertEquals(124, lenientParser.parse("1.2350").toLong());
+        assertEquals(124, lenientParser.parse("1.2351").toLong());
+        assertEquals(124, lenientParser.parse("1.2356").toLong());
+        assertEquals(123, lenientParser.parse("1.2349").toLong());
+        assertEquals(-124, lenientParser.parse("-1.2350").toLong());
+    }
+
+    @Test
+    public void testParseInvalidFraction() {
+        assertThrows(NumberFormatException.class, () -> STANDARD_PARSER.parse("1.2x"));
+        assertThrows(NumberFormatException.class, () -> DecimalValueParser.create(".", 2, true).parse("1.234x"));
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    public void testReplacementOfConvertMoneyAmountToCents() {
+        assertEquals(
+                Strings.convertMoneyAmountToCents("2.55", 2, "."),
+                DecimalValueParser.create(".", 2).parse("2.55").toInt());
+        assertEquals(
+                Strings.convertMoneyAmountToCents("2,55", 2, ","),
+                DecimalValueParser.create(",", 2).parse("2,55").toInt());
+        assertEquals(
+                Strings.convertMoneyAmountToCents("6.4", 2, "."),
+                DecimalValueParser.create(".", 2).parse("6.4").toInt());
+        assertEquals(
+                Strings.convertMoneyAmountToCents("1", 2, "."),
+                DecimalValueParser.create(".", 2).parse("1").toInt());
+        assertEquals(
+                Strings.convertMoneyAmountToCents("8.15", 3, "."),
+                DecimalValueParser.create(".", 3).parse("8.15").toInt());
+        assertEquals(
+                Strings.convertMoneyAmountToCents("-0.50", 2, "."),
+                DecimalValueParser.create(".", 2).parse("-0.50").toInt());
+    }
+
 }

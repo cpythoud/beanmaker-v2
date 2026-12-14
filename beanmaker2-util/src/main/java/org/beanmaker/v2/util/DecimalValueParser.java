@@ -151,9 +151,6 @@ public final class DecimalValueParser {
             integerPart = Long.parseLong(decoratorLessValue);
         }
 
-        if (integerPart == 0)
-            negative = false;  // * We do not want a negative zero
-
         long fractionPart = calcActualFractionPart(fractionalPart, decimals, lenient);
         if (lenient) {
             if (isOversized(fractionPart)) {
@@ -161,6 +158,10 @@ public final class DecimalValueParser {
                 integerPart++;
             }
         }
+
+        // ! Only once both parts are final: "-0.50" must stay negative, "-0.001" rounded to 2 decimals must not.
+        if (integerPart == 0 && fractionPart == 0)
+            negative = false;  // * We do not want a negative zero
 
         return new DecimalValue(
                 integerPart,
@@ -187,6 +188,9 @@ public final class DecimalValueParser {
         if  (Strings.isEmpty(fractionalPart) || fractionalPart.matches("0+"))
             return 0;
 
+        if (!fractionalPart.matches("[0-9]+"))
+            throw new NumberFormatException("Fraction part must only contain digits: " + fractionalPart);
+
         if (fractionalPart.length() == decimals)
             return Long.parseLong(fractionalPart);
         else if (!lenient && fractionalPart.length() > decimals)
@@ -205,17 +209,8 @@ public final class DecimalValueParser {
 
     private long roundFraction(String fractionPart, int decimals) {
         long value = Long.parseLong(fractionPart.substring(0, decimals));
-        boolean allFives = true;
-        for (int i = decimals; i < fractionPart.length(); i++) {
-            int digit = Integer.parseInt(fractionPart.substring(i, i + 1));
-            if (digit != 5) {
-                allFives = false;
-                if (digit > 5)
-                    ++value;
-                break;
-            }
-        }
-        if (allFives)
+        // * Half up (away from zero): only the first dropped digit matters.
+        if (Character.digit(fractionPart.charAt(decimals), 10) >= 5)
             ++value;
         return value;
     }
