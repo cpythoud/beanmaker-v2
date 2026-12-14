@@ -39,9 +39,9 @@ public interface Message {
                 for (Recipient recipient : recipients) {
                     debugString.append(recipient.getFormattedEmail()).append(", ");
                 }
+                debugString.delete(debugString.length() - 2, debugString.length());
+                debugString.append("\n");
             }
-            debugString.delete(debugString.length() - 2, debugString.length());
-            debugString.append("\n");
         }
         debugString.append("Subject: ").append(getSubject()).append("\n\n");
 

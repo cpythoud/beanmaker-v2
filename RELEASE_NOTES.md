@@ -391,3 +391,5 @@
 - Validation warnings were never sent to the client after a successful form submission, and
   `OperationsBaseServlet.getJsonOk()` sent error messages instead of warnings.
 - Remove debugging output from `OperationsBaseServlet.newVersion()`.
+- `Message.debugString()` removed characters from its output when the message had no recipient in an address
+  field.
