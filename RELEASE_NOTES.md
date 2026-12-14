@@ -393,3 +393,5 @@
 - Remove debugging output from `OperationsBaseServlet.newVersion()`.
 - `Message.debugString()` removed characters from its output when the message had no recipient in an address
   field.
+- `BasicSmtpServer` did not replace the placeholder of an embedded image whose name contains regular expression
+  characters (such as `.` or `(`).

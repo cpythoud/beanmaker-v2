@@ -128,12 +128,12 @@ public class BasicSmtpServer extends AbstractSmtpServer {
         return htmlEmail;
     }
 
-    private String insertEmbeddedImages(Message message, HtmlEmail email) throws EmailException {
+    String insertEmbeddedImages(Message message, HtmlEmail email) throws EmailException {
         var cids = getEmbeddedImageCids(message, email);
 
         String htmlContent = message.getHtmlContent().orElseThrow();
         for (String name: cids.keySet())
-            htmlContent = htmlContent.replaceAll("==CID'" + name + "'==", cids.get(name));
+            htmlContent = htmlContent.replace("==CID'" + name + "'==", cids.get(name));
 
         return htmlContent;
     }
