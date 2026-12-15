@@ -620,16 +620,39 @@ the runtime.
 The runtime mostly uses:
 \begin{itemize}
     \item \javaref{Strings}: emptiness tests, number parsing, case conversions, parameter replacement in texts.
+    Generated code calls \TT{isEmpty()}, \TT{getIntVal()} and \TT{getLongVal()}; the code generator uses the case
+    conversions.
     \item \javaref{DecimalValue}, \javaref{DecimalValueFormat} and \javaref{DecimalValueParser}: the Java type of the
     \textit{Decimal Value} data type and its conversions.
     \javaref{Money} and \javaref{MoneyFormat} are their predecessors, deprecated since version 2.5.
     \item \javaref{Dates}, \javaref{SimpleInputDateFormat}, \javaref{SimpleInputTimeFormat} and
     \javaref{SimpleInputTimestampFormat}: parsing and checking of dates and times typed in forms
     (used by \javaref{DbBeanFormatter}).
+    They work with the \TT{java.sql} temporal types, in the default time zone of the \ac{jvm}.
     \item \javaref{Types}: reflection helpers, in particular \TT{createInstanceOf()}, used to load the
     \javaref{DatabaseProvider} and the table classes from their names.
+    It throws an exception when the class cannot be loaded or is not of the expected type.
     \item \javaref{HTMLText} (escaping), \javaref{EmailValidator}, \javaref{MimeTypes} and \javaref{Sets}.
 \end{itemize}
+
+The code generator uses \javaref{English} to derive bean names from table names: \TT{singularize()} is a
+heuristic, and its results must not change, since that would rename the classes generated for existing tables.
+
+Some conventions of the library are easy to get wrong:
+\begin{itemize}
+    \item The separators passed to \javaref{Dates} and to the \TT{SimpleInput...Format} classes are regular
+    expressions (they are passed to \TT{String.split()}): a dot must be written \TT{"\textbackslash\textbackslash."}.
+    \item \javaref{DecimalValue} values are compared with their number of decimals: \TT{equals()} and
+    \TT{compareTo()} require the same number of decimals, \TT{compareNumerically()} does not.
+    \javaref{DecimalValueParser} reports every format error with a \TT{NumberFormatException}.
+    \item \javaref{IsoWeek} implements ISO~8601 weeks: the year of a week is its week-based year, which can
+    differ from the calendar year of its first or last days.
+\end{itemize}
+
+Version 2.5 deprecated the functions of the library that only wrap the \ac{jdk}, such as
+\TT{Strings.concatWithSeparator()} (use \TT{String.join()}) or \TT{Strings.replace()} (use
+\TT{String.replace()}); the release notes list them with their replacements.
+Functions used by generated code are never deprecated without a replacement in the code generator.
 
 Besides the \BM modules, the runtime depends on: the JavaEE~8 Web Profile \ac{api} (provided by the container),
 Apache Commons FileUpload (multipart requests), Apache Commons \ac{csv}, org.json (\ac{json} responses),

@@ -379,10 +379,48 @@
 - `Transactions.wrap()` and `extract()` no longer wrap unchecked exceptions (such as `SqlRuntimeException`) in a
   `RuntimeException`. Code that inspects `getCause()` must be adjusted.
 
+- Util library clean-up. No regeneration is needed, but code that uses these classes must be recompiled:
+    - The classes that only contain static functions are now `final` and cannot be instantiated: `Classes`, `Dates`,
+      `Debug`, `Domains`, `EmailValidator`, `Emails`, `English`, `Exceptions`, `Files`, `HTMLText`,
+      `HttpConnections`, `MemorySizes`, `MilliSeconds`, `MimeTypes`, `Processes`, `SVG`, `Sets`, `Strings`, `Types`,
+      `Version`.
+    - `Sets.union(Set, Set)` is now static, like the other functions of `Sets`.
+    - `Types.createInstanceOf()` throws an `IllegalArgumentException` (class not found, or not of the expected type)
+      or an `IllegalStateException` (no no-argument constructor, instantiation failed) instead of printing a
+      message on `System.out` and returning `null`.
+    - `Dates.getTimestampFromYYMD()`, so `DbBeanFormatter.convertStringToTimestamp()`, reads the digits after the
+      seconds as a fraction of a second, as `Timestamp.toString()` prints it: `12:30:00.5` is now 500 ms, not 5 ms,
+      and `12:30:00.123456` no longer adds 123 seconds. More than 9 digits are rejected, also by
+      `Dates.isYYMDTimestampOK()` and `SimpleInputTimestampFormat`.
+    - `Dates.getTimeFromString()` and `getTimeFromShortString()`, so `DbBeanFormatter.convertStringToTime()`, return
+      a `Time` on January 1, 1970 with 0 milliseconds, like `Dates.getCurrentTime()`, instead of today's date with
+      the current milliseconds. `getFirstDayOfMonth()` and `getLastDayOfMonth()` return midnight instead of the
+      current time of day.
+    - `Files.hasExtension()`, `getExtension()` and `removeFileExtension()` agree on what an extension is: the
+      characters after the last dot of the name, if the dot is neither its first nor its last character, the
+      directories of a path being ignored. `.bashrc`, `file.` and `dir.d/file` have no extension.
+    - `DecimalValueParser` reports all format errors with a `NumberFormatException` (some were plain
+      `IllegalArgumentException`s, a superclass), so `FormatCheckHelper.isNumber()` returns `false` for them
+      instead of throwing. It rejects values without digits (`"."`) and signs in the integer part (`"--1"`).
+    - `DecimalValue` has no negative zero any more (`DecimalValue.from(new BigDecimal("-0.001"), 2)` gave
+      `-0.00`), accepts at most 18 decimals (`MAX_DECIMALS`), and `toLong()` throws an `ArithmeticException` on
+      overflow instead of returning a wrong value. `DecimalValueFormat` rejects a decorator identical to the
+      separator.
+    - `Strings.capitalize("")` and `uncapitalize("")` return `""` instead of throwing;
+      `Strings.occurrenceCount()` throws an `IllegalArgumentException` for an empty substring.
+    - `HTMLText.linefeed2br()` keeps new lines at the end of the text, and converts `\r\n` and `\r` to one
+      `<br/>` each.
+    - `Domains.validate()` accepts domains with any number of labels (`mail.example.co.uk`) and rejects labels that
+      start or end with a hyphen. `HttpConnections.joinCookies()` no longer ends with `"; "`.
+    - `SimpleInputDurationFormat` rejects empty symbols, and numbers of more than 9 digits (which made `parse()`
+      throw after `validate()` had accepted them).
+
 ### New Features
 
 - `MasterTableCellDefinition.sumValue(DecimalValue)`, and `ListOf.decimalValues()` / `SetOf.decimalValues()` in
   `org.beanmaker.v2.runtime.dbutil`, the `DecimalValue` counterparts of the `Money` functions deprecated below.
+- `IPv4Address.getBytes()`, `toString()`, `equals()` and `hashCode()`; `IsoWeek.equals()` and `hashCode()`.
+- `MimeTypes` knows `avif`, `heic`, `heif`, `webp`, `woff2`, `mjs`, `wasm` and `md`.
 
 ### Deprecations
 
@@ -420,6 +458,25 @@
   Known `Money` bugs that will not be fixed: `getPercent()` returns 0 for any percentage under 50 and the full
   amount from 50 up; `getDoubleVal()` rounds to a whole number (1.50 becomes 2.0) and assumes 2 decimals, which also
   makes `sumValue(Money)` wrong; `Money(double, MoneyFormat)` always uses 2 decimals, whatever the format.
+- Util functions that duplicate the JDK, or that have a better replacement in the library. They will be removed in a
+  future version:
+
+  | Deprecated | Replacement |
+  |---|---|
+  | `Strings.replace()` | `String.replace()` |
+  | `Strings.regexReplace()` | `String.replaceAll()` |
+  | `Strings.repeatString()` | `String.repeat()` |
+  | `Strings.concatWithSeparator()` | `String.join()` |
+  | `Strings.asListOfStrings()` | `list.stream().map(Object::toString).toList()` |
+  | `Strings.toLetterList()` | `string.codePoints().mapToObj(Character::toString).toList()` |
+  | `Strings.getFromResourceFile()` | `Files.readResourceFile()` (path from the class path root) |
+  | `Types.implementsInterface()` | `interfaceClass.isInstance(object)` or `instanceof` |
+  | `Classes` | `Types.createInstanceOf(className, Object.class)` |
+  | `Emails.validate()` | `EmailValidator.validate()`, to which it now delegates |
+  | `EmailValidator.validate(String, boolean, boolean)` | `validate(String, boolean)` (the third argument had no effect) |
+  | `Weekdays` | `IsoWeek`: `getWeekCount(year)`, `new IsoWeek(year, week).getDay(dayOfWeek)` |
+
+  `EmailValidator` itself is no longer deprecated: it is the e-mail validator of the library.
 
 ### Bug Fixes
 
@@ -436,3 +493,29 @@
   field.
 - `BasicSmtpServer` did not replace the placeholder of an embedded image whose name contains regular expression
   characters (such as `.` or `(`).
+- `Dates.getMeaningfulTimeStamp()` (used to name labels) shared a `SimpleDateFormat` between threads and could
+  return wrong values or throw under concurrent use.
+- `Dates.plusDays()`, `minusDays()`, `plusWeeks()` and `minusWeeks()` added multiples of 24 hours and could return
+  the wrong day across a daylight saving time change.
+- `Dates.isShortTimeOK()` failed with a separator that is a regular expression such as `"\\."`. The error message of
+  `getDateFromMDYY()` showed the wrong format, and `getTimestampFromYYMD()` had a French error message.
+- `IPv4Address.isValid()` always returned `false`, so `valueOf()` always threw.
+- `EmailValidator` accepted addresses ending with `@`; `Emails.validate()` rejected top-level domains of more than 6
+  characters; `Emails.hasAssociatedMxRecords()` returned `false` for domains with more than three labels.
+- `IsoWeek.getWeek()` used the calendar year instead of the week-based year (December 30, 2024 is in week 1 of
+  2025).
+- `Weekdays.getWeekCount()` was wrong for some years, and `getWeekday()` threw for days of week 1 that fall in the
+  previous year.
+- `Strings.zeroFill()` accepted a value with one digit too many; `Strings.quote()` duplicated characters outside the
+  Basic Multilingual Plane (such as emojis); `Strings.getShortenedText()` shortened texts exactly as long as the
+  limit; `Strings.splitIntoLines()` did not use the last column of a line, and threw for a word exactly as long as
+  the limit; `Strings.getFloatVal(null)` threw instead of returning 0.
+- `DecimalValueParser` failed with separators of more than one character, and its lenient mode rounded wrongly when
+  parsing with a number of decimals other than the parser's default (`"1.0995"` with 2 decimals gave `2.00`) or with
+  0 decimals. `DecimalValueFormat` garbled decorators of more than one character.
+- `DurationData.format()` printed no space between the days and the minutes when there were no hours (`1d30m`).
+- `SimpleInputDurationFormat` could throw a `StringIndexOutOfBoundsException` instead of rejecting the input.
+- `MimeTypes.getType()` was case-sensitive (`REPORT.PDF` was `application/octet-stream`).
+- `Files.downloadFile()` could write outside the destination directory when the server sent a file name containing
+  `../`, misread unquoted file names and query strings, and did not close the connection on errors.
+- `MultiPartPost.addBinaryFile()` sent `Content-Type: null` for unknown extensions.
