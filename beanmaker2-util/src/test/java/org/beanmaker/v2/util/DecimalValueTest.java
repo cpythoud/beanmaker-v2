@@ -784,4 +784,60 @@ public class DecimalValueTest {
                 DecimalValueParser.create(".", 2).parse("-0.50").toInt());
     }
 
+    @Test
+    public void testMultiCharacterSeparatorAndDecorator() {
+        var parser = DecimalValueParser.builder().addSeparator("::").addDecorator("&nbsp;").build();
+        DecimalValue decimalValue = parser.parse("1&nbsp;234::56");
+        assertEquals(1234, decimalValue.getIntegerPart());
+        assertEquals(56, decimalValue.getFractionalPart());
+
+        var format = new DecimalValueFormat("::", "&nbsp;");
+        assertEquals("1&nbsp;234::56", format.format(decimalValue));
+        assertEquals("1&nbsp;234::56", format.scrapeTrailingZeros(decimalValue));
+        assertEquals("123&nbsp;456&nbsp;789::00", format.format(DecimalValue.from(12345678900L, 2)));
+        assertEquals("123&nbsp;456&nbsp;789", format.scrapeTrailingZeros(DecimalValue.from(12345678900L, 2)));
+        assertEquals("1'234'567,00", COMMA_APOSTROPHY.format(DecimalValue.from(123456700, 2)));
+        assertThrows(IllegalArgumentException.class, () -> new DecimalValueFormat(".", "."));
+    }
+
+    @Test
+    public void testNoNegativeZero() {
+        DecimalValue decimalValue = DecimalValue.from(new BigDecimal("-0.001"), 2);
+        assertFalse(decimalValue.isNegative());
+        assertEquals("0.00", DecimalValueFormat.DOT.format(decimalValue));
+        assertEquals(DecimalValue.from(0, 2), decimalValue);
+        assertFalse(new DecimalValue(0, 0, 2, true).isNegative());
+        assertEquals(0, new DecimalValue(0, 0, 2, true).compareTo(DecimalValue.from(0, 2)));
+    }
+
+    @Test
+    public void testFormatErrorsAreNumberFormatExceptions() {
+        assertThrows(NumberFormatException.class, () -> STANDARD_PARSER.parse(""));
+        assertThrows(NumberFormatException.class, () -> STANDARD_PARSER.parse("1.2.3"));
+        assertThrows(NumberFormatException.class, () -> STANDARD_PARSER.parse("."));
+        assertThrows(NumberFormatException.class, () -> STANDARD_PARSER.parse("--1"));
+        assertThrows(NumberFormatException.class, () -> STANDARD_PARSER.parse("-+1"));
+        assertThrows(NumberFormatException.class, () -> STANDARD_PARSER.parse("1a.00"));
+        assertThrows(NumberFormatException.class,
+                () -> DecimalValueParser.builder().addSeparators(".", ",").build().parse("1.000,00"));
+    }
+
+    @Test
+    public void testLenientCarryUsesRequestedDecimals() {
+        // * The parser has 3 decimals by default; the carry must be computed with the requested 2.
+        assertEquals("1.10", DecimalValueFormat.DOT.format(LENIENT_PARSER.parse("1.0995", 2)));
+        assertEquals("2.00", DecimalValueFormat.DOT.format(LENIENT_PARSER.parse("1.995", 2)));
+        assertEquals("124", DecimalValueFormat.DOT.format(LENIENT_PARSER.parse("123.5", 0)));
+        assertEquals("123", DecimalValueFormat.DOT.format(LENIENT_PARSER.parse("123.4", 0)));
+    }
+
+    @Test
+    public void testLimits() {
+        assertThrows(IllegalArgumentException.class, () -> DecimalValue.from(1, DecimalValue.MAX_DECIMALS + 1));
+        assertThrows(IllegalArgumentException.class, () -> STANDARD_PARSER.parse("1", -1));
+        assertThrows(ArithmeticException.class, () -> new DecimalValue(Long.MAX_VALUE, 0, 2, false).toLong());
+        assertThrows(ArithmeticException.class, () -> DecimalValue.from(Long.MIN_VALUE, 2));
+        assertEquals(Long.MAX_VALUE, DecimalValue.from(Long.MAX_VALUE, 2).toLong());
+    }
+
 }

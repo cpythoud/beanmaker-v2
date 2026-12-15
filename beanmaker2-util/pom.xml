@@ -25,6 +25,10 @@
         </dependency>
     </dependencies>
 
+    <properties>
+        <util.excludedTestGroups>network</util.excludedTestGroups>
+    </properties>
+
     <parent>
         <groupId>org.beanmaker</groupId>
         <artifactId>beanmaker2</artifactId>
@@ -36,6 +40,10 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- * Tests that need network access; run them with -Dgroups=network -Dutil.excludedTestGroups= -->
+                    <excludedGroups>${util.excludedTestGroups}</excludedGroups>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

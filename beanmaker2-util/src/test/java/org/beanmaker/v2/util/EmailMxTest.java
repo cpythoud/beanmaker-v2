@@ -1,10 +1,13 @@
 package org.beanmaker.v2.util;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+// ! Performs DNS queries: excluded from the default build, run with -Dgroups=network -Dutil.excludedTestGroups=
+@Tag("network")
 public class EmailMxTest {
 
     @Test
