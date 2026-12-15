@@ -2,69 +2,92 @@ package org.beanmaker.v2.util;
 
 import tools.jackson.databind.ObjectMapper;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+
 import java.nio.charset.StandardCharsets;
 
 import java.text.Normalizer;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * A utility class for common string manipulation operations.
+ * Static functions for common string manipulations.
+ * <p>
+ * This is one of the most used classes of Beanmaker: generated code calls {@link #isEmpty(String)},
+ * {@link #getIntVal(String)} and {@link #getLongVal(String)}, and the code generator relies on the case conversion
+ * functions. Unless stated otherwise, the functions throw a {@link NullPointerException} when passed a
+ * {@code null} String.
  */
-public class Strings {
+public final class Strings {
+
+    private static final Pattern EMPTY = Pattern.compile("\\s*");
+    private static final Pattern NEW_LINES = Pattern.compile("\\n|\\r\\n|\\r");
+    private static final Pattern NEW_LINES_AND_TABS = Pattern.compile("\\n|\\r\\n|\\r|\\t");
+    private static final Pattern WHITE_SPACE = Pattern.compile("\\s+");
+    private static final Pattern DIACRITICAL_MARKS = Pattern.compile("\\p{M}");
+
+    private Strings() { }
 
     /**
-     * Check if a String is empty. A String is considered empty if it's null, its length is zero or it contains
-     * only spaces and/or tabulations.
+     * Checks if a String is empty. A String is considered empty if it is {@code null}, if its length is zero, or if
+     * it contains only white space characters as defined by the regular expression class {@code \s}: spaces,
+     * tabulations, line breaks, vertical tabulations and form feeds.
+     * <p>
+     * Unlike {@link String#isBlank()}, other Unicode white space characters (such as the non-breaking space) are not
+     * considered empty.
      * @param string to be checked.
      * @return true if string is empty as per the above definition, false otherwise.
      */
     public static boolean isEmpty(String string) {
-        return string == null || string.matches("\\s*");
+        return string == null || EMPTY.matcher(string).matches();
     }
 
     /**
-     * Capitalize a String.
-     * If the first character of the String is lowercase, an identical String is returned with this first character converted to uppercase.
-     * An identical String is returned otherwise.
+     * Capitalizes a String: returns a String identical to {@code string} except that its first character is
+     * converted to uppercase.
      * @param string to be capitalized.
-     * @return capitalized String.
+     * @return capitalized String, or {@code string} itself if it is empty.
      */
     public static String capitalize(String string) {
+        if (string.isEmpty())
+            return string;
+
         return string.substring(0, 1).toUpperCase() + string.substring(1);
     }
 
     /**
-     * Uncapitalize a String.
-     * If the first character of the String is uppercase, an identical String is returned with this first character converted to lowercase.
-     * An identical String is returned otherwise.
+     * Uncapitalizes a String: returns a String identical to {@code string} except that its first character is
+     * converted to lowercase.
      * @param string to be uncapitalized.
-     * @return uncapitalized String.
+     * @return uncapitalized String, or {@code string} itself if it is empty.
      */
     public static String uncapitalize(String string) {
+        if (string.isEmpty())
+            return string;
+
         return string.substring(0, 1).toLowerCase() + string.substring(1);
     }
 
     /**
-     * Camelize a String by suppressing underscores and capitalizing the following letter.
-     * Given a String of the form 'some_kind_of_string', this function returns a String of the form 'someKindOfString'.
+     * Camelizes a String by suppressing underscores and capitalizing the following letter.
+     * Given a String of the form 'some_kind_of_string', this function returns a String of the form 'SomeKindOfString'.
+     * Each part is converted to lowercase before being capitalized: 'SOME_STRING' becomes 'SomeString'.
      * This function is mostly used in programs that generate or manipulate source code.
      * @param string to be camelized.
-     * @return camelizedString.
-     * @throws java.lang.IllegalArgumentException if the String contains anything but alphanumeric ASCII characters, or
-     * the String starts or ends with an underscore characters, or the String contains two consecutive underscore
-     * characters.
+     * @return camelized String, starting with an uppercase letter.
+     * @throws java.lang.IllegalArgumentException if the String contains anything but alphanumeric ASCII characters
+     * and underscores, or the String starts or ends with an underscore character, or the String contains two
+     * consecutive underscore characters.
+     * @see #uncamelize(String)
      */
     public static String camelize(String string) {
         if (!string.matches("^[a-zA-Z0-9_]+$"))
@@ -75,210 +98,212 @@ public class Strings {
             throw new IllegalArgumentException("String cannot contain two consecutive underscore characters");
         if (string.endsWith("_"))
             throw new IllegalArgumentException("String cannot end with underscore character");
-        String[] parts = string.split("_");
-        StringBuilder buf = new StringBuilder();
-        for (String part: parts)
+
+        var buf = new StringBuilder();
+        for (String part: string.split("_"))
             buf.append(capitalize(part.toLowerCase()));
         return buf.toString();
     }
 
     /**
-     * Uncamelize a String by transforming any uppercase letter to its lowercase equivalent and preceding it by an
-     * underscore.
-     * Given a String of the form 'someKindOfString', this function returns a String of the form 'some_kind_of_string'.
+     * Uncamelizes a String by transforming any uppercase letter to its lowercase equivalent and preceding it by an
+     * underscore (except for the first character).
+     * Given a String of the form 'someKindOfString' or 'SomeKindOfString', this function returns a String of the
+     * form 'some_kind_of_string'.
      * This function is mostly used in programs that generate or manipulate source code.
      * @param string to be uncamelized.
      * @return uncamelized String.
      * @throws java.lang.IllegalArgumentException if the String contains anything but alphanumeric ASCII characters.
+     * @see #camelize(String)
      */
     public static String uncamelize(String string) {
         if (!string.matches("^[a-zA-Z0-9]+$"))
             throw new IllegalArgumentException("Illegal identifier character");
-        List<String> parts = new ArrayList<String>();
-        StringBuilder buf = new StringBuilder();
+
+        var buf = new StringBuilder();
         for (int i = 0; i < string.length(); i++) {
             char c = string.charAt(i);
-            if (i > 0 && c >= 'A' && c <= 'Z') {
-                parts.add(buf.toString());
-                buf = new StringBuilder();
-            }
+            if (i > 0 && c >= 'A' && c <= 'Z')
+                buf.append('_');
             buf.append(c);
         }
-        if (buf.length() > 0)
-            parts.add(buf.toString());
-        buf = new StringBuilder();
-        for (int i = 0; i < parts.size() - 1; i++) {
-            buf.append(parts.get(i));
-            buf.append('_');
-        }
-        buf.append(parts.get(parts.size() - 1));
         return buf.toString().toLowerCase();
     }
 
     /**
-     * Transforms a String in an int value. If the String is null or cannot be converted to an int, returns 0.
+     * Transforms a String into an int value. If the String is {@code null} or cannot be converted to an int (this
+     * includes Strings with leading or trailing spaces, decimals, and values out of the int range),
+     * returns 0.
+     * <p>
+     * Generated code uses this function to convert form input that has already been validated.
      * @param string to be converted.
      * @return the int value represented by the String or 0 if the value cannot be extracted.
      */
     public static int getIntVal(String string) {
-        int val = 0;
         try {
-            val = Integer.valueOf(string);
+            return Integer.parseInt(string);
         } catch (NumberFormatException nfex) {
-            // val = 0 !
+            return 0;
         }
-        return val;
     }
 
     /**
-     * Transforms a String in a long value. If the String is null or cannot be converted to a long, returns 0.
+     * Transforms a String into a long value. If the String is {@code null} or cannot be converted to a long (this
+     * includes Strings with leading or trailing spaces, decimals, and values out of the long range),
+     * returns 0.
+     * <p>
+     * Generated code uses this function to convert form input that has already been validated.
      * @param string to be converted.
      * @return the long value represented by the String or 0 if the value cannot be extracted.
      */
     public static long getLongVal(String string) {
-        long val = 0;
         try {
-            val = Long.valueOf(string);
+            return Long.parseLong(string);
         } catch (NumberFormatException nfex) {
-            // val = 0 !
+            return 0;
         }
-        return val;
     }
 
     /**
-     * Transforms a String in a float value. If the String is null or cannot be converted to a float, returns 0.
+     * Transforms a String into a float value. If the String is {@code null} or cannot be converted to a float,
+     * returns 0. The String is parsed by {@link Float#parseFloat(String)}.
      * @param string to be converted.
      * @return the float value represented by the String or 0 if the value cannot be extracted.
      */
     public static float getFloatVal(String string) {
-        float val = 0.0f;
+        if (string == null)
+            return 0.0f;
+
         try {
-            val = Float.valueOf(string);
+            return Float.parseFloat(string);
         } catch (NumberFormatException nfex) {
-            // val = 0 !
+            return 0.0f;
         }
-        return val;
     }
 
     /**
-     * Transforms a String in a double value. If the String is null or cannot be converted to a double, returns 0.
+     * Transforms a String into a double value. If the String is {@code null} or cannot be converted to a double,
+     * returns 0. The String is parsed by {@link Double#parseDouble(String)}.
      * @param string to be converted.
      * @return the double value represented by the String or 0 if the value cannot be extracted.
      */
     public static double getDoubleVal(String string) {
-        double val = 0.0d;
+        if (string == null)
+            return 0.0d;
+
         try {
-            val = Double.valueOf(string);
+            return Double.parseDouble(string);
         } catch (NumberFormatException nfex) {
-            // val = 0 !
+            return 0.0d;
         }
-        return val;
     }
 
     /**
-     * Count how many time a certain substring appears inside an other string.
-     * @param string to be parsed for occurrences of the substring.
-     * @param substring which occurrences are to be counted.
-     * @return the number of occurrences of <code>substring</code> in <code>string</code>.
+     * Counts how many times a substring appears inside another String. Overlapping occurrences are counted:
+     * {@code occurrenceCount("aaa", "aa")} returns 2.
+     * @param string to be searched for occurrences of the substring.
+     * @param substring whose occurrences are to be counted. Must not be empty.
+     * @return the number of occurrences of {@code substring} in {@code string}.
+     * @throws IllegalArgumentException if {@code substring} is empty.
      */
     public static int occurrenceCount(String string, String substring) {
+        if (substring.isEmpty())
+            throw new IllegalArgumentException("substring cannot be empty");
+
         int count = 0;
-        int index = 0;
-        while (string.indexOf(substring, index) != -1) {
+        int index = string.indexOf(substring);
+        while (index != -1) {
             count++;
-            index = string.indexOf(substring, index) + 1;
-            if (index > string.length())
-                break;
+            index = string.indexOf(substring, index + 1);
         }
         return count;
     }
 
     /**
-     * Returns all the letters in a given String as an array of Strings, each String representing a letter.
-     * The concept of letter is used loosely here to refer to code points, but represented as Strings and not ints.
-     * @param string which letters should be enumerated.
-     * @return list of <code>string</code> letters.
+     * Returns the code points of a String as a list of Strings, each String containing one code point (one or two
+     * {@code char}s).
+     * @param string whose code points should be enumerated.
+     * @return a modifiable list of the code points of {@code string}.
+     * @deprecated Use {@code string.codePoints().mapToObj(Character::toString).toList()}, or {@code string.split("")}
+     * if the String contains no supplementary characters.
      */
+    @Deprecated(since = "2.5")
     public static List<String> toLetterList(String string) {
-        List<String> letterList = new ArrayList<String>();
-
-        for (int i = 0; i < string.length(); i++)
-            letterList.add(string.substring(i, i + 1));
-
-        return letterList;
+        return string.codePoints().mapToObj(Character::toString).collect(Collectors.toCollection(ArrayList::new));
     }
 
     /**
-     * Replace part of a String by another String.
+     * Replaces each occurrence of a target String by a replacement String.
      * @param content the String to be altered.
      * @param target the part of the String to be replaced.
      * @param replacement the String to use as a replacement.
-     * @return a new String identical to <code>content</code> except where <code>target</code> is replaced by
-     * <code>replacement</code>.
-     * @see Strings#replaceMany(String, java.util.Map)
-     * @see Strings#regexReplace(String, String, String)
+     * @return a new String identical to {@code content} except where {@code target} is replaced by
+     * {@code replacement}.
+     * @deprecated Use {@link String#replace(CharSequence, CharSequence)}: {@code content.replace(target, replacement)}.
      */
+    @Deprecated(since = "2.5")
     public static String replace(String content, String target, String replacement) {
-        CharSequence a	= target.subSequence(0, target.length());
-        CharSequence b	= replacement.subSequence(0, replacement.length());
-        return content.replace(a, b);
+        return content.replace(target, replacement);
     }
 
     /**
-     * Replace parts of a String by other Strings.
+     * Replaces parts of a String by other Strings. The replacements are applied one after the other, in the
+     * iteration order of the map; use a {@link java.util.LinkedHashMap} if a replacement can create or destroy
+     * an occurrence of another target.
      * @param content the String to be altered.
      * @param replacements a Map of parts to be replaced with their replacement.
-     * @return a new String identical to <code>content</code> except where parts of it have been replaced according
-     * to the <code>replacements</code> Map.
-     * @see Strings#replace(String, String, String)
+     * @return a new String identical to {@code content} except where parts of it have been replaced according
+     * to the {@code replacements} Map.
      * @see Strings#regexReplaceMany(String, Map)
      */
     public static String replaceMany(String content, Map<String, String> replacements) {
         String result = content;
-        for (String target: replacements.keySet())
-            result = replace(result, target, replacements.get(target));
+        for (var replacement: replacements.entrySet())
+            result = result.replace(replacement.getKey(), replacement.getValue());
         return result;
     }
 
     /**
-     * Replace part of a String by another String.
+     * Replaces each substring of a String that matches a regular expression by a replacement String.
      * @param content the String to be altered.
      * @param regex a regular expression representing the part of the String to be replaced.
-     * @param replacement the String to use as a replacement.
-     * @return a new String identical to <code>content</code> except where <code>target</code> is replaced by
-     * <code>replacement</code>.
-     * @see Strings#replace(String, String, String)
-     * @see Strings#regexReplaceMany(String, java.util.Map)
+     * @param replacement the String to use as a replacement; {@code $} and {@code \} have the special meaning
+     *                    defined by {@link java.util.regex.Matcher#replaceAll(String)}.
+     * @return a new String identical to {@code content} except where {@code regex} matches.
+     * @deprecated Use {@link String#replaceAll(String, String)}: {@code content.replaceAll(regex, replacement)}.
      */
+    @Deprecated(since = "2.5")
     public static String regexReplace(String content, String regex, String replacement) {
         return content.replaceAll(regex, replacement);
     }
 
     /**
-     * Replace parts of a String by other Strings.
+     * Replaces parts of a String by other Strings, using regular expressions. The replacements are applied one
+     * after the other, in the iteration order of the map.
      * @param content the String to be altered.
-     * @param replacements a Map of regular expressions to their replacements.
-     * @return a new String identical to <code>content</code> except where parts of it have been replaced according
-     * to the <code>replacements</code> Map.
-     * @see Strings#regexReplace(String, String, String)
+     * @param replacements a Map of regular expressions to their replacements (see
+     *                     {@link String#replaceAll(String, String)}).
+     * @return a new String identical to {@code content} except where parts of it have been replaced according
+     * to the {@code replacements} Map.
      * @see Strings#replaceMany(String, Map)
      */
     public static String regexReplaceMany(String content, Map<String, String> replacements) {
         String result = content;
-        for (String target: replacements.keySet())
-            result = regexReplace(result, target, replacements.get(target));
+        for (var replacement: replacements.entrySet())
+            result = result.replaceAll(replacement.getKey(), replacement.getValue());
         return result;
     }
 
     /**
-     * Insert quotes around a String.
-     * <br/>This function insert the specified quote characters around a String. It also escape any such character
-     * found inside the String by having preceded by the character '\'.
+     * Inserts quotes around a String.
+     * <br>This function inserts the specified quote characters around a String. It also escapes any such character
+     * found inside the String by preceding it with the character '\'. Backslashes already present in the String are
+     * not escaped.
      * @param string to quote.
-     * @param openingChar to use for the opening quote character.
-     * @param closingChar to use for the closing quote character.
+     * @param openingChar code point to use for the opening quote character.
+     * @param closingChar code point to use for the closing quote character.
      * @return the quoted String
-     * @throws java.lang.NullPointerException if <code>string</code> is <code>null</code>.
+     * @throws java.lang.NullPointerException if {@code string} is {@code null}.
      * @see Strings#quickQuote(String, String, String)
      * @see Strings#quickQuote(String)
      */
@@ -286,32 +311,27 @@ public class Strings {
         if (string == null)
             throw new NullPointerException("String to quote cannot be null.");
 
-        int c;
-        int l = string.length();
-        StringBuilder buf = new StringBuilder();
-
+        var buf = new StringBuilder();
         buf.appendCodePoint(openingChar);
-        for (int i = 0; i < l; i++) {
-            c = string.codePointAt(i);
+        string.codePoints().forEach(c -> {
             if (c == openingChar || c == closingChar)
-                buf.append("\\");
+                buf.append('\\');
             buf.appendCodePoint(c);
-        }
+        });
         buf.appendCodePoint(closingChar);
 
         return buf.toString();
     }
 
     /**
-     * Insert quotes around a String.
-     * <br/>This function insert the specified quote characters around a String. It assumes those characters are not
+     * Inserts quotes around a String.
+     * <br>This function inserts the specified quote characters around a String. It assumes those characters are not
      * present inside the String and makes no attempt to escape them. If you expect quoting characters to be present
      * inside the String and need them escaped, you should use {@link Strings#quote(String, int, int)} instead.
-     * @param string to quote.
+     * @param string to quote. A {@code null} String is rendered as {@code "null"}.
      * @param openingQuote to use for the opening quote character(s).
      * @param closingQuote to use for the closing quote character(s).
      * @return the quoted String
-     * @throws java.lang.NullPointerException if <code>string</code> is <code>null</code>.
      * @see Strings#quote(String, int, int)
      * @see Strings#quickQuote(String)
      */
@@ -320,13 +340,12 @@ public class Strings {
     }
 
     /**
-     * Insert quotes (") around a String.
-     * <br/>This function inserts quotes (") around a String. It assumes there are no quotes (") present
-     * inside the String and makes no attempt to escape them. If you expect quotes to be present inside the
-     * String and need them escaped, you should use {@link Strings#quote(String, int, int)} instead.
-     * @param string to quote.
+     * Inserts double quotes (") around a String.
+     * <br>This function assumes there are no double quotes present inside the String and makes no attempt to escape
+     * them. If you expect quotes to be present inside the String and need them escaped, you should use
+     * {@link Strings#quote(String, int, int)} instead.
+     * @param string to quote. A {@code null} String is rendered as {@code "null"}.
      * @return the quoted String
-     * @throws java.lang.NullPointerException if <code>string</code> is <code>null</code>.
      * @see Strings#quote(String, int, int)
      * @see Strings#quickQuote(String, String, String)
      */
@@ -335,64 +354,53 @@ public class Strings {
     }
 
     /**
-     * Takes a long or compatible value and returns a string representing that value that starts with as many zeros
-     * as necessary to reach the count of characters specified by the digits parameter.
+     * Returns a String representing a non-negative value, left-padded with zeros to reach exactly {@code digits}
+     * characters.
      * @param value to be displayed with leading zeros.
-     * @param digits how many digits to represent the value (2-18)
-     * @return a String representing value, with leading zeros.
-     * @throws java.lang.IllegalArgumentException if value is negative, or if value cannot be represented
-     * with the number of digits specified by <code>digits</code> or less.
+     * @param digits how many digits to represent the value (2-18).
+     * @return a String of {@code digits} characters representing value, with leading zeros.
+     * @throws java.lang.IllegalArgumentException if value is negative, if {@code digits} is not between 2 and 18, or
+     * if value cannot be represented with {@code digits} digits.
      */
     public static String zeroFill(long value, int digits) {
+        checkZeroFillDigits(digits);
         if (value < 0)
-            throw new IllegalArgumentException("Illegal value " + value + " < 1");
-        if (digits < 2 || digits > 18)
-            throw new IllegalArgumentException("Illegal digits number: " + digits + ", must be between 2 and 18.");
+            throw new IllegalArgumentException("Illegal value " + value + " < 0");
 
-        if (value == 0)
-            return repeatString("0", digits);
+        String formatted = String.format("%0" + digits + "d", value);
+        if (formatted.length() > digits)
+            throw new IllegalArgumentException("Illegal value " + value + ": more than " + digits + " digits");
 
-        long maxVal = pow10(digits);
-
-        if (value > maxVal)
-            throw new IllegalArgumentException("Illegal value " + value + " > " + maxVal);
-
-        StringBuilder buf = new StringBuilder();
-        long curMax = maxVal;
-        for (int i = digits; i >= 0; i--) {
-            curMax = curMax / 10;
-            if (value >= curMax)
-                break;
-            else
-                buf.append("0");
-        }
-        buf.append(value);
-
-        return buf.toString();
+        return formatted;
     }
 
-
     /**
-     * Generates a string consisting of zeros with the specified number of digits.
+     * Generates a String consisting of zeros with the specified number of digits.
      *
-     * @param digits the number of zeros that the resulting string should contain.
+     * @param digits the number of zeros that the resulting String should contain.
      *                Must be between 2 and 18, inclusive.
-     * @return a string composed of the specified number of zeros.
+     * @return a String composed of the specified number of zeros.
      * @throws IllegalArgumentException if the number of digits is not between 2 and 18.
      */
     public static String zeroFill(int digits) {
+        checkZeroFillDigits(digits);
+        return "0".repeat(digits);
+    }
+
+    private static void checkZeroFillDigits(int digits) {
         if (digits < 2 || digits > 18)
             throw new IllegalArgumentException("Illegal digits number: " + digits + ", must be between 2 and 18.");
-
-        return repeatString("0", digits);
     }
 
     /**
-     * Given a String returns the same String repeated n times
-     * @param s the String to repeat
-     * @param times how many times to repeat the String
-     * @return s repeated times times
+     * Given a String returns the same String repeated n times.
+     * @param s the String to repeat; {@code null} is repeated as {@code "null"}.
+     * @param times how many times to repeat the String.
+     * @return s repeated times times.
+     * @throws IllegalArgumentException if {@code times} is negative.
+     * @deprecated Use {@link String#repeat(int)}: {@code s.repeat(times)}.
      */
+    @Deprecated(since = "2.5")
     public static String repeatString(String s, int times) {
         if (times < 0)
             throw new IllegalArgumentException("Multiplier must be >= 0");
@@ -400,169 +408,151 @@ public class Strings {
         return String.valueOf(s).repeat(times);
     }
 
-    // TODO: replace these 2 functions by a proper call to the appropriate java.math function
-    private static long pow10(int power) {
-        return recursivePow10(10, power);
-    }
-
-    private static long recursivePow10(long base, int power) {
-        if (power == 1)
-            return base;
-
-        return recursivePow10(base * 10, power - 1);
-    }
-
     /**
-     * Takes one string and removes all white space from it.
-     * @param string
-     * @return string without any whitespace
+     * Removes all white space (as defined by the regular expression class {@code \s}) from a String.
+     * @param string to be stripped of its white space.
+     * @return string without any white space.
      */
     public static String removeWhiteSpace(String string) {
-        return string.replaceAll("\\s+", "").trim();
+        return WHITE_SPACE.matcher(string).replaceAll("");
     }
 
     /**
-     * Concatenate Strings together, inserting a specified separator between them.
+     * Concatenates Strings together, inserting a specified separator between them.
      * @param separator to be inserted between Strings.
      * @param strings to be concatenated.
      * @return the result of the concatenation.
+     * @deprecated Use {@link String#join(CharSequence, CharSequence...)}.
      */
+    @Deprecated(since = "2.5")
     public static String concatWithSeparator(String separator, String... strings) {
-        return concatWithSeparator(separator, Arrays.asList(strings));
+        return String.join(separator, strings);
     }
 
     /**
-     * Takes a list of Strings and concatenate them together, inserting a specified separator between them.
+     * Concatenates a List of Strings together, inserting a specified separator between them.
      * @param separator to be inserted between Strings.
      * @param strings a list of Strings to be concatenated together.
      * @return the result of the concatenation.
+     * @deprecated Use {@link String#join(CharSequence, Iterable)}.
      */
+    @Deprecated(since = "2.5")
     public static String concatWithSeparator(String separator, List<String> strings) {
-        return concatStringCollectionWithSeparator(separator, strings);
+        return String.join(separator, strings);
     }
 
     /**
-     * Takes a Collection of Strings and concatenate them together, inserting a specified separator between them.
+     * Concatenates a Collection of Strings together, inserting a specified separator between them.
      * @param separator to be inserted between Strings.
-     * @param strings a list of Strings to be concatenated together.
+     * @param strings a collection of Strings to be concatenated together.
      * @return the result of the concatenation.
+     * @deprecated Use {@link String#join(CharSequence, Iterable)}.
      */
+    @Deprecated(since = "2.5")
     public static String concatWithSeparator(String separator, Collection<String> strings) {
-        return concatStringCollectionWithSeparator(separator, strings);
-    }
-
-    private static String concatStringCollectionWithSeparator(String separator, Collection<String> strings) {
-        if (strings.isEmpty())
-            return "";
-
-        StringBuilder buf = new StringBuilder();
-
-        for (String s: strings) {
-            buf.append(s);
-            buf.append(separator);
-        }
-        buf.delete(buf.length() - separator.length(), buf.length());
-
-        return buf.toString();
+        return String.join(separator, strings);
     }
 
     /**
-     * Return a List of Strings from a List of any type by calling toString().
-     * On each element in the parameter List, toString() is called to create the corresponding element in the
-     * returned List.
-     * @param objects list of objects from which the List of Strings will be produced
+     * Returns a List of Strings from a List of any type by calling toString() on each element.
+     * @param objects list of objects from which the List of Strings will be produced; must not contain
+     *                {@code null}.
      * @param <T> any java Object
-     * @return a List of Strings
+     * @return a modifiable List of Strings
+     * @deprecated Use {@code objects.stream().map(Object::toString).toList()} (unmodifiable result).
      */
+    @Deprecated(since = "2.5")
     public static <T> List<String> asListOfStrings(List<T> objects) {
-        List<String> strings = new ArrayList<String>();
-
+        var strings = new ArrayList<String>(objects.size());
         for (T object: objects)
             strings.add(object.toString());
-
         return strings;
     }
 
     /**
-     * Given a String, use a name/value map to replace parameters in that string. Parameter format
-     * must be ${parameter-name}, à la JSP.
-     *
+     * Given a String, uses a name/value map to replace parameters in that String. Parameter format
+     * must be ${parameter-name}, à la JSP. Parameters that are not in the map are left untouched.
+     * <p>
      * This is a very simple facility for quick resolution of parameterized Strings.
      * @param target the String containing the parameters.
      * @param parameters a Map of String parameter names to Object. The parameter names should not contain
-     *                   the ${} characters
+     *                   the ${} characters. The values are converted with {@code toString()}.
      * @return String with replaced parameters
-     * @throws NullPointerException if the parameter map does not contain a required value or if this value
-     * is null.
+     * @throws NullPointerException if a value in the map is {@code null}.
      */
     public static String replaceWithParameters(final String target, final Map<String, Object> parameters) {
-        return replaceMany(target, getParameterReplacementMap(parameters));
-    }
+        final Map<String, String> replacementMap = new HashMap<>();
+        for (var parameter: parameters.entrySet())
+            replacementMap.put("${" + parameter.getKey() + "}", parameter.getValue().toString());
 
-    private static Map<String, String> getParameterReplacementMap(final Map<String, Object> parameters) {
-        final Map<String, String> replacementMap = new HashMap<String, String>();
-
-        for (String key: parameters.keySet())
-            replacementMap.put("${" + key + "}", parameters.get(key).toString());
-
-        return replacementMap;
-    }
-
-    public static String removeAccents(String text) {
-        return Normalizer.normalize(text, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "");
+        return replaceMany(target, replacementMap);
     }
 
     /**
-     * Shorten a String to a maximum length while respecting word boundaries. I.e., the String will be shortened
-     * so that no word is cut in the middle.
-     * @param text, to be shortened
-     * @param maxLength, of the string to be returned
-     * @return the shortened String
+     * Removes diacritical marks (accents, cedillas, umlauts, …) from a String: 'Crème brûlée' becomes
+     * 'Creme brulee'. The String is decomposed (Unicode normalization form NFD) and the combining marks are removed,
+     * so the result is in NFD form. Letters that are not composed with a mark (such as 'ø' or 'ß') are kept.
+     * @param text to be stripped of its diacritical marks.
+     * @return text without diacritical marks.
+     */
+    public static String removeAccents(String text) {
+        return DIACRITICAL_MARKS.matcher(Normalizer.normalize(text, Normalizer.Form.NFD)).replaceAll("");
+    }
+
+    /**
+     * Shortens a String to a maximum length while respecting word boundaries, i.e., the String is shortened
+     * so that no word is cut in the middle (a single word longer than {@code maxLength} is cut), and " ..." is
+     * appended to it. The returned String can therefore be up to {@code maxLength + 4} characters long.
+     * Words are separated by spaces only.
+     * @param text to be shortened.
+     * @param maxLength of the text to keep, at least 10.
+     * @return text itself if it is not longer than {@code maxLength}, the shortened text followed by " ..."
+     * otherwise.
+     * @throws IllegalArgumentException if {@code maxLength} is less than 10.
      */
     public static String getShortenedText(String text, int maxLength) {
         if (maxLength < 10)
             throw new IllegalArgumentException("Max length must be at least 10 characters");
 
-        if (maxLength > text.length())
+        if (text.length() <= maxLength)
             return text;
 
-        String workingString = text.substring(0, maxLength);
-        int lastSpace = workingString.lastIndexOf(" ");
+        String workingString = text.substring(0, maxLength + 1);
+        int lastSpace = workingString.lastIndexOf(' ');
         if (lastSpace == -1)
-            workingString = workingString + " ...";
-        else
-            workingString = workingString.substring(0, lastSpace) + " ...";
+            return text.substring(0, maxLength) + " ...";
 
-        return workingString;
+        return workingString.substring(0, lastSpace) + " ...";
     }
 
     /**
-     * Splits a long String in a List of lines. The lines are created on word boundaries. New lines
-     * are considered to indicate a new paragraph being started, therefore the current line will end
-     * at the newline character. Newlines are removed from the output.
-     * @param text to be decomposed in lines
-     * @param maxLength a line can reach
-     * @return a List of lines
+     * Splits a long String in a List of lines no longer than {@code maxLength}. The lines are created on word
+     * boundaries (words are separated by spaces). Newlines are considered to indicate a new paragraph being started,
+     * therefore the current line will end at the newline character. Newlines are removed from the output, and the
+     * space at which a line is split is not part of any line.
+     * @param text to be decomposed in lines.
+     * @param maxLength a line can reach, at least 10.
+     * @return a List of lines.
+     * @throws IllegalArgumentException if {@code maxLength} is less than 10.
+     * @throws IllegalStateException if a word is longer than {@code maxLength}.
      */
     public static List<String> splitIntoLines(String text, int maxLength) {
         if (maxLength < 10)
             throw new IllegalArgumentException("Max length must be at least 10 characters");
 
-        String[] paragraphs = text.split("\n");
-        List<String> lines = new ArrayList<>();
-        for (String paragraph: paragraphs) {
-            StringBuilder buf = new StringBuilder(paragraph);
+        var lines = new ArrayList<String>();
+        for (String paragraph: text.split("\n")) {
+            var buf = new StringBuilder(paragraph);
             while (buf.length() > maxLength) {
-                String workingString = buf.substring(0, maxLength);
-                int lastSpace = workingString.lastIndexOf(" ");
+                // * The character just after the limit can be the space that ends a word of the line.
+                int lastSpace = buf.substring(0, maxLength + 1).lastIndexOf(' ');
                 if (lastSpace == -1)
-                    throw new IllegalStateException("Could not split line on word boundary. Found a word at least "
+                    throw new IllegalStateException("Could not split line on word boundary. Found a word more than "
                             + maxLength + " characters long.");
                 lines.add(putOnOneLine(buf.substring(0, lastSpace)));
                 buf.delete(0, lastSpace + 1);
             }
-            if (buf.length() > 0)
+            if (!buf.isEmpty())
                 lines.add(putOnOneLine(buf.toString()));
         }
 
@@ -570,38 +560,56 @@ public class Strings {
     }
 
     /**
-     * Takes one String and return it after removing all new line (whatever the platform your program is running on)
-     * and tab characters. This function was added to facilitate string related unit test in a multi platform
+     * Returns a String after removing all new line characters (whatever the platform convention: \n, \r\n or \r)
+     * and tab characters. This function was added to facilitate String related unit tests in a multi-platform
      * context.
-     * @param string to be stripped of new lines and tabs
-     * @return same string without new lines and tabs
+     * @param string to be stripped of new lines and tabs.
+     * @return same String without new lines and tabs.
      */
     public static String putOnOneLineNoTabs(String string) {
-        return string.replaceAll("\\n|\\r\\n|\\r|\\t", "");
+        return NEW_LINES_AND_TABS.matcher(string).replaceAll("");
     }
 
     /**
-     * Takes one String and return it after removing all new line (whatever the platform your program is running on).
-     * @param string to be stripped of new lines
-     * @return same string without new lines
+     * Returns a String after removing all new line characters (whatever the platform convention: \n, \r\n or \r).
+     * @param string to be stripped of new lines.
+     * @return same String without new lines.
      */
     public static String putOnOneLine(String string) {
-        return string.replaceAll("\\n|\\r\\n|\\r", "");
+        return NEW_LINES.matcher(string).replaceAll("");
     }
 
+    /**
+     * Reads a UTF-8 text resource. The path is resolved by {@link Class#getResourceAsStream(String)} on this class:
+     * a relative path is relative to the package {@code org.beanmaker.v2.util}, and, in a modular application, only
+     * resources of the util module or of open packages can be found. Line separators are converted to \n and
+     * the last line has no line separator.
+     * @param path of the resource.
+     * @return the content of the resource.
+     * @throws IllegalArgumentException if the resource cannot be found.
+     * @deprecated Use {@link Files#readResourceFile(String)}, which looks the resource up from the root of the
+     * class path, or read it from a class of your own module:
+     * {@code new String(MyClass.class.getResourceAsStream(path).readAllBytes(), StandardCharsets.UTF_8)}.
+     */
+    @Deprecated(since = "2.5")
     public static String getFromResourceFile(String path) {
-        try (
-                InputStream in = Strings.class.getResourceAsStream(path);
-                BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))
-        )
-        {
-            return reader.lines().collect(Collectors.joining("\n"));
+        try (InputStream in = Strings.class.getResourceAsStream(path)) {
+            if (in == null)
+                throw new IllegalArgumentException("Resource not found: " + path);
+
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines()
+                    .collect(Collectors.joining("\n"));
         } catch (IOException ioException) {
-            throw new RuntimeException(ioException);
+            throw new UncheckedIOException(ioException);
         }
     }
 
     /**
+     * Converts a money amount to an integer number of its smallest unit: "12.5" with 2 decimals gives 1250.
+     * @param moneyAmount the amount.
+     * @param decimals the number of decimals (2-10).
+     * @param separator between the integer and fractional parts.
+     * @return the amount in its smallest unit.
      * @deprecated Use {@code DecimalValueParser.create(separator, decimals).parse(moneyAmount).toInt()}
      * (see {@link DecimalValueParser} and {@link DecimalValue#toInt()}).
      */
@@ -628,42 +636,41 @@ public class Strings {
             throw new IllegalArgumentException(
                     "incorrect formatting: too many decimals (%d) in string: %s".formatted(length, moneyAmount)
             );
-        else if (length < decimals) {
-            for (int i = 0; i < decimals - length; i++)
-                cents = cents + "0";
-        }
+        else if (length < decimals)
+            cents = cents + "0".repeat(decimals - length);
 
         return Integer.parseInt(parts[0] + cents);
     }
 
+    /**
+     * Pads a String with spaces on the right to reach a given length.
+     * @param string to be padded.
+     * @param length the minimum length of the returned String.
+     * @return {@code string} followed by as many spaces as needed to reach {@code length} characters, or
+     * {@code string} itself if it is already at least {@code length} characters long.
+     */
     public static String rightPad(String string, int length) {
-        if (string.length() >= length) {
+        if (string.length() >= length)
             return string;
-        }
 
-        var sb = new StringBuilder(string);
-        while (sb.length() < length) {
-            sb.append(' ');
-        }
-
-        return sb.toString();
+        return string + " ".repeat(length - string.length());
     }
 
     /**
-     * Replaces all characters in the input string that are not present in the known characters list with an underscore.
+     * Replaces all characters in the input String that are not present in the known characters list with an
+     * underscore. The comparison is done {@code char} by {@code char}: a supplementary character (such as an emoji)
+     * is replaced by two underscores.
      *
-     * @param input the string to process
-     * @param knownChars a string containing all known/allowed characters
-     * @return a new string where all unknown characters are replaced with underscores
+     * @param input the String to process
+     * @param knownChars a String containing all known/allowed characters
+     * @return a new String where all unknown characters are replaced with underscores
      * @throws IllegalArgumentException if either input or knownChars is null
      */
     public static String replaceUnknownChars(String input, String knownChars) {
-        if (input == null || knownChars == null) {
+        if (input == null || knownChars == null)
             throw new IllegalArgumentException("Neither input nor knownChars can be null");
-        }
 
-
-        StringBuilder result = new StringBuilder();
+        var result = new StringBuilder(input.length());
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
             result.append(knownChars.indexOf(c) >= 0 ? c : '_');
@@ -671,6 +678,13 @@ public class Strings {
         return result.toString();
     }
 
+    /**
+     * Reformats a JSON document with the default pretty printer of Jackson (one value per line, indented by two
+     * spaces).
+     * @param json a valid JSON document.
+     * @return the pretty-printed JSON document.
+     * @throws tools.jackson.core.JacksonException if {@code json} is not a valid JSON document.
+     */
     public static String jsonPrettyPrint(String json) {
         var mapper = new ObjectMapper();
         return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(mapper.readTree(json));

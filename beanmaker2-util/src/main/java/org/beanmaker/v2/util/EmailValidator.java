@@ -3,15 +3,21 @@ package org.beanmaker.v2.util;
 import java.util.regex.Pattern;
 
 /**
- * This class contain static functions to perform simple e-mail format validation.
+ * This class contains static functions to perform simple e-mail format validation.
  * It is sufficient for most server side validation of e-mail addresses in web applications.
- * This class DOES NOT attempt to be RFC compliant, but rather try to do a good job with the most common
- * e-mail address formats.
+ * This class DOES NOT attempt to be RFC compliant, but rather tries to do a good job with the most common
+ * e-mail address formats: the local part is made of dot-separated atoms of the characters allowed by RFC 5322, and
+ * the domain of at least two dot-separated labels of ASCII letters, digits and hyphens (top-level domains of any
+ * length are accepted).
+ * <p>
  * Restrictions: the legitimate e-mail addresses with the following characteristics will not validate using
  * this class: any e-mail comprising unicode characters, any e-mail with quoted or escaped characters.
+ * <p>
+ * To check that the domain can actually receive e-mails, see {@link Emails#hasAssociatedMxRecords(String)}.
  */
-@Deprecated
-public class EmailValidator {
+public final class EmailValidator {
+
+    private EmailValidator() { }
 
     /**
      * Validate e-mail address.
@@ -29,7 +35,7 @@ public class EmailValidator {
      * @return true if the e-mail address validates, false otherwise.
      */
     public static boolean validate(String email, boolean allowIpForDomain) {
-        return validate(email, allowIpForDomain, false);
+        return validateAddress(email, allowIpForDomain);
     }
 
     /**
@@ -39,9 +45,16 @@ public class EmailValidator {
      * @param extensiveTldValidation (has no effect anymore, kept for backward compatibility, when maintaining
      *                               a list of current tlds was actually doable before ICANN went crazy).
      * @return true if the e-mail address validates, false otherwise.
+     * @deprecated {@code extensiveTldValidation} has no effect: use {@link #validate(String, boolean)}.
      */
+    @Deprecated(since = "2.5")
     public static boolean validate(String email, boolean allowIpForDomain, boolean extensiveTldValidation) {
-        String[] parts = email.split("@");
+        return validateAddress(email, allowIpForDomain);
+    }
+
+    private static boolean validateAddress(String email, boolean allowIpForDomain) {
+        // * The limit -1 keeps trailing empty strings, so that "a@b.com@" is rejected.
+        String[] parts = email.split("@", -1);
 
         if (parts.length != 2)
             return false;
@@ -49,7 +62,7 @@ public class EmailValidator {
         String local = parts[0];
         String domain = parts[1];
 
-        if (!dotsOK(local) || !dotsOK(domain))
+        if (local.isEmpty() || domain.isEmpty() || !dotsOK(local) || !dotsOK(domain))
             return false;
 
         String[] localParts = local.split("\\.");

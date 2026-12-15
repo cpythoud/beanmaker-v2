@@ -2,24 +2,44 @@ package org.beanmaker.v2.util;
 
 import java.util.Objects;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
+/**
+ * Formats {@link DecimalValue}s as text: an optional minus sign, the integer part (optionally with a decorator
+ * between groups of three digits, such as the apostrophe in {@code 1'234.50}), the separator, and exactly as
+ * many decimals as the value has. Instances are immutable and thread-safe.
+ * @see DecimalValueParser
+ */
 public final class DecimalValueFormat {
 
+    /** Dot separator, no decorator: {@code 1234.50}. */
     public static final DecimalValueFormat DOT = new DecimalValueFormat(".");
+    /** Comma separator, no decorator: {@code 1234,50}. */
     public static final DecimalValueFormat COMMA = new DecimalValueFormat(",");
 
     private final String separator;
     private final String decorator;
 
+    /**
+     * Creates a format without decorator.
+     * @param separator between the integer and fractional parts; must not be empty.
+     */
     public DecimalValueFormat(String separator) {
         this(separator, null);
     }
 
+    /**
+     * Creates a format.
+     * @param separator between the integer and fractional parts; must not be empty.
+     * @param decorator between groups of three digits in the integer part, or {@code null} (or empty) for none;
+     *                  must differ from the separator.
+     * @throws IllegalArgumentException if the separator is empty or equal to the decorator.
+     */
     public DecimalValueFormat(String separator, String decorator) {
         Objects.requireNonNull(separator, "separator cannot be null");
         if (separator.isEmpty())
             throw new IllegalArgumentException("separator cannot be empty");
+        if (separator.equals(decorator))
+            throw new IllegalArgumentException("separator and decorator cannot be identical: " + separator);
 
         this.separator = separator;
         if (decorator == null || decorator.isEmpty())
@@ -28,14 +48,25 @@ public final class DecimalValueFormat {
             this.decorator = decorator;
     }
 
+    /**
+     * @return the separator between the integer and fractional parts.
+     */
     public String getSeparator() {
         return separator;
     }
 
+    /**
+     * @return the decorator between groups of three digits, if any.
+     */
     public Optional<String> getDecorator() {
         return Optional.ofNullable(decorator);
     }
 
+    /**
+     * Formats a value with all its decimals: 1.5 with 2 decimals is {@code 1.50}.
+     * @param value to format.
+     * @return the formatted value.
+     */
     public String format(DecimalValue value) {
         if (value.getDecimals() == 0)
             return getSign(value) + formatIntegerPart(value);
@@ -53,20 +84,13 @@ public final class DecimalValueFormat {
         if (decorator == null)
             return digits;
 
-        StringBuilder buf = new StringBuilder();
-        int count = 0;
-        for (int i = digits.length(); i > 0; i--) {
-            buf.append(digits.charAt(i - 1));
-            count++;
-            if (count == 3) {
-                buf.append(decorator);
-                count = 0;
-            }
-        }
-        if (count == 0)
-            buf.delete(buf.length() - 1, buf.length());
+        // * The first group has 1 to 3 digits, the following ones exactly 3.
+        int firstGroupLength = digits.length() % 3 == 0 ? 3 : digits.length() % 3;
+        var buf = new StringBuilder(digits.substring(0, firstGroupLength));
+        for (int i = firstGroupLength; i < digits.length(); i += 3)
+            buf.append(decorator).append(digits, i, i + 3);
 
-        return buf.reverse().toString();
+        return buf.toString();
     }
 
     private String formatFractionalPart(DecimalValue value) {
@@ -78,22 +102,26 @@ public final class DecimalValueFormat {
         return "0".repeat(Math.max(0, value.getDecimals() - digits.length())) + digits;
     }
 
+    /**
+     * Formats a value without the trailing zeros of its fractional part, and without the separator if no
+     * decimal is left: 1.50 is {@code 1.5}, 2.00 is {@code 2}.
+     * @param value to format.
+     * @return the formatted value.
+     */
     public String scrapeTrailingZeros(DecimalValue value) {
-        String formatted = format(value);
-        var parts = formatted.split(Pattern.quote(separator));
-        if (parts.length == 1)
-            return formatted;
-        if (parts.length != 2)
-            throw new AssertionError("Invalid/impossible format: " + formatted);
+        String integerPart = getSign(value) + formatIntegerPart(value);
+        if (value.getDecimals() == 0)
+            return integerPart;
 
-        String fractionalPart = parts[1];
-        while (fractionalPart.endsWith("0"))
-            fractionalPart = fractionalPart.substring(0, fractionalPart.length() - 1);
+        String fractionalPart = formatFractionalPart(value);
+        int end = fractionalPart.length();
+        while (end > 0 && fractionalPart.charAt(end - 1) == '0')
+            end--;
 
-        if (fractionalPart.isEmpty())
-            return parts[0];
+        if (end == 0)
+            return integerPart;
 
-        return parts[0] + separator + fractionalPart;
+        return integerPart + separator + fractionalPart.substring(0, end);
     }
 
 }

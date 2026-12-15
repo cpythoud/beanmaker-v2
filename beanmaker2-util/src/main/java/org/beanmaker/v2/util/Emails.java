@@ -8,19 +8,37 @@ import javax.naming.directory.InitialDirContext;
 
 import java.util.Hashtable;
 
-import java.util.regex.Pattern;
+/**
+ * E-mail address helpers.
+ * @see EmailValidator
+ */
+public final class Emails {
 
-public class Emails {
+    private Emails() { }
 
-    private static final Pattern EMAIL_ADDRESS_PATTERN =
-            Pattern.compile("^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,6}$", Pattern.CASE_INSENSITIVE);
-
+    /**
+     * Validates the format of an e-mail address.
+     * @param emailStr the e-mail address to validate.
+     * @return true if the e-mail address validates, false otherwise.
+     * @deprecated Use {@link EmailValidator#validate(String)}, to which this function now delegates. It used to
+     * reject top-level domains of more than 6 characters.
+     */
+    @Deprecated(since = "2.5")
     public static boolean validate(String emailStr) {
-        return EMAIL_ADDRESS_PATTERN.matcher(emailStr).find();
+        return EmailValidator.validate(emailStr);
     }
 
+    /**
+     * Checks, with a DNS query, that the domain of an e-mail address has at least one MX (mail exchange) record,
+     * i.e., that the domain can receive e-mails. This function performs a network request.
+     * @param emailOrDomain an e-mail address, or only its domain.
+     * @return true if the domain has MX records, false if it has none, does not exist, or is not a valid domain
+     * name.
+     * @throws RuntimeException wrapping a {@link NamingException} if the DNS query fails for another reason (no
+     * network, timeout, …).
+     */
     public static boolean hasAssociatedMxRecords(String emailOrDomain) {
-        String domain = emailOrDomain.indexOf('@') == -1 ? emailOrDomain : emailOrDomain.split("@")[1];
+        String domain = emailOrDomain.substring(emailOrDomain.lastIndexOf('@') + 1);
         if (!Domains.validate(domain))
             return false;
 

@@ -7,8 +7,15 @@ import java.util.Map;
 
 /**
  * This class contains simple utility functions to manipulate strings in the context of the English language.
+ * <p>
+ * The functions are heuristics, made to derive class names from database table names: they handle regular nouns
+ * and a few irregular ones, and get many others wrong (for example "chef" becomes "cheves", and "addresses" or
+ * "classes" are singularized as "addresse" and "classe").
+ * <p>
+ * The code generator uses {@link #singularize(String)} to name beans: changing its results would change the names of
+ * the classes generated for existing tables.
  */
-public class English {
+public final class English {
 
     private static final List<String> UNCOUNTABLE =
             Arrays.asList("deer", "equipment", "fish", "information", "money", "rice", "series", "sheep", "species");
@@ -31,7 +38,7 @@ public class English {
         map.put("(.+[aeiou]y)$", "$1s");
         map.put("(.+[^aeiou])y$", "$1ies");
         map.put("(.+z)$", "$1zes");
-        map.put("([m|l])ouse$", "$1ice");
+        map.put("([ml])ouse$", "$1ice");
         map.put("(.+)(e|i)x$", "$1ices");
         map.put("(.+(s|x|sh|ch))$", "$1es");
         map.put("(.+)", "$1s");
@@ -57,13 +64,15 @@ public class English {
         map.put("(.+[aeiou])ys$", "$1y");
         map.put("(.+[^aeiou])ies$", "$1y");
         map.put("(.+)zes$", "$1");
-        map.put("([m|l])ice$", "$1ouse");
+        map.put("([ml])ice$", "$1ouse");
         map.put("(.+[aeiou][aeiou](s|x|sh|ch|tch))es$", "$1e");
         map.put("(.+[aeiou](s|x|sh|ch|tch))es$", "$1");
         map.put("(.+)s", "$1");
 
         SINGULARIZATION_MAPPING = map;
     }
+
+    private English() { }
 
     /**
      * Take a String representing the singular of an english noun and returns its plural form.
@@ -73,6 +82,7 @@ public class English {
      * <a href="https://mattgrande.wordpress.com/2009/10/28/pluralization-helper-for-c/">there</a>.
      * @param singular the lowercase English noun to be pluralized
      * @return plural of singular parameter
+     * @throws IllegalArgumentException if {@code singular} is empty or {@code null}.
      */
     public static String pluralize(String singular) {
         return transform(singular, PLURALIZATION_MAPPING);
@@ -86,6 +96,7 @@ public class English {
      * <a href="https://lotsacode.wordpress.com/2010/03/05/singularization-pluralization-in-c/">there</a>.
      * @param plural the lowercase plural English noun whose singular we are interested in
      * @return singular of plural parameter
+     * @throws IllegalArgumentException if {@code plural} is empty or {@code null}.
      */
     public static String singularize(String plural) {
         return transform(plural, SINGULARIZATION_MAPPING);

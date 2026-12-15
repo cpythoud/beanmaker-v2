@@ -4,8 +4,12 @@ import java.text.CharacterIterator;
 import java.text.StringCharacterIterator;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 
-public class HTMLText {
+/**
+ * Static functions to escape text for inclusion in HTML documents.
+ */
+public final class HTMLText {
 
     private static final String[] ENTITIES = {
             "&aacute;", "&agrave;", "&acirc;", "&auml;",
@@ -47,6 +51,15 @@ public class HTMLText {
             ACCENTED_CHARACTERS_TO_ENTITY_MAPPING.put(ACCENTED_CHARACTERS[index++], entity);
     }
 
+    private HTMLText() { }
+
+    /**
+     * Replaces the most common accented Latin letters (acute, grave, circumflex, diaeresis and tilde vowels, ç, ñ
+     * and ý, in lowercase and uppercase) by their named HTML entities: 'é' becomes {@code &eacute;}. Other
+     * characters are left untouched. This is only needed for documents that are not encoded in UTF-8.
+     * @param text to be converted.
+     * @return text with accented letters replaced by HTML entities.
+     */
     public static String escapeAccents(String text) {
         var convertedText = new StringBuilder();
         var characterIterator = new StringCharacterIterator(text);
@@ -64,7 +77,7 @@ public class HTMLText {
 
     /**
      * Returns a String where the following characters are escaped to their HTML entity equivalents:
-     * &lt;, &gt;, ", ', \, &amp;.
+     * &lt;, &gt;, ", ', \, &amp;. Use it for text in element content and in quoted attribute values.
      * @param text to be escaped.
      * @return escaped version of text.
      * @see #escapeEssentialHTMLtext(String)
@@ -96,7 +109,7 @@ public class HTMLText {
 
     /**
      * Returns a String where the following characters are escaped to their HTML entity equivalents:
-     * &lt;, &gt;, &amp;.
+     * &lt;, &gt;, &amp;. Quotes are not escaped: do not use it for attribute values.
      * @param text to be escaped.
      * @return escaped version of text.
      * @see #escapeHTMLtext(String)
@@ -121,19 +134,16 @@ public class HTMLText {
     }
 
     /**
-     * Replace all newlines in a string by the html tag &lt;br&gt;
-     * @param string to be converted
-     * @return a string with all new lines replaced by the &lt;br&gt; tag
+     * Replaces all new lines in a String by the HTML tag {@code <br/>}. A new line is \n, \r\n or a lone \r
+     * (each counts as one new line). New lines at the end of the String are kept.
+     * The text is not escaped: call {@link #escapeHTMLtext(String)} first if needed.
+     * @param string to be converted.
+     * @return a String with all new lines replaced by the {@code <br/>} tag.
      */
     public static String linefeed2br(String string) {
-        String[] lines = string.split("\\\n");
-        StringBuilder buf = new StringBuilder();
-        for (int i = 0; i < lines.length - 1; i++) {
-            buf.append(lines[i]);
-            buf.append("<br/>");
-        }
-        buf.append(lines[lines.length - 1]);
-        return buf.toString();
+        return NEW_LINES.matcher(string).replaceAll("<br/>");
     }
+
+    private static final Pattern NEW_LINES = Pattern.compile("\\r\\n|\\n|\\r");
 
 }

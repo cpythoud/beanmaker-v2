@@ -3,39 +3,75 @@ package org.beanmaker.v2.util;
 import java.io.File;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
-public class MimeTypes {
+/**
+ * Determines the MIME type of a file from its extension, using a built-in table of extensions (derived from the
+ * {@code mime.types} file of Linux distributions). The lookup is case-insensitive: {@code REPORT.PDF} is
+ * {@code application/pdf}. Files without an extension, or with an unknown extension, are
+ * {@code application/octet-stream}.
+ * <p>
+ * Unlike {@link java.nio.file.Files#probeContentType(java.nio.file.Path)}, the result does not depend on the
+ * platform.
+ */
+public final class MimeTypes {
 
     private static final String DEFAULT_TYPE = "application/octet-stream";
 
     private static final Map<String, String> MIME_TYPE_MAP;
 
+    private MimeTypes() { }
+
+    /**
+     * Returns the MIME type of a file, from its extension.
+     * @param file whose type is requested (the file does not need to exist).
+     * @return the MIME type of the file.
+     */
     public static String getType(final File file) {
         return getType(file, MIME_TYPE_MAP);
     }
 
+    /**
+     * Returns the MIME type of a file, from its extension, using a custom table.
+     * @param file whose type is requested (the file does not need to exist).
+     * @param typeMap a map of lowercase extensions (without dot) to MIME types, for example a modified
+     *                {@link #getTypeMapCopy()}.
+     * @return the MIME type of the file.
+     */
     public static String getType(final File file, final Map<String, String> typeMap) {
         return getType(file.getName(), typeMap);
     }
 
+    /**
+     * Returns the MIME type of a file, from its extension.
+     * @param filename name of the file whose type is requested.
+     * @return the MIME type of the file.
+     */
     public static String getType(final String filename) {
         return getType(filename, MIME_TYPE_MAP);
     }
 
+    /**
+     * Returns the MIME type of a file, from its extension, using a custom table.
+     * @param filename name of the file whose type is requested.
+     * @param typeMap a map of lowercase extensions (without dot) to MIME types, for example a modified
+     *                {@link #getTypeMapCopy()}.
+     * @return the MIME type of the file.
+     */
     public static String getType(final String filename, final Map<String, String> typeMap) {
         if (!Files.hasExtension(filename))
             return DEFAULT_TYPE;
 
-        final String type = typeMap.get(Files.getExtension(filename));
-        if (type == null)
-            return DEFAULT_TYPE;
-
-        return type;
+        return typeMap.getOrDefault(Files.getExtension(filename).toLowerCase(Locale.ROOT), DEFAULT_TYPE);
     }
 
+    /**
+     * Returns a copy of the built-in table, to be modified and passed to {@link #getType(String, Map)}.
+     * @return a new modifiable map of lowercase extensions (without dot) to MIME types.
+     */
     public static HashMap<String, String> getTypeMapCopy() {
-        return new HashMap<String, String>(MIME_TYPE_MAP);
+        return new HashMap<>(MIME_TYPE_MAP);
     }
 
     static {
@@ -221,7 +257,6 @@ public class MimeTypes {
         MIME_TYPE_MAP.put("pfb", "application/x-font");
         MIME_TYPE_MAP.put("gsf", "application/x-font");
         MIME_TYPE_MAP.put("pcf", "application/x-font-pcf");
-        MIME_TYPE_MAP.put("pcf.Z", "application/x-font-pcf");
         MIME_TYPE_MAP.put("mm", "application/x-freemind");
         MIME_TYPE_MAP.put("spl", "application/x-futuresplash");
         MIME_TYPE_MAP.put("gan", "application/x-ganttproject");
@@ -599,5 +634,15 @@ public class MimeTypes {
         MIME_TYPE_MAP.put("vrm", "x-world/x-vrml");
         MIME_TYPE_MAP.put("vrml", "x-world/x-vrml");
         MIME_TYPE_MAP.put("wrl", "x-world/x-vrml");
+
+        // * Types missing from the generated list above
+        MIME_TYPE_MAP.put("avif", "image/avif");
+        MIME_TYPE_MAP.put("heic", "image/heic");
+        MIME_TYPE_MAP.put("heif", "image/heif");
+        MIME_TYPE_MAP.put("webp", "image/webp");
+        MIME_TYPE_MAP.put("woff2", "font/woff2");
+        MIME_TYPE_MAP.put("mjs", "text/javascript");
+        MIME_TYPE_MAP.put("wasm", "application/wasm");
+        MIME_TYPE_MAP.put("md", "text/markdown");
     }
 }

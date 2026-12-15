@@ -24,7 +24,7 @@ public class FormatCheckHelper {
 
     @Deprecated
 	public static boolean isEmailValid(String s) {
-		return EmailValidator.validate(s, true, true);
+		return EmailValidator.validate(s, true);
 	}
 	
 	public static boolean isIntNumber(String number) {
