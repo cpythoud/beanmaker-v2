@@ -5,7 +5,17 @@ import java.util.List;
 import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * An {@link java.util.concurrent.ExecutorService} for unit tests that runs each task immediately in the calling
+ * thread, so that code submitting tasks can be tested synchronously. {@link #awaitTermination(long, TimeUnit)}
+ * returns at once and marks the service as terminated.
+ */
 public class MockExecutorService extends AbstractExecutorService {
+
+    /**
+     * Creates a running executor.
+     */
+    public MockExecutorService() { }
 
     private boolean shutdown = false;
     private boolean terminated = false;

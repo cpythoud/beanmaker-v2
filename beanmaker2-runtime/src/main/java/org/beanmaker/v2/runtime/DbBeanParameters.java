@@ -3,8 +3,6 @@ package org.beanmaker.v2.runtime;
 import org.beanmaker.v2.database.sql.DbExecutor;
 import org.beanmaker.v2.database.sql.DbTransaction;
 
-import org.beanmaker.v2.util.Strings;
-
 import java.sql.ResultSet;
 
 import java.util.ArrayList;
@@ -44,7 +42,7 @@ public interface DbBeanParameters {
     List<String> getOrderingFields();
 
     default String getOrderByFields() {
-        return Strings.concatWithSeparator(", ", getOrderingFields());
+        return String.join(", ", getOrderingFields());
     }
 
     record DatabaseReference(String table, String field) { }

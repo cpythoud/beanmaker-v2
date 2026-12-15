@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public final class Ids {
 
@@ -68,7 +69,7 @@ public final class Ids {
 
         Collections.sort(ids);
 
-        return Strings.concatWithSeparator(separator, Strings.asListOfStrings(ids));
+        return ids.stream().map(String::valueOf).collect(Collectors.joining(separator));
     }
 
     public static Set<Long> getIdSet(String aggregatedIds, String separator, boolean lenient) {

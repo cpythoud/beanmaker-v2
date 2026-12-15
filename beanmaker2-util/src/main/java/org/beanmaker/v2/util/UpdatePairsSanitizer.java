@@ -33,6 +33,11 @@ public class UpdatePairsSanitizer<T> {
     private final Set<T> newExcludedKeys = new HashSet<>();
 
     /**
+     * Creates an empty sanitizer.
+     */
+    public UpdatePairsSanitizer() { }
+
+    /**
      * Processes candidate values for association between existing old values and new values. Determines
      * whether a valid mapping can be established or the candidates must be excluded. Updates the relevant
      * mappings and excluded sets accordingly.

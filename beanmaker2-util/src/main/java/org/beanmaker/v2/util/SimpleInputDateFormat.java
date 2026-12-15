@@ -7,6 +7,8 @@ import java.util.List;
 /**
  * This class is used to validate dates input. It allows for different orderings of dates elements (day,
  * month, year) and varying separators between these elements.
+ * <p>
+ * <strong>Separators are regular expressions</strong> (see {@link Dates}): use {@code "\\."} for a dot.
  */
 public class SimpleInputDateFormat {
 

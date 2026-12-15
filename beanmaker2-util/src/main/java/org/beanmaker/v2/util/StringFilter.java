@@ -9,15 +9,35 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 
+/**
+ * Filters objects on a text extracted from each of them, ignoring case and accents, for search fields.
+ * Both the query and the texts are converted to lowercase (with the rules of a locale) and stripped of their
+ * diacritical marks before being compared: "Eleve" finds "élève".
+ */
 public final class StringFilter {
 
+    /**
+     * How the words of a query are combined.
+     */
     public enum WordMode {
+        /** At least one word of the query must be found. */
         OR,
+        /** All the words of the query must be found. */
         AND
     }
 
     private StringFilter() { }
 
+    /**
+     * Keeps the values whose text contains the query, ignoring case and accents.
+     * @param values to filter; {@code null} elements are skipped.
+     * @param query to search for, as a single substring (spaces included).
+     * @param locale for the conversion to lowercase; the default locale if {@code null}.
+     * @param textExtractor gives the text to search in for each value; {@code null} texts never match.
+     * @param <T> the type of the values.
+     * @return a new list of the matching values, in their original order; empty if {@code values}, {@code query}
+     * or {@code textExtractor} is {@code null}, or if {@code query} is blank.
+     */
     public static <T> List<T> containsIgnoreCaseAndAccents(
             Collection<T> values,
             String query,
@@ -46,6 +66,18 @@ public final class StringFilter {
         return result;
     }
 
+    /**
+     * Keeps the values whose text contains the words of the query as whole words, ignoring case and accents. The
+     * query is split on white space; the text is split into words with a {@link BreakIterator} for the locale.
+     * @param values to filter; {@code null} elements are skipped.
+     * @param query the words to search for, separated by white space.
+     * @param mode whether one ({@link WordMode#OR}) or all ({@link WordMode#AND}) of the words must be found.
+     * @param locale for the conversion to lowercase and the word boundaries; the default locale if {@code null}.
+     * @param textExtractor gives the text to search in for each value; {@code null} texts never match.
+     * @param <T> the type of the values.
+     * @return a new list of the matching values, in their original order; empty if an argument other than
+     * {@code locale} is {@code null}, or if {@code query} is blank.
+     */
     public static <T> List<T> wholeWordsIgnoreCaseAndAccents(
             Collection<T> values,
             String query,

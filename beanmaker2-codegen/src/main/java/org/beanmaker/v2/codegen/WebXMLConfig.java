@@ -42,7 +42,7 @@ public class WebXMLConfig implements BeanMakerSourceFile {
     }
 
     private String getServletName() {
-        return Strings.replace(packageName, ".", "-") + "-" + beanName;
+        return packageName.replace(".", "-") + "-" + beanName;
     }
 
     private XMLElement getServletMappingConfigXMLElement() {

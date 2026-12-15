@@ -36,6 +36,8 @@ public final class Processes {
     /** Time a process is given to exit after SIGTERM before it is killed with SIGKILL. */
     private static final Duration TERMINATION_GRACE = Duration.ofSeconds(15);
 
+    private Processes() { }
+
     /**
      * Result of a finished external process.
      *
@@ -43,6 +45,9 @@ public final class Processes {
      * @param lines    the lines the process wrote to stdout
      */
     public record Result(int exitCode, List<String> lines) {
+        /**
+         * @return true if the exit code is 0.
+         */
         public boolean success() {
             return exitCode == 0;
         }
@@ -50,6 +55,10 @@ public final class Processes {
 
     /** Thrown when an external process does not finish within its timeout. It has been terminated. */
     public static class ProcessTimeoutException extends RuntimeException {
+        /**
+         * @param cmd the command that timed out.
+         * @param timeout the timeout that expired.
+         */
         public ProcessTimeoutException(List<String> cmd, Duration timeout) {
             super("Process did not finish within " + timeout + " and was terminated: " + String.join(" ", cmd));
         }

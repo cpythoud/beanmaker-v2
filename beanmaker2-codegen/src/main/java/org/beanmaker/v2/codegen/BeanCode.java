@@ -42,7 +42,7 @@ public abstract class BeanCode extends BaseCode {
     }
 
     protected static String getLabelNamePrefix(String beanName, String packageName) {
-        return Strings.replace(packageName, ".", "-") + "-" + beanName;
+        return packageName.replace(".", "-") + "-" + beanName;
     }
 
     protected static String getParametersInstanceExpression(String beanName) {

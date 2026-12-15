@@ -191,7 +191,7 @@ public class HttpRequestParameters {
             for (Map.Entry<String, List<String>> entry: multiValueParameters.entrySet())
                 buf.append(entry.getKey())
                         .append(" = ")
-                        .append(Strings.concatWithSeparator(", ", entry.getValue()))
+                        .append(String.join(", ", entry.getValue()))
                         .append("\n");
             buf.append("\n");
         }

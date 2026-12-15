@@ -3,6 +3,16 @@ package org.beanmaker.v2.util;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Generates a JavaScript function that writes a mailto link with {@code document.write()}, the address being
+ * encoded as randomly decimal or hexadecimal character references, to hide it from e-mail harvesting robots.
+ * <p>
+ * The link text and the CSS class are inserted as is in the generated JavaScript and HTML: they must not come from
+ * untrusted input, and must not contain quotes.
+ * <p>
+ * Usage: {@code new MangledEmail.Builder(email, "writeContactEmail").setLinkText("Contact").build()}, then
+ * include {@link #getJavascriptFunction()} in the page and call the function where the link must appear.
+ */
 public class MangledEmail {
 
     private static final int VARNAME_LENGTH = 16;
@@ -91,14 +101,23 @@ public class MangledEmail {
         return codes;
     }
 
+    /**
+     * @return a script element containing the JavaScript function.
+     */
     public String getJavascriptFunction() {
         return javascriptFunction;
     }
 
+    /**
+     * @return the name of the JavaScript function.
+     */
     public String getJavascriptFunctionName() {
         return javascriptFunctionName;
     }
 
+    /**
+     * Builds a {@link MangledEmail}.
+     */
     public static class Builder {
 
         private final String email;
@@ -106,10 +125,18 @@ public class MangledEmail {
         private String linkText;
         private String cssClass;
 
+        /**
+         * Creates a Builder.
+         * @param email the address, validated with {@link EmailValidator#validate(String)}.
+         * @param functionName the name of the JavaScript function to generate; must be a valid JavaScript
+         *                     identifier.
+         * @throws NullPointerException if an argument is {@code null}.
+         * @throws IllegalArgumentException if the address is not valid or the function name is empty.
+         */
         public Builder(String email, String functionName) {
             if (email == null)
                 throw new NullPointerException("email cannot be null");
-            if (!Emails.validate(email))
+            if (!EmailValidator.validate(email))
                 throw new IllegalArgumentException("Not a valid email: " + email);
             if (functionName == null)
                 throw new NullPointerException("functionName cannot be null");
@@ -120,6 +147,11 @@ public class MangledEmail {
             this.functionName = functionName;
         }
 
+        /**
+         * Sets the text of the link (HTML is allowed); by default, the link text is the address itself.
+         * @param linkText the text of the link, not empty.
+         * @return this Builder.
+         */
         public Builder setLinkText(String linkText) {
             if (linkText == null)
                 throw new NullPointerException("linkText cannot be null");
@@ -130,11 +162,19 @@ public class MangledEmail {
             return this;
         }
 
+        /**
+         * Sets the CSS class of the link.
+         * @param cssClass the class, or {@code null} for none.
+         * @return this Builder.
+         */
         public Builder setCssClass(String cssClass) {
             this.cssClass = cssClass;
             return this;
         }
 
+        /**
+         * @return the MangledEmail.
+         */
         public MangledEmail build() {
             return new MangledEmail(email, functionName, linkText, cssClass);
         }

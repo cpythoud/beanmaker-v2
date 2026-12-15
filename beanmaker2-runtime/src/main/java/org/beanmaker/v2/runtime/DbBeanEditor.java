@@ -4,8 +4,6 @@ import org.beanmaker.v2.database.sql.DbTransaction;
 
 import org.beanmaker.v2.runtime.dbutil.Transactions;
 
-import org.beanmaker.v2.util.Types;
-
 import java.util.Collections;
 import java.util.List;
 
@@ -141,7 +139,7 @@ public abstract class DbBeanEditor implements DbBeanEditorInterface {
     }
 
     protected void checkVersionedBean() {
-        if (Types.implementsInterface(this, VersionedBean.class) && !(((VersionedBean) this).isLatestVersionedBean()))
+        if (this instanceof VersionedBean versionedBean && !versionedBean.isLatestVersionedBean())
             throw new IllegalStateException("Only latest version of versioned bean can be deleted");
     }
 

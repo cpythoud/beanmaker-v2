@@ -7,8 +7,12 @@ import java.util.List;
 /**
  * This class is used to validate timestamp input.
  * Its functions accept dates in various format and expect times as 24 hours daytime in hours, minutes and seconds.
- * Milliseconds are not supported. Please use the removeMillis static functions if you need to process timestamps strings with milliseconds.
+ * Fractions of seconds are not supported, except with the YYMD order (1 to 9 digits after a dot). Please use the
+ * removeMillis static functions if you need to process timestamps strings with milliseconds in other orders.
+ * The date and the time are separated by white space.
  * This class is mostly used in web applications.
+ * <p>
+ * <strong>Separators are regular expressions</strong> (see {@link Dates}): use {@code "\\."} for a dot.
  * @see SimpleInputDateFormat
  * @see SimpleInputTimeFormat
  */

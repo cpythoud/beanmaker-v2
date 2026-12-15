@@ -8,6 +8,8 @@ import java.util.List;
  * This class is used to validate time input.
  * Its functions expect a 24 hours daytime in hours, minutes and seconds. Milliseconds are not supported.
  * This class is mostly used in web applications.
+ * <p>
+ * <strong>Separators are regular expressions</strong> (see {@link Dates}): use {@code "\\."} for a dot.
  */
 public class SimpleInputTimeFormat {
 

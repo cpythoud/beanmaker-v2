@@ -17,6 +17,10 @@ public class JndiDataSourceFactory {
 
     private String jndiName;
 
+    /**
+     * Creates a factory; set the JNDI name with {@link #setJndiName(String)} before use.
+     */
+    public JndiDataSourceFactory() { }
 
     /**
      * Sets the JNDI name for the data source lookup.

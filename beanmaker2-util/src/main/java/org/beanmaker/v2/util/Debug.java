@@ -5,8 +5,9 @@ import java.io.PrintStream;
 /**
  * This class provides debugging utilities.
  */
-public class Debug {
+public final class Debug {
 
+    private Debug() { }
 
     /**
      * Prints the trust/key store path.
