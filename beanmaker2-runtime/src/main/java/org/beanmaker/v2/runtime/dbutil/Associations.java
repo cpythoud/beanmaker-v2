@@ -11,10 +11,23 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Optional;
 
+/**
+ * Functions for association tables, which pair the IDs of two beans in two fields.
+ * <p>
+ * Table and field names are inserted into the SQL as is: they must not come from user input.
+ */
 public final class Associations {
 
     private Associations() { }
 
+    /**
+     * Checks whether a bean appears in an association table.
+     * @param pairingTable the association table.
+     * @param field the field that contains the ID of the bean.
+     * @param idBean the ID of the bean.
+     * @param dbExecutor the database access or transaction.
+     * @return true if at least one row contains the ID.
+     */
     public static boolean hasItem(String pairingTable, String field, long idBean, DbExecutor dbExecutor) {
         return dbExecutor.processQuery(
                 "SELECT " + field + " FROM " + pairingTable + " WHERE " + field + "=?",
@@ -23,6 +36,14 @@ public final class Associations {
         );
     }
 
+    /**
+     * Counts the rows of an association table that contain the ID of a bean.
+     * @param pairingTable the association table.
+     * @param field the field that contains the ID of the bean.
+     * @param idBean the ID of the bean.
+     * @param dbExecutor the database access or transaction.
+     * @return the number of rows.
+     */
     public static int getItemCount(String pairingTable, String field, long idBean, DbExecutor dbExecutor) {
         return dbExecutor.processQuery(
                 "SELECT COUNT(" + field + ") FROM " + pairingTable + " WHERE " + field + "=?",
@@ -34,6 +55,16 @@ public final class Associations {
         );
     }
 
+    /**
+     * Checks whether two beans are paired in an association table.
+     * @param pairingTable the association table.
+     * @param field1 the field of the first bean.
+     * @param field2 the field of the second bean.
+     * @param idBean1 the ID of the first bean.
+     * @param idBean2 the ID of the second bean.
+     * @param dbExecutor the database access or transaction.
+     * @return true if the pair exists.
+     */
     public static boolean arePaired(
             String pairingTable,
             String field1,
@@ -52,6 +83,16 @@ public final class Associations {
         );
     }
 
+    /**
+     * Checks whether two beans are paired in an association table.
+     * @param pairingTable the association table.
+     * @param field1 the field of the first bean.
+     * @param field2 the field of the second bean.
+     * @param bean1 the first bean.
+     * @param bean2 the second bean.
+     * @param dbExecutor the database access or transaction.
+     * @return true if the pair exists.
+     */
     public static boolean arePaired(
             String pairingTable,
             String field1,
@@ -67,6 +108,16 @@ public final class Associations {
         return "REPLACE INTO " + table + " (" + field1 + ", " + field2 + ") VALUES (?, ?)";
     }
 
+    /**
+     * Pairs two beans in an association table, with a {@code REPLACE INTO} statement (MySQL), so that an existing
+     * pair does not cause an error if the table has a unique key on the two fields.
+     * @param table the association table.
+     * @param field1 the field of the first bean.
+     * @param field2 the field of the second bean.
+     * @param id1 the ID of the first bean.
+     * @param id2 the ID of the second bean.
+     * @param dbExecutor the database access or transaction.
+     */
     public static void createAssociation(
             String table,
             String field1,
@@ -84,6 +135,16 @@ public final class Associations {
         );
     }
 
+    /**
+     * Pairs two beans in an association table.
+     * @param table the association table.
+     * @param field1 the field of the first bean.
+     * @param field2 the field of the second bean.
+     * @param bean1 the first bean.
+     * @param bean2 the second bean.
+     * @param dbExecutor the database access or transaction.
+     * @see #createAssociation(String, String, String, long, long, DbExecutor)
+     */
     public static void createAssociation(
             String table,
             String field1,
@@ -99,6 +160,15 @@ public final class Associations {
         return "DELETE FROM " + table + " WHERE " + field1 + "=? AND " + field2 + "=?";
     }
 
+    /**
+     * Removes the pair of two beans from an association table.
+     * @param table the association table.
+     * @param field1 the field of the first bean.
+     * @param field2 the field of the second bean.
+     * @param id1 the ID of the first bean.
+     * @param id2 the ID of the second bean.
+     * @param dbExecutor the database access or transaction.
+     */
     public static void removeAssociation(
             String table,
             String field1,
@@ -116,6 +186,15 @@ public final class Associations {
         );
     }
 
+    /**
+     * Removes the pair of two beans from an association table.
+     * @param table the association table.
+     * @param field1 the field of the first bean.
+     * @param field2 the field of the second bean.
+     * @param bean1 the first bean.
+     * @param bean2 the second bean.
+     * @param dbExecutor the database access or transaction.
+     */
     public static void removeAssociation(
             String table,
             String field1,
@@ -127,6 +206,14 @@ public final class Associations {
         removeAssociation(table, field1, field2, bean1.getId(), bean2.getId(), dbExecutor);
     }
 
+    /**
+     * Checks whether a bean appears in an association table.
+     * @param table the association table.
+     * @param field the field that contains the ID of the bean.
+     * @param id the ID of the bean.
+     * @param dbExecutor the database access or transaction.
+     * @return true if at least one row contains the ID.
+     */
     public static boolean associationExists(String table, String field, long id, DbExecutor dbExecutor) {
         return dbExecutor.processQuery(
                 "SELECT " + field + " FROM " + table + " WHERE " + field + "=?",
@@ -135,10 +222,30 @@ public final class Associations {
         );
     }
 
+    /**
+     * Checks whether a bean appears in an association table.
+     * @param table the association table.
+     * @param field the field that contains the ID of the bean.
+     * @param bean the bean.
+     * @param dbExecutor the database access or transaction.
+     * @return true if at least one row contains the ID of the bean.
+     */
     public static boolean associationExists(String table, String field, DbBeanInterface bean, DbExecutor dbExecutor) {
         return associationExists(table, field, bean.getId(), dbExecutor);
     }
 
+    /**
+     * Returns the bean of a table that references another bean.
+     * @param table the table of the returned bean.
+     * @param referenceIdField the field of the table that references the other bean.
+     * @param referencedBean the referenced bean.
+     * @param returnedBean any instance of the class of the returned bean: only its class is used.
+     * @param dbExecutor the database access or transaction.
+     * @param <T> the type of the referenced bean.
+     * @param <A> the type of the returned bean.
+     * @return the bean, or an empty Optional if there is none.
+     * @throws IllegalStateException if several records reference the bean.
+     */
     public static <T extends DbBeanInterface, A extends DbBeanInterface> Optional<A> getAssociatedBean(
             String table,
             String referenceIdField,
@@ -149,6 +256,17 @@ public final class Associations {
         return getAssociatedBean(table, referenceIdField, referencedBean.getId(), returnedBean, dbExecutor);
     }
 
+    /**
+     * Returns the bean of a table that references another bean.
+     * @param table the table of the returned bean.
+     * @param referenceIdField the field of the table that references the other bean.
+     * @param idReferencedBean the ID of the referenced bean.
+     * @param returnedBean any instance of the class of the returned bean: only its class is used.
+     * @param dbExecutor the database access or transaction.
+     * @param <A> the type of the returned bean.
+     * @return the bean, or an empty Optional if there is none.
+     * @throws IllegalStateException if several records reference the bean.
+     */
     public static <A extends DbBeanInterface> Optional<A> getAssociatedBean(
             String table,
             String referenceIdField,
@@ -164,6 +282,16 @@ public final class Associations {
         );
     }
 
+    /**
+     * Returns the bean selected by a query.
+     * @param query the query, whose first column is the ID of the bean.
+     * @param querySetup sets the parameters of the query.
+     * @param returnedBean any instance of the class of the returned bean: only its class is used.
+     * @param dbExecutor the database access or transaction.
+     * @param <A> the type of the returned bean.
+     * @return the bean, or an empty Optional if the query returns no row.
+     * @throws IllegalStateException if the query returns more than one row.
+     */
     public static <A extends DbBeanInterface> Optional<A> getAssociatedBean(
             String query,
             DbQuerySetup querySetup,
@@ -173,6 +301,14 @@ public final class Associations {
         return SingleElements.getBean(query, querySetup, returnedBean.getClass(), dbExecutor);
     }
 
+    /**
+     * Checks whether a bean appears in at least one of several association tables.
+     * @param tables the association tables.
+     * @param field the field that contains the ID of the bean, the same in every table.
+     * @param id the ID of the bean.
+     * @param dbExecutor the database access or transaction.
+     * @return true if a table contains the ID.
+     */
     public static boolean associationExists(Collection<String> tables, String field, long id, DbExecutor dbExecutor) {
         for (String table: tables)
             if (associationExists(table, field, id, dbExecutor))
@@ -181,6 +317,14 @@ public final class Associations {
         return false;
     }
 
+    /**
+     * Checks whether a bean appears in at least one of several association tables.
+     * @param tables the association tables.
+     * @param field the field that contains the ID of the bean, the same in every table.
+     * @param bean the bean.
+     * @param dbExecutor the database access or transaction.
+     * @return true if a table contains the ID of the bean.
+     */
     public static boolean associationExists(
             Collection<String> tables,
             String field,
@@ -190,10 +334,26 @@ public final class Associations {
         return associationExists(tables, field, bean.getId(), dbExecutor);
     }
 
+    /**
+     * Checks whether a bean appears in at least one of several association tables.
+     * @param field the field that contains the ID of the bean, the same in every table.
+     * @param id the ID of the bean.
+     * @param dbExecutor the database access or transaction.
+     * @param tables the association tables.
+     * @return true if a table contains the ID.
+     */
     public static boolean associationExists(String field, long id, DbExecutor dbExecutor, String... tables) {
         return associationExists(Arrays.asList(tables), field, id, dbExecutor);
     }
 
+    /**
+     * Checks whether a bean appears in at least one of several association tables.
+     * @param field the field that contains the ID of the bean, the same in every table.
+     * @param bean the bean.
+     * @param dbExecutor the database access or transaction.
+     * @param tables the association tables.
+     * @return true if a table contains the ID of the bean.
+     */
     public static boolean associationExists(String field, DbBeanInterface bean, DbExecutor dbExecutor, String... tables) {
         return associationExists(Arrays.asList(tables), field, bean.getId(), dbExecutor);
     }

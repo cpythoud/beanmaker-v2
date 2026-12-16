@@ -10,6 +10,9 @@ import java.sql.Timestamp;
 
 import java.util.Map;
 
+/**
+ * A record of a CSV file: its values by column name, and its line number for error messages.
+ */
 public class DataEntry {
 
     private final long lineNumber;
@@ -20,10 +23,19 @@ public class DataEntry {
         this.data = data;
     }
 
+    /**
+     * {@return the line number of the record in the file}
+     */
     public long getLineNumber() {
         return lineNumber;
     }
 
+    /**
+     * Returns the text of a column.
+     * @param header the name of the column.
+     * @return the text, or null if it is empty.
+     * @throws IllegalArgumentException if the column does not exist.
+     */
     public String getStringValue(String header) {
         String result = data.get(header);
 
@@ -36,6 +48,12 @@ public class DataEntry {
         return result;
     }
 
+    /**
+     * Returns the ID of a bean in a column.
+     * @param header the name of the column.
+     * @return the ID, or 0 if the column does not exist.
+     * @throws NumberFormatException if the value is not a number, including when it is empty.
+     */
     public long getBeanId(String header) {
         String value = data.get(header);
         if (value == null)
@@ -44,6 +62,12 @@ public class DataEntry {
         return Long.parseLong(value);
     }
 
+    /**
+     * Returns the value of a column as a Long.
+     * @param header the name of the column.
+     * @return the value, or null if the column does not exist.
+     * @throws IllegalArgumentException if the value is not a number, including when it is empty.
+     */
     public Long getLongValue(String header) {
         String value = data.get(header);
         if (value == null)
@@ -57,6 +81,15 @@ public class DataEntry {
         }
     }
 
+    /**
+     * Returns the value of a column as a Boolean. The texts are compared to the mappings with their case.
+     * @param header the name of the column.
+     * @param booleanMappings the boolean values, by text.
+     * @param lenientParsing true to read texts that are not in the mappings as false.
+     * @return the value, or null if the text is empty.
+     * @throws IllegalArgumentException if the column does not exist, or if the text is not in the mappings and the
+     *         parsing is not lenient.
+     */
     public Boolean getBooleanValue(String header, Map<String, Boolean> booleanMappings, boolean lenientParsing) {
         String value = getStringValue(header);
         if (value == null)
@@ -69,6 +102,12 @@ public class DataEntry {
         return result != null ? result : false;
     }
 
+    /**
+     * Returns the value of a column as an Integer.
+     * @param header the name of the column.
+     * @return the value, or null if the text is empty.
+     * @throws IllegalArgumentException if the column does not exist or the value is not a number.
+     */
     public Integer getIntegerValue(String header) {
         String value = getStringValue(header);
         if (value == null)
@@ -82,6 +121,13 @@ public class DataEntry {
         }
     }
 
+    /**
+     * Returns the value of a column as a decimal value.
+     * @param header the name of the column.
+     * @param parser parses the text.
+     * @return the value, or null if the text is empty.
+     * @throws IllegalArgumentException if the column does not exist or the value cannot be parsed.
+     */
     public DecimalValue getDecimalValue(String header, DecimalValueParser parser) {
         String value = getStringValue(header);
         if (value == null)
@@ -97,18 +143,39 @@ public class DataEntry {
 
     // TODO: code other data types (numeric, bean reference, etc.)
 
+    /**
+     * Returns the value of a column as a date. Not implemented yet.
+     * @param header the name of the column.
+     * @return never returns.
+     * @throws UnsupportedOperationException always.
+     */
     public Date getDateValue(String header) {
         throw new UnsupportedOperationException("Parsing date values not implemented yet.");
     }
 
+    /**
+     * Returns the value of a column as a time. Not implemented yet.
+     * @param header the name of the column.
+     * @return never returns.
+     * @throws UnsupportedOperationException always.
+     */
     public Time getTimeValue(String header) {
         throw new UnsupportedOperationException("Parsing time values not implemented yet.");
     }
 
+    /**
+     * Returns the value of a column as a timestamp. Not implemented yet.
+     * @param header the name of the column.
+     * @return never returns.
+     * @throws UnsupportedOperationException always.
+     */
     public Timestamp getTimestampValue(String header) {
         throw new UnsupportedOperationException("Parsing timestamp values not implemented yet.");
     }
 
+    /**
+     * {@return the line number and the values of the record, for debugging}
+     */
     @Override
     public String toString() {
         return "DataEntry{" +

@@ -14,10 +14,27 @@ import java.sql.SQLException;
 
 import java.util.Optional;
 
+/**
+ * Functions that read a single bean, editor or ID from a query whose first column is an ID.
+ * <p>
+ * The query must return at most one row: no row (or an ID of 0) gives an empty result, more than one row an
+ * {@link IllegalStateException}. When the {@link DbExecutor} is a {@link DbTransaction}, beans and editors are
+ * loaded inside it.
+ */
 public final class SingleElements {
 
     private SingleElements() { }
 
+    /**
+     * Returns the bean selected by a query.
+     * @param query the query.
+     * @param querySetup sets the parameters of the query.
+     * @param beanClass the class of the bean, which must have a constructor (long) or (long, DbTransaction).
+     * @param dbExecutor the database access or transaction.
+     * @param <B> the type of the bean.
+     * @return the bean, or an empty Optional if the query returns no row.
+     * @throws IllegalStateException if the query returns more than one row.
+     */
     public static <B extends DbBeanInterface> Optional<B> getBean(
             String query,
             DbQuerySetup querySetup,
@@ -35,6 +52,15 @@ public final class SingleElements {
         );
     }
 
+    /**
+     * Returns the bean selected by a query without parameters.
+     * @param query the query.
+     * @param beanClass the class of the bean, which must have a constructor (long) or (long, DbTransaction).
+     * @param dbExecutor the database access or transaction.
+     * @param <B> the type of the bean.
+     * @return the bean, or an empty Optional if the query returns no row.
+     * @throws IllegalStateException if the query returns more than one row.
+     */
     public static <B extends DbBeanInterface> Optional<B> getBean(
             String query,
             Class<? extends DbBeanInterface> beanClass,
@@ -43,6 +69,15 @@ public final class SingleElements {
         return getBean(DbQuery.of(query), beanClass, dbExecutor);
     }
 
+    /**
+     * Returns the bean selected by a secure query.
+     * @param query the query.
+     * @param beanClass the class of the bean, which must have a constructor (long) or (long, DbTransaction).
+     * @param dbExecutor the database access or transaction.
+     * @param <B> the type of the bean.
+     * @return the bean, or an empty Optional if the query returns no row.
+     * @throws IllegalStateException if the query returns more than one row.
+     */
     public static <B extends DbBeanInterface> Optional<B> getBean(
             SecureQuery query,
             Class<? extends DbBeanInterface> beanClass,
@@ -51,6 +86,15 @@ public final class SingleElements {
         return getBean(DbQuery.of(query), beanClass, dbExecutor);
     }
 
+    /**
+     * Returns the bean selected by a query.
+     * @param query the query, with its parameters.
+     * @param beanClass the class of the bean, which must have a constructor (long) or (long, DbTransaction).
+     * @param dbExecutor the database access or transaction.
+     * @param <B> the type of the bean.
+     * @return the bean, or an empty Optional if the query returns no row.
+     * @throws IllegalStateException if the query returns more than one row.
+     */
     public static <B extends DbBeanInterface> Optional<B> getBean(
             DbQuery query,
             Class<? extends DbBeanInterface> beanClass,
@@ -82,6 +126,16 @@ public final class SingleElements {
         return Beans.createBean(beanClass, id);
     }
 
+    /**
+     * Loads the bean selected by a query into an editor.
+     * @param query the query.
+     * @param querySetup sets the parameters of the query.
+     * @param returnedEditor the editor in which the bean is loaded.
+     * @param dbExecutor the database access or transaction.
+     * @param <E> the type of the editor.
+     * @return the editor, or an empty Optional if the query returns no row.
+     * @throws IllegalStateException if the query returns more than one row.
+     */
     public static <E extends DbBeanEditorInterface> Optional<E> getEditor(
             String query,
             DbQuerySetup querySetup,
@@ -91,6 +145,16 @@ public final class SingleElements {
         return getEditor(DbQuery.of(query), querySetup, returnedEditor, dbExecutor);
     }
 
+    /**
+     * Loads the bean selected by a secure query into an editor.
+     * @param query the query.
+     * @param querySetup sets the parameters of the query.
+     * @param returnedEditor the editor in which the bean is loaded.
+     * @param dbExecutor the database access or transaction.
+     * @param <E> the type of the editor.
+     * @return the editor, or an empty Optional if the query returns no row.
+     * @throws IllegalStateException if the query returns more than one row.
+     */
     public static <E extends DbBeanEditorInterface> Optional<E> getEditor(
             SecureQuery query,
             DbQuerySetup querySetup,
@@ -100,6 +164,16 @@ public final class SingleElements {
         return getEditor(DbQuery.of(query), querySetup, returnedEditor, dbExecutor);
     }
 
+    /**
+     * Loads the bean selected by a query into an editor.
+     * @param query the query.
+     * @param querySetup sets the parameters of the query.
+     * @param returnedEditor the editor in which the bean is loaded.
+     * @param dbExecutor the database access or transaction.
+     * @param <E> the type of the editor.
+     * @return the editor, or an empty Optional if the query returns no row.
+     * @throws IllegalStateException if the query returns more than one row.
+     */
     public static <E extends DbBeanEditorInterface> Optional<E> getEditor(
             DbQuery query,
             DbQuerySetup querySetup,
@@ -149,14 +223,38 @@ public final class SingleElements {
         return id;
     }
 
+    /**
+     * Returns the ID selected by a query.
+     * @param query the query.
+     * @param querySetup sets the parameters of the query.
+     * @param dbExecutor the database access or transaction.
+     * @return the ID, or 0 if the query returns no row.
+     * @throws IllegalStateException if the query returns more than one row.
+     */
     public static long getID(String query, DbQuerySetup querySetup, DbExecutor dbExecutor) {
         return getID(DbQuery.of(query), querySetup, dbExecutor);
     }
 
+    /**
+     * Returns the ID selected by a secure query.
+     * @param query the query.
+     * @param querySetup sets the parameters of the query.
+     * @param dbExecutor the database access or transaction.
+     * @return the ID, or 0 if the query returns no row.
+     * @throws IllegalStateException if the query returns more than one row.
+     */
     public static long getID(SecureQuery query, DbQuerySetup querySetup, DbExecutor dbExecutor) {
         return getID(DbQuery.of(query), querySetup, dbExecutor);
     }
 
+    /**
+     * Returns the ID selected by a query.
+     * @param query the query.
+     * @param querySetup sets the parameters of the query.
+     * @param dbExecutor the database access or transaction.
+     * @return the ID, or 0 if the query returns no row.
+     * @throws IllegalStateException if the query returns more than one row.
+     */
     public static long getID(DbQuery query, DbQuerySetup querySetup, DbExecutor dbExecutor) {
         return dbExecutor.processQuery(
                 query,

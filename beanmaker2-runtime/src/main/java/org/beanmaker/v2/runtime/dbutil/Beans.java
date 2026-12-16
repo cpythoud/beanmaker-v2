@@ -9,6 +9,12 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 
+/**
+ * Creates beans and editors by reflection, from their class and ID.
+ * <p>
+ * Any exception thrown while looking for the constructor or by the constructor itself is wrapped in a
+ * {@link RuntimeException}.
+ */
 public class Beans {
 
     private static final MethodHandles.Lookup LOOKUP = MethodHandles.lookup();
@@ -19,6 +25,14 @@ public class Beans {
 
     private Beans() { }
 
+    /**
+     * Creates a bean with its constructor (long).
+     * @param beanClass the class of the bean.
+     * @param id the ID of the bean.
+     * @param <B> the type of the bean.
+     * @return the bean, or null if id is 0.
+     * @throws IllegalArgumentException if id is negative.
+     */
     @SuppressWarnings("unchecked")
     public static <B extends DbBeanInterface> B createBean(Class<? extends DbBeanInterface> beanClass, long id) {
         if (id < 0)
@@ -34,6 +48,15 @@ public class Beans {
         }
     }
 
+    /**
+     * Creates a bean with its constructor (long, DbTransaction).
+     * @param beanClass the class of the bean.
+     * @param id the ID of the bean.
+     * @param transaction the transaction.
+     * @param <B> the type of the bean.
+     * @return the bean, or null if id is 0.
+     * @throws IllegalArgumentException if id is negative.
+     */
     @SuppressWarnings("unchecked")
     public static <B extends DbBeanInterface> B createBean(
             Class<? extends DbBeanInterface> beanClass,
@@ -54,6 +77,12 @@ public class Beans {
         }
     }
 
+    /**
+     * Creates a new editor with its no-argument constructor.
+     * @param beanClass the class of the editor.
+     * @param <E> the type of the editor.
+     * @return the editor.
+     */
     @SuppressWarnings("unchecked")
     public static <E extends DbBeanEditor> E createEditor(Class<? extends DbBeanEditor> beanClass) {
         try {
@@ -64,6 +93,14 @@ public class Beans {
         }
     }
 
+    /**
+     * Creates an editor on an existing bean with its constructor (long).
+     * @param beanClass the class of the editor.
+     * @param id the ID of the bean.
+     * @param <E> the type of the editor.
+     * @return the editor, or null if id is 0.
+     * @throws IllegalArgumentException if id is negative.
+     */
     @SuppressWarnings("unchecked")
     public static <E extends DbBeanEditor> E createEditor(Class<? extends DbBeanEditor> beanClass, long id) {
         if (id < 0)
@@ -79,6 +116,15 @@ public class Beans {
         }
     }
 
+    /**
+     * Creates an editor on an existing bean with its constructor (long, DbTransaction).
+     * @param beanClass the class of the editor.
+     * @param id the ID of the bean.
+     * @param transaction the transaction.
+     * @param <E> the type of the editor.
+     * @return the editor, or null if id is 0.
+     * @throws IllegalArgumentException if id is negative.
+     */
     @SuppressWarnings("unchecked")
     public static <E extends DbBeanEditor> E createEditor(
             Class<? extends DbBeanEditor> beanClass,

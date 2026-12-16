@@ -1,3 +1,7 @@
+/**
+ * Beanmaker runtime: the classes that generated beans extend or use, to read, edit and validate data and to build
+ * HTML forms and tables. See package {@link org.beanmaker.v2.runtime}.
+ */
 @SuppressWarnings("module")
 module org.beanmaker.v2.runtime {
     requires java.sql;

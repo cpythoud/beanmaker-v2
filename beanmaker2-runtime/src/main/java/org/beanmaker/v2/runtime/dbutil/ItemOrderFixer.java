@@ -7,6 +7,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * Renumbers the item order of the records of a table from 1, without gaps, keeping their current order: inside
+ * each group of records that share the same value of a secondary field if there is one (NULL being a group of its
+ * own).
+ * <p>
+ * The IDs are read when the object is created; {@link #fixOrder()} writes the new orders.
+ */
 public class ItemOrderFixer {
 
     private final DbTransaction transaction;
@@ -15,10 +22,21 @@ public class ItemOrderFixer {
 
     private final List<List<Long>> idLists = new ArrayList<>();
 
+    /**
+     * Prepares the renumbering of a table without secondary field.
+     * @param transaction the transaction, committed by {@link #fixOrder()}.
+     * @param tableName the name of the table.
+     */
     public ItemOrderFixer(DbTransaction transaction, String tableName) {
         this(transaction, tableName, null);
     }
 
+    /**
+     * Prepares the renumbering of a table.
+     * @param transaction the transaction, committed by {@link #fixOrder()}.
+     * @param tableName the name of the table.
+     * @param secondaryField the secondary field that defines the groups, or null for none.
+     */
     public ItemOrderFixer(DbTransaction transaction, String tableName, String secondaryField) {
         this.transaction = transaction;
         this.tableName = tableName;
@@ -77,6 +95,9 @@ public class ItemOrderFixer {
         );
     }
 
+    /**
+     * Writes the new item orders and commits the transaction. The transaction is not rolled back on error.
+     */
     public void fixOrder() {
         for (var idList: idLists)
             fixOrder(idList);
