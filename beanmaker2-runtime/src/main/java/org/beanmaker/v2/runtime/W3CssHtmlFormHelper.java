@@ -14,6 +14,12 @@ import org.beanmaker.v2.codegen.html.util.CssClasses;
 
 import org.beanmaker.v2.util.Strings;
 
+/**
+ * An {@link HtmlFormHelper} for the W3.CSS framework.
+ * <p>
+ * Horizontal and inline forms are created like normal forms, and file fields are not implemented:
+ * {@link #getFileField(HFHParameters)} throws an {@link UnsupportedOperationException}.
+ */
 public class W3CssHtmlFormHelper extends AbstractHtmlFormHelper {
 
     @Override
@@ -43,11 +49,23 @@ public class W3CssHtmlFormHelper extends AbstractHtmlFormHelper {
         return getForm(beanName, id);
     }
 
+    /**
+     * Same as {@link #getForm(String, String)}: W3.CSS forms have no horizontal layout.
+     * @param beanName the name of the bean.
+     * @param idOrSid the ID or SID of the bean.
+     * @return the form.
+     */
     @Override
     public FormTag getHorizontalForm(String beanName, String idOrSid) {
         return getForm(beanName, idOrSid);
     }
 
+    /**
+     * Same as {@link #getForm(String, String)}: W3.CSS forms have no inline layout.
+     * @param beanName the name of the bean.
+     * @param idOrSid the ID or SID of the bean.
+     * @return the form.
+     */
     @Override
     public FormTag getInlineForm(String beanName, String idOrSid) {
         return getForm(beanName, idOrSid);
@@ -134,11 +152,23 @@ public class W3CssHtmlFormHelper extends AbstractHtmlFormHelper {
                 .name(name);
     }
 
+    /**
+     * Not implemented.
+     * @param params not used.
+     * @return never returns.
+     * @throws UnsupportedOperationException always.
+     */
     @Override
     public Tag<?> getFileField(HFHParameters params) {
         throw new UnsupportedOperationException("getFileField(HFHParameters)"); // TODO: IMPLEMENT
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * The button has the classes {@code w3-button w3-teal w3-margin-top w3-margin-bottom}, unless extraCssClasses is
+     * not empty, in which case it replaces them.
+     */
     @Override
     public ButtonTag getSubmitButtonTag(HFHParameters params, String extraCssClasses) {
         var actualParams = new HFHParameters(params)

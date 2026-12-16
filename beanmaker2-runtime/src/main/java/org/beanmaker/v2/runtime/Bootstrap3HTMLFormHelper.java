@@ -20,6 +20,17 @@ import org.beanmaker.v2.util.Strings;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * An {@link HtmlFormHelper} for Bootstrap 3, with support for inline and horizontal forms, file uploads, yes/no
+ * radio buttons, text labels and fractions.
+ * <p>
+ * It is the historical default: {@link BaseHTMLView} uses it when nothing else is configured. New applications
+ * should prefer {@link Bootstrap5HTMLFormHelper}.
+ * <p>
+ * File fields need the client-side code of {@code beanmaker.file-upload.css} and the runtime JavaScript: the file
+ * input is hidden behind an upload button (a label), the name of the current file is displayed beside it, with a
+ * "remove" element.
+ */
 public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
 
     private String htmlFormAction = null;
@@ -42,22 +53,41 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
 
     private boolean displayROFilesAsLinks = false;
 
+    /**
+     * {@return the form action stored in the helper; not used to create forms}
+     */
     public String getHtmlFormAction() {
         return htmlFormAction;
     }
 
+    /**
+     * Stores a form action. It is not used to create forms.
+     * @param htmlFormAction the action.
+     */
     public void setHtmlFormAction(String htmlFormAction) {
         this.htmlFormAction = htmlFormAction;
     }
 
+    /**
+     * {@return the encoding stored in the helper; not used to create forms}
+     */
     public String getDefaultEncoding() {
         return defaultEncoding;
     }
 
+    /**
+     * Stores an encoding. It is not used to create forms.
+     * @param defaultEncoding the encoding.
+     */
     public void setDefaultEncoding(String defaultEncoding) {
         this.defaultEncoding = defaultEncoding;
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * An inline form is not horizontal; leaving inline mode also leaves the "inline without labels" mode.
+     */
     @Override
     public void setInline(boolean inline) {
         super.setInline(inline);
@@ -67,6 +97,11 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
             inlineWithoutLabels = false;
     }
 
+    /**
+     * Sets the "inline without labels" mode, which also turns inline mode on. The mode is recorded, but the elements
+     * are currently created with their labels.
+     * @param inlineWithoutLabels true to turn the mode on.
+     */
     public void setInlineWithoutLabels(boolean inlineWithoutLabels) {
         this.inlineWithoutLabels = inlineWithoutLabels;
         if (inlineWithoutLabels) {
@@ -75,10 +110,18 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
         }
     }
 
+    /**
+     * {@return true if the helper is in "inline without labels" mode}
+     */
     public boolean isInlineWithoutLabels() {
         return inlineWithoutLabels;
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * A horizontal form is not inline.
+     */
     @Override
     public void setHorizontal(boolean horizontal) {
         super.setHorizontal(horizontal);
@@ -90,6 +133,15 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
 
     private static final List<String> BOOTSTRAP_SIZES = List.of("xs", "sm", "md", "lg");
 
+    /**
+     * Sets the grid columns of horizontal forms and turns horizontal mode on.
+     * @param horizontalSizeShift the Bootstrap size from which the label and the field are side by side: xs, sm, md or
+     *                            lg; sm by default.
+     * @param horizontalLabelWidth the number of columns of the labels, 4 by default.
+     * @param horizontalFieldWidth the number of columns of the fields, 8 by default.
+     * @throws IllegalArgumentException if the size is unknown, or if the widths are not between 0 and 12 or add up to
+     *                                  more than 12.
+     */
     public void setHorizontalFormParameters(
             String horizontalSizeShift,
             int horizontalLabelWidth,
@@ -114,82 +166,152 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
         setHorizontal(true);
     }
 
+    /**
+     * {@return the Bootstrap size from which the label and the field of a horizontal form are side by side}
+     */
     public String getHorizontalSizeShift() {
         return horizontalSizeShift;
     }
 
+    /**
+     * {@return the number of grid columns of the labels of a horizontal form}
+     */
     public int getHorizontalLabelWidth() {
         return horizontalLabelWidth;
     }
 
+    /**
+     * {@return the number of grid columns of the fields of a horizontal form}
+     */
     public int getHorizontalFieldWidth() {
         return horizontalFieldWidth;
     }
 
+    /**
+     * Sets the text of the upload button of file fields.
+     * @param uploadButtonLabel the text, "Upload" by default.
+     */
     public void setUploadButtonLabel(String uploadButtonLabel) {
         this.uploadButtonLabel = uploadButtonLabel;
     }
 
+    /**
+     * Sets the CSS classes of the upload button of file fields.
+     * @param uploadButtonCssClasses the CSS classes, "btn btn-default btn-sm" by default.
+     */
     public void setUploadButtonCssClasses(String uploadButtonCssClasses) {
         this.uploadButtonCssClasses = uploadButtonCssClasses;
     }
 
+    /**
+     * Same as {@link #useRequiredInHtml(boolean)}, with a JavaBean-style name.
+     * @param useRequiredInHtml true to add the HTML attribute {@code required} to required fields.
+     */
     public void setUseRequiredInHtml(boolean useRequiredInHtml) {
         useRequiredInHtml(useRequiredInHtml);
     }
 
+    /**
+     * Sets the text displayed by a file field that has no file.
+     * @param uploadNoFileLabel the text, "(no file)" by default.
+     */
     public void setUploadNoFileLabel(String uploadNoFileLabel) {
         this.uploadNoFileLabel = uploadNoFileLabel;
     }
 
+    /**
+     * Sets the CSS classes of the element that displays the name of the current file.
+     * @param uploadFilenameDisplayCssClasses the CSS classes, "file-display" by default.
+     */
     public void setUploadFilenameDisplayCssClasses(String uploadFilenameDisplayCssClasses) {
         this.uploadFilenameDisplayCssClasses = uploadFilenameDisplayCssClasses;
     }
 
+    /**
+     * Sets the text of the element that removes the current file.
+     * @param uploadRemoveFileLabel the text, empty by default (an icon is used).
+     */
     public void setUploadRemoveFileLabel(String uploadRemoveFileLabel) {
         this.uploadRemoveFileLabel = uploadRemoveFileLabel;
     }
 
+    /**
+     * Sets the CSS classes of the element that removes the current file.
+     * @param uploadRemoveFileCssClasses the CSS classes, a Glyphicons "remove" icon by default.
+     */
     public void setUploadRemoveFileCssClasses(String uploadRemoveFileCssClasses) {
         this.uploadRemoveFileCssClasses = uploadRemoveFileCssClasses;
     }
 
+    /**
+     * Sets the title (tooltip) of the element that removes the current file.
+     * @param uploadRemoveFileTitle the title, "Remove file" by default.
+     */
     public void setUploadRemoveFileTitle(String uploadRemoveFileTitle) {
         this.uploadRemoveFileTitle = uploadRemoveFileTitle;
     }
 
+    /**
+     * {@return the text of the upload button of file fields}
+     */
     public String getUploadButtonLabel() {
         return uploadButtonLabel;
     }
 
+    /**
+     * {@return the CSS classes of the upload button of file fields}
+     */
     public String getUploadButtonCssClasses() {
         return uploadButtonCssClasses;
     }
 
+    /**
+     * {@return the text displayed by a file field that has no file}
+     */
     public String getUploadNoFileLabel() {
         return uploadNoFileLabel;
     }
 
+    /**
+     * {@return the CSS classes of the element that displays the name of the current file}
+     */
     public String getUploadFilenameDisplayCssClasses() {
         return uploadFilenameDisplayCssClasses;
     }
 
+    /**
+     * {@return the text of the element that removes the current file}
+     */
     public String getUploadRemoveFileLabel() {
         return uploadRemoveFileLabel;
     }
 
+    /**
+     * {@return the CSS classes of the element that removes the current file}
+     */
     public String getUploadRemoveFileCssClasses() {
         return uploadRemoveFileCssClasses;
     }
 
+    /**
+     * {@return the title of the element that removes the current file}
+     */
     public String getUploadRemoveFileTitle() {
         return uploadRemoveFileTitle;
     }
 
+    /**
+     * Sets whether the file fields of read-only forms are displayed as links to the file, when the parameters provide
+     * one ({@link HFHParameters#setCurrentFileLink(org.beanmaker.v2.codegen.html.Tag)}).
+     * @param displayROFilesAsLinks true to display links; false by default (read-only text inputs).
+     */
     public void setDisplayROFilesAsLinks(boolean displayROFilesAsLinks) {
         this.displayROFilesAsLinks = displayROFilesAsLinks;
     }
 
+    /**
+     * {@return true if the file fields of read-only forms are displayed as links}
+     */
     public boolean isDisplayROFilesAsLinks() {
         return displayROFilesAsLinks;
     }
@@ -200,6 +322,11 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
         inlineWithoutLabels = false;
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Unlike the other functions that create forms, this deprecated function does not set the CSS classes of the form.
+     */
     @Override
     @Deprecated
     public FormTag getForm(String beanName, long id) {
@@ -231,11 +358,26 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
         return form.cssClass(getFormCssClasses(beanName));
     }
 
+    /**
+     * Creates the {@code <form>} element of a bean, for an inline form without labels.
+     * @param beanName the name of the bean.
+     * @param id the ID of the bean.
+     * @return the form.
+     * @deprecated Use {@link #getInlineFormWithoutLabels(String, String)}, which accepts SIDs.
+     */
     @Deprecated
     public FormTag getInlineFormWithoutLabels(String beanName, long id) {
         return getInlineFormWithoutLabels(beanName, Long.toString(id));
     }
 
+    /**
+     * Creates the {@code <form>} element of a bean, for an inline form without labels, and sets the helper in that
+     * mode.
+     * @param beanName the name of the bean.
+     * @param idOrSid the ID or SID of the bean.
+     * @return the form.
+     * @see #setInlineWithoutLabels(boolean)
+     */
     public FormTag getInlineFormWithoutLabels(String beanName, String idOrSid) {
         FormTag form = getFormTag(beanName, idOrSid);
 
@@ -316,14 +458,32 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
         return formGroup;
     }
 
+    /**
+     * Creates a label without {@code for} attribute.
+     * @param fieldLabel the text of the label.
+     * @param required true if the field is required.
+     * @return the label.
+     */
     protected LabelTag getLabel(String fieldLabel, boolean required) {
         return getLabel(fieldLabel, null, required);
     }
 
+    /**
+     * Creates a label.
+     * @param fieldLabel the text of the label.
+     * @param fieldId the HTML ID of the field, or null.
+     * @param required true if the field is required.
+     * @return the label.
+     */
     protected LabelTag getLabel(String fieldLabel, String fieldId, boolean required) {
         return getLabel(fieldLabel, fieldId, required, null);
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * In a horizontal form, the label also gets the grid classes of {@link #getHorizontalLabelClasses()}.
+     */
     @Override
     protected LabelTag getLabel(
             String fieldLabel,
@@ -347,14 +507,23 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
         return extraCssClasses;
     }
 
+    /**
+     * {@return the CSS classes of the labels of a horizontal form: the grid class and control-label}
+     */
     protected String getHorizontalLabelClasses() {
         return getHorizontalLabelClass() + " control-label";
     }
 
+    /**
+     * {@return the grid class of the labels of a horizontal form, such as col-sm-4}
+     */
     public String getHorizontalLabelClass() {
         return "col-" + horizontalSizeShift + "-" + horizontalLabelWidth;
     }
 
+    /**
+     * {@return the grid class of the fields of a horizontal form, such as col-sm-8}
+     */
     public String getHorizontalFieldClass() {
         return "col-" + horizontalSizeShift + "-" + horizontalFieldWidth;
     }
@@ -364,6 +533,11 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
         return getSubmitButtonTag(params, null);
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * The button has the classes {@code btn btn-default}, followed by extraCssClasses.
+     */
     @Override
     public ButtonTag getSubmitButtonTag(HFHParameters params, String extraCssClasses) {
         return getButtonTag(
@@ -398,6 +572,9 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
         return submit;
     }
 
+    /**
+     * {@return the grid classes of an element without label in a horizontal form, such as col-sm-offset-4 col-sm-8}
+     */
     public String getHorizontalFieldClassesWithOffset() {
         return "col-" + horizontalSizeShift
                 + "-offset-" + horizontalLabelWidth
@@ -474,6 +651,13 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
         return innerPart;
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * In a read-only form, see {@link #getReadOnlyFileField(HFHParameters)}. Otherwise, the element contains a label,
+     * an upload button, the file input, the name of the current file and an element that removes it. A required field
+     * gets the {@code required} attribute only if it has no file yet.
+     */
     @Override
     public DivTag getFileField(HFHParameters params) {
         if (params.isReadonly())
@@ -515,6 +699,12 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
         return getFileFormGroup(label, uploadButton, input, filenameDisplay, removeFileButton, params.getGroupExtraCssClasses());
     }
 
+    /**
+     * Creates the file field of a read-only form: a link to the file if {@link #isDisplayROFilesAsLinks()} and the
+     * parameters provide one, a read-only text input that contains the name of the file otherwise.
+     * @param params the parameters of the field.
+     * @return the element.
+     */
     protected DivTag getReadOnlyFileField(HFHParameters params) {
         String fieldId = getFieldId(params.getField(), params.getBeanIdOrSid(), true);
         LabelTag label = getLabel(params.getFieldLabel(), null, params.isRequired(), params.getLabelExtraCssClasses());
@@ -569,6 +759,13 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
         return formGroup;
     }
 
+    /**
+     * Creates a pair of yes/no radio buttons, with a label. The "yes" button is checked if
+     * {@link HFHParameters#isChecked()}; otherwise the "no" button is, unless
+     * {@link HFHParameters#areRadioButtonsUnchecked()}.
+     * @param params the field, label, yes and no labels, yes and no values, and checked state.
+     * @return the element.
+     */
     public DivTag getBooleanRadiosField(HFHParameters params) {
         LabelTag label = getLabel(params.getFieldLabel(), null, params.isRequired(), params.getLabelExtraCssClasses());
 
@@ -616,6 +813,11 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
         return new LabelTag().cssClass("radio-inline").addCodeFragment(buttonInside);
     }
 
+    /**
+     * Creates a field that only displays a text, in a {@code <span class="form-control">}, with a label.
+     * @param params the field, bean ID or SID, label and value (not escaped).
+     * @return the element.
+     */
     public DivTag getTextLabelField(HFHParameters params) {
         String fieldId = getFieldId(params.getField(), params.getBeanIdOrSid(), params.isReadonly());
 
@@ -624,6 +826,12 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
                 getTextLabelTag(fieldId, params.getValue()));
     }
 
+    /**
+     * Creates a field that displays a tag provided by the caller, with a label. The tag gets the ID of the field.
+     * @param params the field, bean ID or SID and label.
+     * @param adHocRepresentation the tag to display.
+     * @return the element.
+     */
     public DivTag getTextLabelField(HFHParameters params, Tag<?> adHocRepresentation) {
         String fieldId = getFieldId(params.getField(), params.getBeanIdOrSid(), params.isReadonly());
 
@@ -632,10 +840,23 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
                 adHocRepresentation.id(fieldId));
     }
 
+    /**
+     * Creates the element that displays the text of {@link #getTextLabelField(HFHParameters)}.
+     * @param id the HTML ID.
+     * @param value the text, not escaped.
+     * @return the element.
+     */
     protected Tag<?> getTextLabelTag(String id, String value) {
         return new SpanTag(value).cssClass("form-control").id(id);
     }
 
+    /**
+     * Creates a pair of number inputs separated by a slash, for a numerator and a denominator, with a label.
+     * @param params the label, and the fields and values of the numerator and the denominator.
+     * @return the element.
+     * @throws IllegalStateException if the value of the numerator or of the denominator is missing.
+     * @see HFHParameters#getNumeratorParameters()
+     */
     public DivTag getFractionField(HFHParameters params) {
         LabelTag label = getLabel(params.getFieldLabel(), null, params.isRequired(), params.getLabelExtraCssClasses());
 

@@ -14,6 +14,15 @@ import org.beanmaker.v2.codegen.html.util.CssClasses;
 
 import org.beanmaker.v2.util.Strings;
 
+/**
+ * An {@link HtmlFormHelper} for Bootstrap 5: the current reference implementation.
+ * <p>
+ * By default, forms are displayed in a modal dialog: the fields are put in a {@code modal-body} and the buttons in
+ * a {@code modal-footer}. Floating labels are supported.
+ * <p>
+ * File fields and horizontal forms are not implemented yet: {@link #getFileField(HFHParameters)} throws an
+ * {@link UnsupportedOperationException}, and horizontal forms are laid out like vertical ones.
+ */
 public class Bootstrap5HTMLFormHelper extends AbstractHtmlFormHelper {
 
     private String verticalFormElementSpacing = "mb-3";
@@ -21,34 +30,65 @@ public class Bootstrap5HTMLFormHelper extends AbstractHtmlFormHelper {
     private boolean floatingLabels = false;
     private boolean buttonsSeparated = false;
 
+    /**
+     * {@return the CSS class that separates the form elements vertically}
+     */
     public String getVerticalFormElementSpacing() {
         return verticalFormElementSpacing;
     }
 
+    /**
+     * Sets the CSS class that separates the form elements vertically.
+     * @param verticalFormElementSpacing the CSS class, "mb-3" by default, or null or empty for none.
+     */
     public void setVerticalFormElementSpacing(String verticalFormElementSpacing) {
         this.verticalFormElementSpacing = verticalFormElementSpacing;
     }
 
+    /**
+     * {@return true if forms are displayed in a modal dialog}
+     */
     public boolean isFormInModale() {
         return formInModale;
     }
 
+    /**
+     * Sets whether forms are displayed in a modal dialog. In a modal dialog, the fields are put in a
+     * {@code modal-body} (unless the buttons are separated) and the buttons in a {@code modal-footer}.
+     * @param formInModale true for a modal dialog; true by default.
+     */
     public void setFormInModale(boolean formInModale) {
         this.formInModale = formInModale;
     }
 
+    /**
+     * {@return true if text fields, text areas and drop-down lists use floating labels}
+     */
     public boolean isFloatingLabels() {
         return floatingLabels;
     }
 
+    /**
+     * Sets whether text fields, text areas and drop-down lists use floating labels. A field with a floating label gets
+     * its label as placeholder if it has none, since Bootstrap requires one.
+     * @param floatingLabels true for floating labels; false by default.
+     */
     public void setFloatingLabels(boolean floatingLabels) {
         this.floatingLabels = floatingLabels;
     }
 
+    /**
+     * {@return true if the buttons are displayed outside the form}
+     */
     public boolean areButtonsSeparated() {
         return buttonsSeparated;
     }
 
+    /**
+     * Sets whether the buttons are displayed outside the form. The buttons are then associated with the form by
+     * their {@code form} attribute.
+     * @param buttonsSeparated true to separate the buttons; false by default.
+     */
     public void setButtonsSeparated(boolean buttonsSeparated) {
         this.buttonsSeparated = buttonsSeparated;
     }
@@ -180,6 +220,12 @@ public class Bootstrap5HTMLFormHelper extends AbstractHtmlFormHelper {
                 .id(id);
     }
 
+    /**
+     * Not implemented.
+     * @param params not used.
+     * @return never returns.
+     * @throws UnsupportedOperationException always.
+     */
     @Override
     public Tag<?> getFileField(HFHParameters params) {
         throw new UnsupportedOperationException("getFileField(HFHParameters)"); // TODO: IMPLEMENT
@@ -339,6 +385,11 @@ public class Bootstrap5HTMLFormHelper extends AbstractHtmlFormHelper {
         form.child(HtmlFormHelper.getDefaultErrorMessageContainer(formName, beanIdOrSid));
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * The button also gets the classes {@code btn btn-primary}.
+     */
     @Override
     public ButtonTag getButtonTag(HFHParameters params) {
         var button = super.getButtonTag(params);
@@ -348,6 +399,11 @@ public class Bootstrap5HTMLFormHelper extends AbstractHtmlFormHelper {
         return button;
     }
 
+    /**
+     * Creates a button that closes the modal dialog of a form.
+     * @param label the text of the button.
+     * @return the button.
+     */
     public static ButtonTag getDefaultCancelButton(String label) {
         return new ButtonTag(ButtonTag.ButtonType.BUTTON, label)
                 .cssClass("btn btn-secondary")

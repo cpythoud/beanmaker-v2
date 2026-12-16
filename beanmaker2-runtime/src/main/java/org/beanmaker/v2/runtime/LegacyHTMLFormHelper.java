@@ -23,6 +23,11 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * The original {@link HtmlFormHelper}, kept for older applications. Unlike the other helpers, it does not escape
+ * data values.
+ * @deprecated Use {@link Bootstrap5HTMLFormHelper}, or another subclass of {@link AbstractHtmlFormHelper}.
+ */
 @Deprecated
 public class LegacyHTMLFormHelper implements HtmlFormHelper {
 
