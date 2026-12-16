@@ -11,8 +11,8 @@ import java.sql.Timestamp;
 import java.util.Objects;
 
 /**
- * Compares the values of two fields, null-safely. Used by the {@code equals()} methods of the generated
- * {@code BeanDataModelBase} classes. Two null values are equal.
+ * Compares the values of two fields, null-safely. Used by the {@code isContentIdentical()} default method of the
+ * generated {@code BeanDataModelBase} interfaces. Two null values are equal.
  */
 public class FieldEquality {
 
