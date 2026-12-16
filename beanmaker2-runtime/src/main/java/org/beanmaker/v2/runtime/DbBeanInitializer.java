@@ -6,6 +6,9 @@ import java.sql.ResultSet;
 
 import java.util.function.Consumer;
 
+/**
+ * Reads the record of a bean, to initialize a read-only bean in its constructor.
+ */
 public final class DbBeanInitializer {
 
     private final long id;
@@ -13,6 +16,15 @@ public final class DbBeanInitializer {
     private final DbExecutor dbExecutor;
     private final Consumer<ResultSet> initializer;
 
+    /**
+     * Selects the record with the given ID (the table and the fields are given by the bean parameters) and passes the
+     * result set, positioned on the record, to the initializer.
+     * @param id the ID of the bean.
+     * @param parameters the parameters of the bean.
+     * @param dbExecutor the database access or transaction used to read the record.
+     * @param initializer reads the values of the fields from the result set.
+     * @throws IllegalArgumentException if id is not strictly positive, or if there is no record with this ID.
+     */
     public static void initialize(long id, DbBeanParameters parameters, DbExecutor dbExecutor, Consumer<ResultSet> initializer) {
        new DbBeanInitializer(id, parameters, dbExecutor, initializer).initialize();
     }

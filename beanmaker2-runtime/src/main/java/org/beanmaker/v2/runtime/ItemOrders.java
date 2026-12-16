@@ -6,8 +6,22 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
+/**
+ * Functions on lists of beans that have an {@code item_order} field.
+ */
 public class ItemOrders {
 
+    /**
+     * Returns the beans whose item order is between two values, inclusive. If first is greater than last, the range is
+     * read in reverse order.
+     * @param firstItemOrder the item order of the first bean of the range.
+     * @param lastItemOrder the item order of the last bean of the range.
+     * @param itemInventory the beans, sorted by ascending item order, without duplicate item orders.
+     * @param <B> the type of the beans.
+     * @return the beans in the range, in ascending order, or in descending order if firstItemOrder is greater than
+     *         lastItemOrder.
+     * @throws IllegalArgumentException if itemInventory is not sorted by strictly ascending item order.
+     */
     public static <B extends DbBeanWithItemOrder> List<B> getRange(
             long firstItemOrder,
             long lastItemOrder,
@@ -43,6 +57,16 @@ public class ItemOrders {
         return itemsInRange;
     }
 
+    /**
+     * Returns the beans between two beans, inclusive.
+     * @param firstItem the first bean of the range.
+     * @param lastItem the last bean of the range.
+     * @param itemInventory the beans, sorted by ascending item order, without duplicate item orders.
+     * @param <B> the type of the beans.
+     * @return the beans in the range.
+     * @throws IllegalArgumentException if itemInventory is not sorted by strictly ascending item order.
+     * @see #getRange(long, long, List)
+     */
     public static <B extends DbBeanWithItemOrder> List<B> getRange(
             B firstItem,
             B lastItem,
@@ -51,6 +75,14 @@ public class ItemOrders {
         return getRange(firstItem.getItemOrder(), lastItem.getItemOrder(), itemInventory);
     }
 
+    /**
+     * Sorts beans by item order. Only beans whose item order is global, not relative to a secondary field, can be
+     * sorted this way.
+     * @param beans the beans.
+     * @param <B> the type of the beans.
+     * @return a new list of the beans, sorted by ascending item order.
+     * @throws IllegalArgumentException if the item order of the beans is relative to a secondary field.
+     */
     public static <B extends DbBeanWithItemOrder> List<B> globalSort(Collection<B> beans) {
         var sortedBeans = new ArrayList<>(beans);
         if (!sortedBeans.isEmpty() && sortedBeans.get(0).isItemOrderLinkedToSecondaryField())

@@ -4,8 +4,22 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * The result of a {@link FieldValidationFunction}.
+ * <p>
+ * A failed result names the label of its message, and the label parameters, which are converted to strings when the
+ * result is created. There are three kinds of failed results:
+ * <ul>
+ *     <li>{@link #fatal(String, Object...)}: the data is invalid, and the other checks of the field are not run;</li>
+ *     <li>{@link #error(String, Object...)}: the data is invalid, and the other checks are run;</li>
+ *     <li>{@link #warning(String, Object...)}: the message is reported, but the data is valid.</li>
+ * </ul>
+ */
 public class FieldValidationResult {
     
+    /**
+     * The result of a successful check.
+     */
     public static final FieldValidationResult OK =
             new FieldValidationResult(true, false, true, null, null);
 
@@ -49,6 +63,12 @@ public class FieldValidationResult {
         return stringParameters;
     }
 
+    /**
+     * Creates a fatal error result: the data is invalid and the other checks are not run.
+     * @param labelName the name of the label of the message.
+     * @param labelParameters the parameters of the label, converted to strings; must not contain null.
+     * @return the result.
+     */
     public static FieldValidationResult fatal(String labelName, Object... labelParameters) {
         return new FieldValidationResult(
                 false,
@@ -59,6 +79,12 @@ public class FieldValidationResult {
         );
     }
 
+    /**
+     * Creates an error result: the data is invalid, but the other checks are run.
+     * @param labelName the name of the label of the message.
+     * @param labelParameters the parameters of the label, converted to strings; must not contain null.
+     * @return the result.
+     */
     public static FieldValidationResult error(String labelName, Object... labelParameters) {
         return new FieldValidationResult(
                 false,
@@ -69,6 +95,12 @@ public class FieldValidationResult {
         );
     }
 
+    /**
+     * Creates a warning result: the message is reported, but the data is valid.
+     * @param labelName the name of the label of the message.
+     * @param labelParameters the parameters of the label, converted to strings; must not contain null.
+     * @return the result.
+     */
     public static FieldValidationResult warning(String labelName, Object... labelParameters) {
         return new FieldValidationResult(
                 true,
@@ -79,22 +111,37 @@ public class FieldValidationResult {
         );
     }
 
+    /**
+     * {@return true if the data is valid: the result is OK or a warning}
+     */
     public boolean ok() {
         return ok;
     }
 
+    /**
+     * {@return true if the result is a warning}
+     */
     public boolean isWarning() {
         return warning;
     }
 
+    /**
+     * {@return false if the result is a fatal error, which stops the other checks}
+     */
     public boolean continueOnError() {
         return continueOnError;
     }
 
+    /**
+     * {@return the name of the label of the message, null for OK}
+     */
     public String getLabelName() {
         return labelName;
     }
 
+    /**
+     * {@return the parameters of the label, as an unmodifiable list of strings; null for OK}
+     */
     public List<Object> getLabelParameters() {
         return labelParameters;
     }

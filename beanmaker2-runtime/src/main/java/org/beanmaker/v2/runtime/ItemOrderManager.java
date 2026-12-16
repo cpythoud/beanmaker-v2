@@ -12,15 +12,37 @@ import java.util.ArrayList;
 import java.util.List;
 
 // TODO: this class needs to be refactor to eliminate the direct use of sql.Db
+/**
+ * Manages the {@code item_order} field of a table: the queries that read and shift item orders, and the moves
+ * of a bean within its order.
+ * <p>
+ * The item order is global (one order for the whole table), or relative to a secondary field: a bean reference,
+ * such as the order of the lines of an invoice, which is relative to the invoice. Records whose secondary field is
+ * NULL form an order of their own. Item orders start at 1 and have no gaps.
+ * <p>
+ * Each bean with an {@code item_order} field has one manager, returned by
+ * {@link DbBeanParameters#getItemOrderManager()}. The moves run in transactions of their own, which they commit.
+ * @see DbBeanEditorWithItemOrder
+ * @see org.beanmaker.v2.runtime.dbutil.ItemOrderFixer
+ */
 public class ItemOrderManager {
 
     private final String table;
     private final String secondaryField;
 
+    /**
+     * Creates a manager for a table with a global item order.
+     * @param table the name of the table.
+     */
     public ItemOrderManager(String table) {
         this(table, null);
     }
 
+    /**
+     * Creates a manager for a table whose item order is relative to a secondary field.
+     * @param table the name of the table.
+     * @param secondaryField the name of the secondary field, or null for a global item order.
+     */
     public ItemOrderManager(String table, String secondaryField) {
         this.table = table;
         this.secondaryField = secondaryField;
@@ -28,6 +50,9 @@ public class ItemOrderManager {
 
     // * Queries
 
+    /**
+     * {@return the query that reads the highest item order; with a secondary field, it has one parameter, its value}
+     */
     public String getItemOrderMaxQuery() {
         String baseQuery = "SELECT MAX(item_order) FROM " + table;
         if (secondaryField == null)
@@ -36,6 +61,9 @@ public class ItemOrderManager {
         return baseQuery + " WHERE " + secondaryField + "=?";
     }
 
+    /**
+     * {@return the query that reads the highest item order of the records whose secondary field is NULL}
+     */
     public String getItemOrderMaxQueryWithNullSecondaryField() {
         return "SELECT MAX(item_order) FROM " + table + " WHERE " + secondaryField + " IS NULL";
     }
@@ -48,6 +76,10 @@ public class ItemOrderManager {
         return baseQuery + " AND " + secondaryField + "=?";
     }
 
+    /**
+     * {@return the query that decreases by one the item orders above a threshold (first parameter); with a secondary
+     * field, the second parameter is its value}
+     */
     public String getUpdateItemOrdersAboveQuery() {
         String baseQuery = "UPDATE " + table + " SET item_order=item_order-1 WHERE item_order > ?";
         if (secondaryField == null)
@@ -56,6 +88,10 @@ public class ItemOrderManager {
         return baseQuery + " AND " + secondaryField + "=?";
     }
 
+    /**
+     * {@return the query that decreases by one the item orders above a threshold, for the records whose secondary field
+     * is NULL}
+     */
     public String getUpdateItemOrdersAboveQueryWithNullSecondaryField() {
         return "UPDATE " + table + " SET item_order=item_order-1 WHERE item_order > ? AND "
                 + secondaryField + " IS NULL";
@@ -107,6 +143,13 @@ public class ItemOrderManager {
 
     // * Database operations
 
+    /**
+     * Reads the highest item order.
+     * @param dbExecutor the database access or transaction to use.
+     * @param query one of the {@code getItemOrderMaxQuery...()} queries.
+     * @param parameters the parameters of the query.
+     * @return the highest item order, 0 if there is no record.
+     */
     public long getMaxItemOrder(DbExecutor dbExecutor, String query, long... parameters) {
         return dbExecutor.processQuery(
                 query,
@@ -231,6 +274,13 @@ public class ItemOrderManager {
         itemOrderMove(db, editor, toList(parameters), false);
     }
 
+    /**
+     * Runs a query that shifts the item orders above a threshold, such as {@link #getUpdateItemOrdersAboveQuery()}.
+     * @param query the query.
+     * @param transaction the transaction to use; it is not committed.
+     * @param threshold the threshold, first parameter of the query.
+     * @param parameters the other parameters of the query.
+     */
     public void updateItemOrdersAbove(String query, DbTransaction transaction, long threshold, long... parameters) {
         transaction.processUpdate(
                 query,
@@ -266,6 +316,12 @@ public class ItemOrderManager {
 
     // * Bean & BeanEditor function implementations
 
+    /**
+     * Checks whether a bean is the first in its order.
+     * @param itemOrderEntity the bean.
+     * @return true if its item order is 1.
+     * @throws IllegalArgumentException if the bean is not saved (its ID is 0).
+     */
     public boolean isFirstInItemOrder(BasicItemOrderOperations itemOrderEntity) {
         if (itemOrderEntity.getId() == 0)
             throw new IllegalArgumentException(
@@ -274,6 +330,13 @@ public class ItemOrderManager {
         return itemOrderEntity.getItemOrder() == 1;
     }
 
+    /**
+     * Checks whether a bean is the last in its order.
+     * @param itemOrderEntity the bean.
+     * @param dbExecutor the database access or transaction used to read the highest item order.
+     * @return true if its item order is the highest of its order.
+     * @throws IllegalArgumentException if the bean is not saved (its ID is 0).
+     */
     public boolean isLastInItemOrder(BasicItemOrderOperations itemOrderEntity, DbExecutor dbExecutor) {
         if (itemOrderEntity.getId() == 0)
             throw new IllegalArgumentException(
@@ -291,6 +354,13 @@ public class ItemOrderManager {
                 getMaxItemOrder(dbExecutor, getItemOrderMaxQuery(), itemOrderEntity.getItemOrderSecondaryFieldID());
     }
 
+    /**
+     * Swaps a bean with the previous one, in a transaction of its own, and updates the item order of the editor.
+     * @param editor the editor of the bean.
+     * @param db the database, used to create the transaction.
+     * @throws IllegalArgumentException if the bean is not saved, if it is already the first, or if the previous item
+     *                                  order cannot be found (the order is inconsistent).
+     */
     public void itemOrderMoveUp(DbBeanEditorWithItemOrder editor, Db db) {
         if (editor.getId() == 0)
             throw new IllegalArgumentException(
@@ -311,6 +381,13 @@ public class ItemOrderManager {
         editor.setItemOrder(editor.getItemOrder() - 1);
     }
 
+    /**
+     * Swaps a bean with the next one, in a transaction of its own, and updates the item order of the editor.
+     * @param editor the editor of the bean.
+     * @param db the database, used to create the transaction.
+     * @throws IllegalArgumentException if the bean is not saved, if it is already the last, or if the next item order
+     *                                  cannot be found (the order is inconsistent).
+     */
     public void itemOrderMoveDown(DbBeanEditorWithItemOrder editor, Db db) {
         if (editor.getId() == 0)
             throw new IllegalArgumentException(
@@ -331,6 +408,12 @@ public class ItemOrderManager {
         editor.setItemOrder(editor.getItemOrder() + 1);
     }
 
+    /**
+     * Moves a bean just after another bean, in a transaction of its own, and shifts the beans in between.
+     * @param editor the editor of the bean to move.
+     * @param otherItem the bean after which it is moved.
+     * @param db the database, used to create the transaction.
+     */
     public void itemOrderMoveAfter(DbBeanEditorWithItemOrder editor, BasicItemOrderOperations otherItem, Db db) {
         if (secondaryField == null) {
             if (editor.getItemOrder() > otherItem.getItemOrder())
@@ -398,6 +481,12 @@ public class ItemOrderManager {
         }
     }
 
+    /**
+     * Moves a bean just before another bean, in a transaction of its own, and shifts the beans in between.
+     * @param editor the editor of the bean to move.
+     * @param otherItem the bean before which it is moved.
+     * @param db the database, used to create the transaction.
+     */
     public void itemOrderMoveBefore(DbBeanEditorWithItemOrder editor, BasicItemOrderOperations otherItem, Db db) {
         if (secondaryField == null) {
             if (editor.getItemOrder() > otherItem.getItemOrder())
@@ -538,6 +627,17 @@ public class ItemOrderManager {
         itemOrderMoveCompleteTransaction(editor, newItemOrder, transaction);
     }
 
+    /**
+     * Moves a bean to the end of the order of another value of the secondary field, in a transaction of its own, and
+     * closes the gap in its previous order.
+     * <p>
+     * The value of the secondary field itself is not changed by this function, because
+     * {@link DbBeanEditorWithItemOrder#setItemOrderSecondaryFieldID(long)} does nothing yet.
+     * @param editor the editor of the bean.
+     * @param secondaryFieldID the new value of the secondary field, 0 for NULL.
+     * @param db the database, used to create the transaction.
+     * @throws IllegalArgumentException if the bean is not saved, or if it already has this value.
+     */
     public void itemOrderReassociateWith(DbBeanEditorWithItemOrder editor, long secondaryFieldID, Db db) {
         if (editor.getId() == 0)
             throw new IllegalArgumentException("Bean must be saved in Db before reassociation.");
@@ -581,6 +681,13 @@ public class ItemOrderManager {
         transaction.commit();
     }
 
+    /**
+     * Closes the gap left by a bean removed from an order relative to a secondary field: decreases by one the item
+     * orders above the given one.
+     * @param idSecondaryField the value of the secondary field.
+     * @param itemOrder the item order of the removed bean.
+     * @param transaction the transaction to use; it is not committed.
+     */
     public void itemOrderRemove(
             long idSecondaryField,
             long itemOrder,
