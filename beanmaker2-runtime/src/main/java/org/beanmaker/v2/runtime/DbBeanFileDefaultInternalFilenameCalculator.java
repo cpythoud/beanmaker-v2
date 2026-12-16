@@ -6,6 +6,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * The default internal filename calculator: keeps the first eight ASCII letters and digits of the original name
+ * (padded with {@code x} if there are fewer) and its extension, so that stored names are safe on any file system.
+ * For example, {@code "Rapport annuel 2024.pdf"} is stored as {@code "Rapporta.pdf"}.
+ */
 public class DbBeanFileDefaultInternalFilenameCalculator implements DbBeanFileInternalFilenameCalculator {
 
     private static final Set<Character> ACCEPTABLE_FILENAME_CHARACTERS;
@@ -20,6 +25,9 @@ public class DbBeanFileDefaultInternalFilenameCalculator implements DbBeanFileIn
     private static final int MAX_FILENAME_LENGTH = 8;
     private static final char FILLER_CHARACTER = 'x';
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String calc(String originalFilename) {
         return extractMainName(originalFilename) + extractExtension(originalFilename);

@@ -4,6 +4,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * The default generic labels: names ending with {@code _required} use the generic label {@code required}
+ * (so {@code generic_required} with the default prefix).
+ */
 public final class DefaultGenericDbBeanLabels implements GenericDbBeanLabels {
 
     private static final Map<String, String> LABEL_MAP;
@@ -16,6 +20,9 @@ public final class DefaultGenericDbBeanLabels implements GenericDbBeanLabels {
         INSTANCE = new DefaultGenericDbBeanLabels();
     }
 
+    /**
+     * {@return the single instance}
+     */
     public static GenericDbBeanLabels getInstance() {
         return INSTANCE;
     }

@@ -15,8 +15,20 @@ import java.nio.file.StandardCopyOption;
 import java.sql.Blob;
 import java.sql.SQLException;
 
+/**
+ * Stores new files and creates or updates their records. A file can come from an upload, from the file system or
+ * from a database {@link Blob}.
+ * <p>
+ * To store a file, its internal filename is computed from its original filename, the record is saved if it is new
+ * (to obtain its ID), the file is written into its own directory named after the ID, and the record is saved again
+ * if it already existed. Directories are created in the default upload directory, or in the alternative directory;
+ * when the sub-directory threshold is not 0, they are grouped in sub-directories named {@code P-<id / threshold>}.
+ */
 public class DbBeanFileCreator {
 
+    /**
+     * The prefix of the names of the sub-directories that group file directories.
+     */
     public static final String SUBDIR_PREFIX = "P-";
 
     private final String defaultUploadDir;
@@ -24,10 +36,23 @@ public class DbBeanFileCreator {
     private final DbBeanFileInternalFilenameCalculator storedFilenameCalculator;
     private final int newUploadSubDirFileCountThreshold;
 
+    /**
+     * Creates a file creator that uses {@link DbBeanFileDefaultInternalFilenameCalculator}.
+     * @param defaultUploadDir the default upload directory.
+     * @param newUploadSubDirFileCountThreshold the number of file directories per sub-directory, 0 for no
+     *        sub-directories.
+     */
     public DbBeanFileCreator(String defaultUploadDir, int newUploadSubDirFileCountThreshold) {
         this(defaultUploadDir, new DbBeanFileDefaultInternalFilenameCalculator(), newUploadSubDirFileCountThreshold);
     }
 
+    /**
+     * Creates a file creator.
+     * @param defaultUploadDir the default upload directory.
+     * @param storedFilenameCalculator computes the internal filenames.
+     * @param newUploadSubDirFileCountThreshold the number of file directories per sub-directory, 0 for no
+     *        sub-directories.
+     */
     public DbBeanFileCreator(
             String defaultUploadDir,
             DbBeanFileInternalFilenameCalculator storedFilenameCalculator,
@@ -36,6 +61,15 @@ public class DbBeanFileCreator {
         this(defaultUploadDir, null, storedFilenameCalculator, newUploadSubDirFileCountThreshold);
     }
 
+    /**
+     * Creates a file creator that stores files in an alternative directory.
+     * @param defaultUploadDir the default upload directory.
+     * @param alternateUploadDir the alternative directory, recorded in each file record; null or the default upload
+     *        directory for none.
+     * @param storedFilenameCalculator computes the internal filenames.
+     * @param newUploadSubDirFileCountThreshold the number of file directories per sub-directory, 0 for no
+     *        sub-directories.
+     */
     public DbBeanFileCreator(
             String defaultUploadDir,
             String alternateUploadDir,
@@ -52,6 +86,13 @@ public class DbBeanFileCreator {
     }
 
     // * Create from web form
+    /**
+     * Stores an uploaded file. If writing the file fails, a new record is deleted.
+     * @param dbBeanFileEditor the editor of the record, new or existing.
+     * @param uploadedFile the uploaded file.
+     * @return the file record.
+     * @throws RuntimeException if the file cannot be written.
+     */
     public DbBeanFile create(DbBeanFileEditor dbBeanFileEditor, HttpRequestParameters.UploadedFile uploadedFile) {
         String uploadFilename = uploadedFile.getFilename();
         String internalFilename = storedFilenameCalculator.calc(uploadFilename);
@@ -113,11 +154,29 @@ public class DbBeanFileCreator {
     }
 
     // * Create from file system
+    /**
+     * Stores a copy of a file of the file system.
+     * @param dbBeanFileEditor the editor of the record, new or existing.
+     * @param path the file to copy.
+     * @param filename the original filename.
+     * @return the file record.
+     * @throws RuntimeException if the file cannot be copied.
+     */
     public DbBeanFile create(DbBeanFileEditor dbBeanFileEditor, Path path, String filename) {
         return create(dbBeanFileEditor, path, filename, null);
     }
 
     // * Create from file system
+    /**
+     * Stores a copy of a file of the file system, saving its record inside a transaction. The record is not deleted if
+     * the copy fails.
+     * @param dbBeanFileEditor the editor of the record, new or existing.
+     * @param path the file to copy.
+     * @param filename the original filename.
+     * @param transaction the transaction, which is not committed, or null for none.
+     * @return the file record.
+     * @throws RuntimeException if the file cannot be copied.
+     */
     public DbBeanFile create(DbBeanFileEditor dbBeanFileEditor, Path path, String filename, DbTransaction transaction) {
         String internalFilename = storedFilenameCalculator.calc(filename);
 
@@ -134,11 +193,29 @@ public class DbBeanFileCreator {
     }
 
     // * Create from database
+    /**
+     * Stores the content of a database {@link Blob} as a file.
+     * @param dbBeanFileEditor the editor of the record, new or existing.
+     * @param blob the content.
+     * @param filename the original filename.
+     * @return the file record.
+     * @throws RuntimeException if the content cannot be read or written.
+     */
     public DbBeanFile create(DbBeanFileEditor dbBeanFileEditor, Blob blob, String filename) {
         return create(dbBeanFileEditor, blob, filename, null);
     }
 
     // * Create from database
+    /**
+     * Stores the content of a database {@link Blob} as a file, saving its record inside a transaction. The record is
+     * not deleted if writing fails.
+     * @param dbBeanFileEditor the editor of the record, new or existing.
+     * @param blob the content.
+     * @param filename the original filename.
+     * @param transaction the transaction, which is not committed, or null for none.
+     * @return the file record.
+     * @throws RuntimeException if the content cannot be read or written.
+     */
     public DbBeanFile create(DbBeanFileEditor dbBeanFileEditor, Blob blob, String filename, DbTransaction transaction) {
         String internalFilename = storedFilenameCalculator.calc(filename);
 
@@ -163,6 +240,15 @@ public class DbBeanFileCreator {
         return getActualDbBeanFile(dbBeanFileEditor, newRecord, transaction);
     }
 
+    /**
+     * Returns the directory of a file: {@code <altDir>/<id>} if the record has an alternative directory, otherwise
+     * {@code <defaultUploadDir>/<id>}, or {@code <defaultUploadDir>/P-<id / threshold>/<id>} if the threshold is not 0.
+     * @param dbBeanFileEditor the editor of the record, which must be in the database.
+     * @param defaultUploadDir the default upload directory.
+     * @param newUploadSubDirFileCountThreshold the number of file directories per sub-directory, 0 for no
+     *        sub-directories.
+     * @return the directory.
+     */
     public static File getUploadDirectory(DbBeanFileEditor dbBeanFileEditor, String defaultUploadDir, int newUploadSubDirFileCountThreshold) {
         if (dbBeanFileEditor.isAltDirEmpty()) {
             File baseDir;
