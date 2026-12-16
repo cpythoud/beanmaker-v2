@@ -535,3 +535,7 @@
 - `Files.downloadFile()` could write outside the destination directory when the server sent a file name containing
   `../`, misread unquoted file names and query strings, and did not close the connection on errors.
 - `MultiPartPost.addBinaryFile()` sent `Content-Type: null` for unknown extensions.
+- `DbTransaction` did not close its connection when turning auto-commit off failed in the constructor, and did not
+  try to roll back before closing the connection when `commit()` failed. No regeneration is needed.
+- `DbAccess.createRecord()` and `DbTransaction.createRecord()` failed with a driver-specific error when the database
+  returned no generated key; they now throw a `SqlRuntimeException` that says so.

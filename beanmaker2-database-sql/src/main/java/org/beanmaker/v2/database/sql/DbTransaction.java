@@ -4,7 +4,17 @@ import java.sql.Connection;
 import java.sql.SQLException;
 
 /**
- * This class is used to encapsulate JDBC transactions.
+ * Runs SQL statements inside a single JDBC transaction.
+ * <br>
+ * The constructor obtains a connection from the {@link Db} and turns auto-commit off. Every statement run through
+ * the object then uses that connection, until {@link #commit()} or {@link #rollback()} is called. Both of them
+ * close the connection, so the object cannot be used anymore afterwards: create a new one for the next transaction.
+ * <br>
+ * One of {@link #commit()} or {@link #rollback()} must always be called, otherwise the connection is never closed.
+ * A DbTransaction is meant to be used by one thread only.
+ * <br>
+ * Every {@link SQLException} is rethrown as a {@link SqlRuntimeException}. A failing statement does not roll the
+ * transaction back by itself: the caller is expected to catch the exception and call {@link #rollback()}.
  */
 public class DbTransaction implements DbExecutor {
 
@@ -12,18 +22,28 @@ public class DbTransaction implements DbExecutor {
     final Connection conn;
 
     /**
+     * Creates a transaction: obtains a connection from the database and turns auto-commit off.
      * @param db a {@link Db} object to obtain connections to the database.
+     * @throws SqlRuntimeException if the connection cannot be obtained or set up; in the latter case, the connection
+     * is closed before the exception is thrown.
      */
     public DbTransaction(Db db) {
         this.db = db;
+        Connection connection = null;
         try {
-            conn = db.getConnection();
-            conn.setAutoCommit(false);
+            connection = db.getConnection();
+            connection.setAutoCommit(false);
         } catch (SQLException ex) {
+            DbUtils.connectionSilentClose(connection);
             throw new SqlRuntimeException(ex);
         }
+        conn = connection;
     }
 
+    /**
+     * {@inheritDoc}
+     * @return the type of the underlying {@link Db}.
+     */
     @Override
     public DbType dbType() {
         return db.getType();
@@ -31,9 +51,9 @@ public class DbTransaction implements DbExecutor {
 
     /**
      * Use this method to update the database.
-     * If you need to get the id of a newly created row, use the createRecord function.
+     * If you need to get the id of a newly created row, use {@link #createRecord(String, DbQuerySetup)}.
      * @param query SQL query.
-     * @param querySetup an object implementing the {@link DbQuerySetup} interface, used to setup the parameters
+     * @param querySetup an object implementing the {@link DbQuerySetup} interface, used to set up the parameters
      *                   for the update.
      * @return the number of database rows affected by the update.
      * @throws SqlRuntimeException if an SQLException is thrown during database access, it will be rethrown
@@ -42,25 +62,28 @@ public class DbTransaction implements DbExecutor {
      */
     @Override
     public int processUpdate(String query, DbQuerySetup querySetup) {
-        int count;
-
         try {
-            count = DbUtils.processUpdate(conn, query, querySetup);
+            return DbUtils.processUpdate(conn, query, querySetup);
         } catch (SQLException ex) {
             throw new SqlRuntimeException(ex);
         }
-
-        return count;
     }
 
+    /**
+     * Same as {@link #processUpdate(String, DbQuerySetup)}.
+     * @param query SQL query.
+     * @param querySetup an object implementing the {@link DbQuerySetup} interface.
+     * @return the number of database rows affected by the update.
+     * @deprecated use {@link #processUpdate(String, DbQuerySetup)} instead.
+     */
     @Deprecated
     public int addUpdate(String query, DbQuerySetup querySetup) {
         return processUpdate(query, querySetup);
     }
 
     /**
-     * Use this method to update the database.
-     * If you need to get the id of a newly created row, use the createRecord function.
+     * Use this method to update the database with a query that has no parameters.
+     * If you need to get the id of a newly created row, use {@link #createRecord(String, DbQuerySetup)}.
      * @param query SQL query.
      * @return the number of database rows affected by the update.
      * @throws SqlRuntimeException if an SQLException is thrown during database access, it will be rethrown
@@ -69,22 +92,18 @@ public class DbTransaction implements DbExecutor {
      */
     @Override
     public int processUpdate(String query) {
-        int count;
-
         try {
-            count = DbUtils.processUpdate(conn, query);
+            return DbUtils.processUpdate(conn, query);
         } catch (SQLException ex) {
             throw new SqlRuntimeException(ex);
         }
-
-        return count;
     }
 
     /**
      * Use this method to insert a single new row in the database and obtain its ID.
-     * If you need to insert more than one row at a time, use the processUpdate function instead.
+     * If you need to insert more than one row at a time, use {@link #processUpdate(String, DbQuerySetup)} instead.
      * @param query SQL query used to insert the row.
-     * @param querySetup an object implementing the {@link DbQuerySetup} interface, used to setup the data used
+     * @param querySetup an object implementing the {@link DbQuerySetup} interface, used to set up the data used
      *                   in the query.
      * @return the id of the newly created row as a long; if you need an int, you will have to cast it.
      * @throws SqlRuntimeException if an SQLException is thrown during database access, it will be rethrown
@@ -94,17 +113,20 @@ public class DbTransaction implements DbExecutor {
      */
     @Override
     public long createRecord(String query, DbQuerySetup querySetup) {
-        long id;
-
         try {
-            id = DbUtils.createRecord(conn, query, querySetup);
+            return DbUtils.createRecord(conn, query, querySetup);
         } catch (SQLException ex) {
             throw new SqlRuntimeException(ex);
         }
-
-        return id;
     }
 
+    /**
+     * Same as {@link #createRecord(String, DbQuerySetup)}.
+     * @param query SQL query used to insert the row.
+     * @param querySetup an object implementing the {@link DbQuerySetup} interface.
+     * @return the id of the newly created row.
+     * @deprecated use {@link #createRecord(String, DbQuerySetup)} instead.
+     */
     @Deprecated
     public long addRecordCreation(String query, DbQuerySetup querySetup) {
         return createRecord(query, querySetup);
@@ -113,7 +135,8 @@ public class DbTransaction implements DbExecutor {
     /**
      * Use this method to query the database.
      * @param query SQL query.
-     * @param querySetup an object implementing the {@link DbQuerySetup} interface, used to setup the query parameters.
+     * @param querySetup an object implementing the {@link DbQuerySetup} interface, used to set up the query
+     *                   parameters.
      * @param queryProcess an object implementing the {@link DbQueryProcess} interface, used to process
      *                     the query results.
      * @throws SqlRuntimeException if an SQLException is thrown during database access, it will be rethrown
@@ -129,16 +152,25 @@ public class DbTransaction implements DbExecutor {
         }
     }
 
+    /**
+     * Same as {@link #processQuery(String, DbQuerySetup, DbQueryProcess)}.
+     * @param query SQL query.
+     * @param querySetup an object implementing the {@link DbQuerySetup} interface.
+     * @param queryProcess an object implementing the {@link DbQueryProcess} interface.
+     * @deprecated use {@link #processQuery(String, DbQuerySetup, DbQueryProcess)} instead.
+     */
     @Deprecated
     public void addQuery(String query, DbQuerySetup querySetup, DbQueryProcess queryProcess) {
         processQuery(query, querySetup, queryProcess);
     }
 
     /**
-     * Use this method to query the database.
+     * Use this method to query the database with a query that has no parameters.
      * @param query SQL query.
      * @param queryProcess an object implementing the {@link DbQueryProcess} interface, used to process the query
      *                     results.
+     * @throws SqlRuntimeException if an SQLException is thrown during database access, it will be rethrown
+     * as a SqlRuntimeException.
      * @see DbTransaction#processQuery(String, DbQuerySetup, DbQueryProcess)
      */
     @Override
@@ -150,70 +182,92 @@ public class DbTransaction implements DbExecutor {
         }
     }
 
+    /**
+     * Same as {@link #processQuery(String, DbQueryProcess)}.
+     * @param query SQL query.
+     * @param queryProcess an object implementing the {@link DbQueryProcess} interface.
+     * @deprecated use {@link #processQuery(String, DbQueryProcess)} instead.
+     */
     @Deprecated
     public void addQuery(String query, DbQueryProcess queryProcess) {
         processQuery(query, queryProcess);
     }
 
     /**
-     * Use this method to query the database.
+     * Use this method to query the database and retrieve the result.
      * @param query SQL query.
-     * @param querySetup an object implementing the {@link DbQuerySetup} interface, used to setup the query parameters.
+     * @param querySetup an object implementing the {@link DbQuerySetup} interface, used to set up the query
+     *                   parameters.
      * @param queryRetrieveData an object implementing the {@link DbQueryRetrieveData} interface, used to process
      *                          the query results.
      * @param <T> type of query result.
      * @return result of the query.
+     * @throws SqlRuntimeException if an SQLException is thrown during database access, it will be rethrown
+     * as a SqlRuntimeException.
      * @see DbTransaction#processQuery(String, DbQueryRetrieveData)
      */
     @Override
     public <T> T processQuery(String query, DbQuerySetup querySetup, DbQueryRetrieveData<T> queryRetrieveData) {
-        T data;
-
         try {
-            data = DbUtils.processQuery(conn, query, querySetup, queryRetrieveData);
+            return DbUtils.processQuery(conn, query, querySetup, queryRetrieveData);
         } catch (SQLException ex) {
             throw new SqlRuntimeException(ex);
         }
-
-        return data;
     }
 
+    /**
+     * Same as {@link #processQuery(String, DbQuerySetup, DbQueryRetrieveData)}.
+     * @param query SQL query.
+     * @param querySetup an object implementing the {@link DbQuerySetup} interface.
+     * @param queryRetrieveData an object implementing the {@link DbQueryRetrieveData} interface.
+     * @param <T> type of query result.
+     * @return result of the query.
+     * @deprecated use {@link #processQuery(String, DbQuerySetup, DbQueryRetrieveData)} instead.
+     */
     @Deprecated
     public <T> T addQuery(String query, DbQuerySetup querySetup, DbQueryRetrieveData<T> queryRetrieveData) {
         return processQuery(query, querySetup, queryRetrieveData);
     }
 
     /**
-     * Use this method to query the database.
+     * Use this method to query the database with a query that has no parameters and retrieve the result.
      * @param query SQL query.
      * @param queryRetrieveData an object implementing the {@link DbQueryRetrieveData} interface, used to process
      *                          the query results.
      * @param <T> type of query result.
      * @return result of the query.
+     * @throws SqlRuntimeException if an SQLException is thrown during database access, it will be rethrown
+     * as a SqlRuntimeException.
      * @see DbTransaction#processQuery(String, DbQuerySetup, DbQueryRetrieveData)
      */
     @Override
     public <T> T processQuery(String query, DbQueryRetrieveData<T> queryRetrieveData) {
-        T data;
-
         try {
-            data = DbUtils.processQuery(conn, query, queryRetrieveData);
+            return DbUtils.processQuery(conn, query, queryRetrieveData);
         } catch (SQLException ex) {
             throw new SqlRuntimeException(ex);
         }
-
-        return data;
     }
 
+    /**
+     * Same as {@link #processQuery(String, DbQueryRetrieveData)}.
+     * @param query SQL query.
+     * @param queryRetrieveData an object implementing the {@link DbQueryRetrieveData} interface.
+     * @param <T> type of query result.
+     * @return result of the query.
+     * @deprecated use {@link #processQuery(String, DbQueryRetrieveData)} instead.
+     */
     @Deprecated
     public <T> T addQuery(String query, DbQueryRetrieveData<T> queryRetrieveData) {
         return processQuery(query, queryRetrieveData);
     }
 
     /**
-     * Use this method to update the database by processing multiple updates.
+     * Use this method to update the database by executing the same prepared statement several times.
      * @param query SQL query.
      * @param updates an object implementing the {@link DbUpdates} interface, used to execute the updates.
+     * @throws SqlRuntimeException if an SQLException is thrown during database access, it will be rethrown
+     * as a SqlRuntimeException.
      */
     @Override
     public void processUpdates(String query, DbUpdates updates) {
@@ -224,42 +278,57 @@ public class DbTransaction implements DbExecutor {
         }
     }
 
+    /**
+     * Same as {@link #processUpdates(String, DbUpdates)}.
+     * @param query SQL query.
+     * @param updates an object implementing the {@link DbUpdates} interface.
+     * @deprecated use {@link #processUpdates(String, DbUpdates)} instead.
+     */
     @Deprecated
     public void addUpdates(String query, DbUpdates updates) {
         processUpdates(query, updates);
     }
 
     /**
-     * Use this method to process multiple queries on the database and retrieve their result.
+     * Use this method to execute the same prepared query several times and retrieve the aggregated result.
      * @param query SQL query.
-     * @param queries an object implementing the {@link DbQueries} interface, used to process the queries result.
+     * @param queries an object implementing the {@link DbQueries} interface, used to run the queries and aggregate
+     *                their result.
      * @param <T> type of queries result.
      * @return result of the queries.
+     * @throws SqlRuntimeException if an SQLException is thrown during database access, it will be rethrown
+     * as a SqlRuntimeException.
      * @see DbTransaction#processQueries(String, DbQueriesNoReturn)
      */
     @Override
     public <T> T processQueries(String query, DbQueries<T> queries) {
-        T data;
-
         try {
-            data = DbUtils.processQueries(conn, query, queries);
+            return DbUtils.processQueries(conn, query, queries);
         } catch (SQLException ex) {
             throw new SqlRuntimeException(ex);
         }
-
-        return data;
     }
 
+    /**
+     * Same as {@link #processQueries(String, DbQueries)}.
+     * @param query SQL query.
+     * @param queries an object implementing the {@link DbQueries} interface.
+     * @param <T> type of queries result.
+     * @return result of the queries.
+     * @deprecated use {@link #processQueries(String, DbQueries)} instead.
+     */
     @Deprecated
     public <T> T addQueries(String query, DbQueries<T> queries) {
         return processQueries(query, queries);
     }
 
     /**
-     * Use this method to process multiple queries on the database without returning results to the caller.
+     * Use this method to execute the same prepared query several times without returning a result to the caller.
      * @param query SQL query.
-     * @param queries an object implementing the {@link DbQueriesNoReturn} interface, used to process the queries
-     *                result.
+     * @param queries an object implementing the {@link DbQueriesNoReturn} interface, used to run the queries and
+     *                process their results.
+     * @throws SqlRuntimeException if an SQLException is thrown during database access, it will be rethrown
+     * as a SqlRuntimeException.
      * @see  DbTransaction#processQueries(String, DbQueries)
      */
     @Override
@@ -271,37 +340,60 @@ public class DbTransaction implements DbExecutor {
         }
     }
 
+    /**
+     * Same as {@link #processQueries(String, DbQueriesNoReturn)}.
+     * @param query SQL query.
+     * @param queries an object implementing the {@link DbQueriesNoReturn} interface.
+     * @deprecated use {@link #processQueries(String, DbQueriesNoReturn)} instead.
+     */
     @Deprecated
     public void addQueries(String query, DbQueriesNoReturn queries) {
         processQueries(query, queries);
     }
 
     /**
-     * Use this function to commit the changes to the database, once your are done setting up the transaction
-     * with this class other functions.
+     * Commits the changes made through the other methods of this class, once you are done setting up the
+     * transaction, then closes the connection.
+     * <br>
+     * If the commit fails, a rollback is attempted before the connection is closed.
+     * @throws SqlRuntimeException if the commit fails or the connection cannot be closed.
      */
     public void commit() {
         try {
             conn.commit();
-            conn.close();
         } catch (SQLException ex) {
-            throw new SqlRuntimeException(ex);
-        } finally {
+            silentRollback();
             DbUtils.connectionSilentClose(conn);
+            throw new SqlRuntimeException(ex);
         }
+        close();
     }
 
     /**
-     * Roll back all changes previously set up via this class other functions.
+     * Rolls back all changes made through the other methods of this class, then closes the connection.
+     * @throws SqlRuntimeException if the rollback fails or the connection cannot be closed.
      */
     public void rollback() {
         try {
             conn.rollback();
+        } catch (SQLException ex) {
+            DbUtils.connectionSilentClose(conn);
+            throw new SqlRuntimeException(ex);
+        }
+        close();
+    }
+
+    private void silentRollback() {
+        try {
+            conn.rollback();
+        } catch (SQLException ignore) { }
+    }
+
+    private void close() {
+        try {
             conn.close();
         } catch (SQLException ex) {
             throw new SqlRuntimeException(ex);
-        } finally {
-            DbUtils.connectionSilentClose(conn);
         }
     }
 

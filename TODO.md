@@ -8,7 +8,6 @@ Work items for upcoming versions. Changes that are done and pending release go i
 - Remove the util functions deprecated in v2.5 (`Strings` JDK wrappers, `Classes`, `Weekdays`, `Emails.validate()`,
   `Types.implementsInterface()`, …).
 - Replace `Strings.getIntVal()`/`getLongVal()` in generated code with conversions that do not turn every error into 0.
-- Complete the documentation for the SQL library.
 - Remove local table ordering (deprecated in v2.5): `TableLocalOrderUtil`, `TableLocalOrderContext`,
   `BeanWithLocalOrder`, the local order fields/functions of `BaseMasterTableView` and
   `BeanMakerBaseServlet.changeLocalOrder()`.
