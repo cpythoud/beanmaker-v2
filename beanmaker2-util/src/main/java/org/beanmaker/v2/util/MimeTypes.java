@@ -77,7 +77,7 @@ public final class MimeTypes {
     static {
         MIME_TYPE_MAP = new HashMap<>();
 
-        // Code below copied from output of get_mime_types.groovy script
+        // * Code below generated from a system mime.types file
         MIME_TYPE_MAP.put("ez", "application/andrew-inset");
         MIME_TYPE_MAP.put("anx", "application/annodex");
         MIME_TYPE_MAP.put("atom", "application/atom+xml");
