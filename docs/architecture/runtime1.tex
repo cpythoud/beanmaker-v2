@@ -240,12 +240,13 @@ which the \ac{html} tables use for drag-and-drop reordering.
 \javaref{\Pruntime.dbutil.ItemOrderFixer} renumbers the \TT{item_order} values of a table (or of each group)
 from 1, without gaps, which repairs a table whose ordering has become inconsistent.
 
-The runtime also supports \emph{local} orderings: several orderings of the same beans, one per
-\emph{context} (for example, one per user).
-They are stored in a separate table with the fields \TT{id_context}, \TT{id_bean} and \TT{item_order}.
-\javaref{TableLocalOrderUtil} synchronizes that table with a list of beans and sorts the beans accordingly.
-A \javaref{TableLocalOrderContext} provides the context, and
-\javaref{BaseMasterTableView.setLocalOrderContext()} applies the local order to an \ac{html} table.
+\emph{Local} orderings (several orderings of the same beans, one per context, such as one per user, stored in a
+separate table) are no longer supported: they were of little use in practice.
+The generated \ac{html} tables do not apply them any more, and the classes and functions that implemented them
+(\javaref{TableLocalOrderUtil}, \javaref{TableLocalOrderContext}, \javaref{BeanWithLocalOrder}, the
+\TT{localOrder…} fields and functions of \javaref{BaseMasterTableView} and
+\javaref{BeanMakerBaseServlet.changeLocalOrder()}) are deprecated since version 2.5 and will be removed.
+Do not use them in new code.
 
 \subsubsection{Secure IDs}
 \label{sec:runtime-sid}

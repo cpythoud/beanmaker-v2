@@ -421,6 +421,11 @@
       gives `company_person`). The bean name suggested for a new table can therefore differ (`Address` instead of
       `Addresse`); existing beans keep the name stored in their configuration.
 
+- The generated `MasterTableViewBase` classes no longer apply local orderings (see Deprecations): their
+  `get<Bean>Inventory()` function returns the beans in their normal order, even if `setLocalOrderContext()` was
+  called. Regenerate to avoid deprecation warnings. Code that still needs a local ordering must override
+  `get<Bean>Inventory()` in the `MasterTableView` subclass and call `getBeansInLocalOrder()`.
+
 ### New Features
 
 - `MasterTableCellDefinition.sumValue(DecimalValue)`, and `ListOf.decimalValues()` / `SetOf.decimalValues()` in
@@ -483,6 +488,11 @@
   | `Weekdays` | `IsoWeek`: `getWeekCount(year)`, `new IsoWeek(year, week).getDay(dayOfWeek)` |
 
   `EmailValidator` itself is no longer deprecated: it is the e-mail validator of the library.
+- Local orderings of tables (one ordering of the same beans per context, stored in a separate table), which were of
+  little use. They are no longer applied by the generated code (see Incompatible Changes) and will be removed in a
+  future version, with no replacement: `TableLocalOrderUtil`, `TableLocalOrderContext`, `BeanWithLocalOrder`,
+  `BaseMasterTableView.setLocalOrderContext()`, `setLocalOrderingTable()`, `getBeansInLocalOrder()` and the
+  `localOrderContext` and `localOrderingTable` fields, and `BeanMakerBaseServlet.changeLocalOrder()`.
 
 ### Bug Fixes
 

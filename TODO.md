@@ -9,7 +9,9 @@ Work items for upcoming versions. Changes that are done and pending release go i
   `Types.implementsInterface()`, …).
 - Replace `Strings.getIntVal()`/`getLongVal()` in generated code with conversions that do not turn every error into 0.
 - Complete the documentation for the SQL library.
-- Deprecate `TableLocalOrderUtil` and the methods/fields in `BaseMasterTableView` that still refer to it.
+- Remove local table ordering (deprecated in v2.5): `TableLocalOrderUtil`, `TableLocalOrderContext`,
+  `BeanWithLocalOrder`, the local order fields/functions of `BaseMasterTableView` and
+  `BeanMakerBaseServlet.changeLocalOrder()`.
 - Move web architecture to Jakarta
 - Modernize management of temporal data (includes `Dates`, the `SimpleInput*Format` classes and `MilliSeconds`
   in the util library)

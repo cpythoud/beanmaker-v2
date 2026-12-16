@@ -278,6 +278,10 @@ public abstract class BeanMakerBaseServlet extends HttpServlet {
         return getJsonOk();
     }
 
+    /**
+     * @deprecated Local orderings of tables are no longer supported and will be removed in a future version.
+     */
+    @Deprecated(since = "2.5")
     protected void changeLocalOrder(
             long itemOrder,
             ChangeOrderDirection direction,

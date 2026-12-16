@@ -175,7 +175,15 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
     protected String dragNDropActiveIcon = "resize-vertical";
     protected String dragNDropDragElementCssClass = "tb-reorder";
 
+    /**
+     * @deprecated Local orderings of tables are no longer supported and will be removed in a future version.
+     */
+    @Deprecated(since = "2.5")
     protected TableLocalOrderContext localOrderContext = null;
+    /**
+     * @deprecated Local orderings of tables are no longer supported and will be removed in a future version.
+     */
+    @Deprecated(since = "2.5")
     protected String localOrderingTable = null;
 
     protected String sumLineCssClass = "tb-summation-line";
@@ -226,10 +234,18 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         this.showAllData = showAllData;
     }
 
+    /**
+     * @deprecated Local orderings of tables are no longer supported and will be removed in a future version.
+     */
+    @Deprecated(since = "2.5")
     public void setLocalOrderContext(TableLocalOrderContext localOrderContext) {
         this.localOrderContext = localOrderContext;
     }
 
+    /**
+     * @deprecated Local orderings of tables are no longer supported and will be removed in a future version.
+     */
+    @Deprecated(since = "2.5")
     public void setLocalOrderingTable(String localOrderingTable) {
         this.localOrderingTable = localOrderingTable;
     }
@@ -1244,6 +1260,10 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return cssClasses.toString();
     }
 
+    /**
+     * @deprecated Local orderings of tables are no longer supported and will be removed in a future version.
+     */
+    @Deprecated(since = "2.5")
     protected <B extends DbBeanInterface> List<B> getBeansInLocalOrder(List<B> beans) {
         if (localOrderContext == null)
             return beans;

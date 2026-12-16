@@ -20,6 +20,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
+/**
+ * Manages <em>local</em> orderings of beans, stored in a separate table, one ordering per context.
+ *
+ * @deprecated Local orderings of tables are no longer supported and will be removed in a future version.
+ */
+@Deprecated(since = "2.5")
 public class TableLocalOrderUtil {
 
     public static  <B extends DbBeanInterface> List<B> getBeansInOrder(
