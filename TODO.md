@@ -8,7 +8,6 @@ Work items for upcoming versions. Changes that are done and pending release go i
 - Remove the util functions deprecated in v2.5 (`Strings` JDK wrappers, `Classes`, `Weekdays`, `Emails.validate()`,
   `Types.implementsInterface()`, …).
 - Replace `Strings.getIntVal()`/`getLongVal()` in generated code with conversions that do not turn every error into 0.
-- Decide whether to fix `English.singularize()` ("addresses" gives "addresse"): it would rename generated classes.
 - Complete the documentation for the SQL library.
 - Deprecate `TableLocalOrderUtil` and the methods/fields in `BaseMasterTableView` that still refer to it.
 - Move web architecture to Jakarta

@@ -414,6 +414,12 @@
       start or end with a hyphen. `HttpConnections.joinCookies()` no longer ends with `"; "`.
     - `SimpleInputDurationFormat` rejects empty symbols, and numbers of more than 9 digits (which made `parse()`
       throw after `validate()` had accepted them).
+    - `English.singularize()` and `pluralize()` handle more nouns correctly (`addresses`, `churches`, `cases`,
+      `sizes`, `archives` and `movies` were singularized as `addresse`, `churche`, `cas`, `si`, `archife` and
+      `movy`; `chef` and `human` were pluralized as `cheves` and `humen`), leave nouns that are already singular
+      unchanged (`address`, `status`), and transform only the last word of a snake_case name (`company_people`
+      gives `company_person`). The bean name suggested for a new table can therefore differ (`Address` instead of
+      `Addresse`); existing beans keep the name stored in their configuration.
 
 ### New Features
 

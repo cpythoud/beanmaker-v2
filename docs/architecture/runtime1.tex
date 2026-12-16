@@ -635,8 +635,10 @@ The runtime mostly uses:
     \item \javaref{HTMLText} (escaping), \javaref{EmailValidator}, \javaref{MimeTypes} and \javaref{Sets}.
 \end{itemize}
 
-The code generator uses \javaref{English} to derive bean names from table names: \TT{singularize()} is a
-heuristic, and its results must not change, since that would rename the classes generated for existing tables.
+The code generator uses \javaref{English} to suggest bean names from table names: \TT{singularize()} is a
+heuristic that transforms the last word of a snake\_case name. Its result is only a suggestion: once a bean has a
+name (for example, stored by Beanmaker CLI), the suggestion is no longer used, so improving the heuristic does not
+rename existing classes.
 
 Some conventions of the library are easy to get wrong:
 \begin{itemize}
