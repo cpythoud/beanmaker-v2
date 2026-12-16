@@ -18,8 +18,8 @@ import java.sql.SQLException;
  */
 public class DbTransaction implements DbExecutor {
 
-    final Db db;
-    final Connection conn;
+    private final Db db;
+    private final Connection conn;
 
     /**
      * Creates a transaction: obtains a connection from the database and turns auto-commit off.
