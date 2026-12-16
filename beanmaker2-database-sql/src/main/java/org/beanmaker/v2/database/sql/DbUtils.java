@@ -20,11 +20,9 @@ import java.sql.Statement;
  */
 public final class DbUtils {
 
-    /**
-     * This class only contains static methods and doesn't need to be instantiated.
-     * The constructor is kept public for backward compatibility.
-     */
-    public DbUtils() { }
+    private DbUtils() {
+        // * Static methods only: not meant to be instantiated.
+    }
 
     /**
      * Closes a PreparedStatement, discarding any SQLException thrown.

@@ -425,6 +425,8 @@
   `get<Bean>Inventory()` function returns the beans in their normal order, even if `setLocalOrderContext()` was
   called. Regenerate to avoid deprecation warnings. Code that still needs a local ordering must override
   `get<Bean>Inventory()` in the `MasterTableView` subclass and call `getBeansInLocalOrder()`.
+- `DbUtils` can no longer be instantiated (its constructor is now private). It only has static methods, so this only
+  affects code that called `new DbUtils()`, which must call the static methods directly. No regeneration is needed.
 
 ### New Features
 
@@ -493,6 +495,8 @@
   future version, with no replacement: `TableLocalOrderUtil`, `TableLocalOrderContext`, `BeanWithLocalOrder`,
   `BaseMasterTableView.setLocalOrderContext()`, `setLocalOrderingTable()`, `getBeansInLocalOrder()` and the
   `localOrderContext` and `localOrderingTable` fields, and `BeanMakerBaseServlet.changeLocalOrder()`.
+- The `DbTransaction` methods prefixed with `add…` (deprecated in v2.4) are now marked for removal. Use the
+  `process…` equivalents (`addRecordCreation()` → `createRecord()`). Generated code does not use them.
 
 ### Bug Fixes
 

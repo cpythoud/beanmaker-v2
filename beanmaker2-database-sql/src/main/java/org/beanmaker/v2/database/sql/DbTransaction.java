@@ -74,9 +74,9 @@ public class DbTransaction implements DbExecutor {
      * @param query SQL query.
      * @param querySetup an object implementing the {@link DbQuerySetup} interface.
      * @return the number of database rows affected by the update.
-     * @deprecated use {@link #processUpdate(String, DbQuerySetup)} instead.
+     * @deprecated use {@link #processUpdate(String, DbQuerySetup)} instead. Will be removed in a future version.
      */
-    @Deprecated
+    @Deprecated(since = "2.4", forRemoval = true)
     public int addUpdate(String query, DbQuerySetup querySetup) {
         return processUpdate(query, querySetup);
     }
@@ -125,9 +125,9 @@ public class DbTransaction implements DbExecutor {
      * @param query SQL query used to insert the row.
      * @param querySetup an object implementing the {@link DbQuerySetup} interface.
      * @return the id of the newly created row.
-     * @deprecated use {@link #createRecord(String, DbQuerySetup)} instead.
+     * @deprecated use {@link #createRecord(String, DbQuerySetup)} instead. Will be removed in a future version.
      */
-    @Deprecated
+    @Deprecated(since = "2.4", forRemoval = true)
     public long addRecordCreation(String query, DbQuerySetup querySetup) {
         return createRecord(query, querySetup);
     }
@@ -157,9 +157,9 @@ public class DbTransaction implements DbExecutor {
      * @param query SQL query.
      * @param querySetup an object implementing the {@link DbQuerySetup} interface.
      * @param queryProcess an object implementing the {@link DbQueryProcess} interface.
-     * @deprecated use {@link #processQuery(String, DbQuerySetup, DbQueryProcess)} instead.
+     * @deprecated use {@link #processQuery(String, DbQuerySetup, DbQueryProcess)} instead. Will be removed in a future version.
      */
-    @Deprecated
+    @Deprecated(since = "2.4", forRemoval = true)
     public void addQuery(String query, DbQuerySetup querySetup, DbQueryProcess queryProcess) {
         processQuery(query, querySetup, queryProcess);
     }
@@ -186,9 +186,9 @@ public class DbTransaction implements DbExecutor {
      * Same as {@link #processQuery(String, DbQueryProcess)}.
      * @param query SQL query.
      * @param queryProcess an object implementing the {@link DbQueryProcess} interface.
-     * @deprecated use {@link #processQuery(String, DbQueryProcess)} instead.
+     * @deprecated use {@link #processQuery(String, DbQueryProcess)} instead. Will be removed in a future version.
      */
-    @Deprecated
+    @Deprecated(since = "2.4", forRemoval = true)
     public void addQuery(String query, DbQueryProcess queryProcess) {
         processQuery(query, queryProcess);
     }
@@ -222,9 +222,9 @@ public class DbTransaction implements DbExecutor {
      * @param queryRetrieveData an object implementing the {@link DbQueryRetrieveData} interface.
      * @param <T> type of query result.
      * @return result of the query.
-     * @deprecated use {@link #processQuery(String, DbQuerySetup, DbQueryRetrieveData)} instead.
+     * @deprecated use {@link #processQuery(String, DbQuerySetup, DbQueryRetrieveData)} instead. Will be removed in a future version.
      */
-    @Deprecated
+    @Deprecated(since = "2.4", forRemoval = true)
     public <T> T addQuery(String query, DbQuerySetup querySetup, DbQueryRetrieveData<T> queryRetrieveData) {
         return processQuery(query, querySetup, queryRetrieveData);
     }
@@ -255,9 +255,9 @@ public class DbTransaction implements DbExecutor {
      * @param queryRetrieveData an object implementing the {@link DbQueryRetrieveData} interface.
      * @param <T> type of query result.
      * @return result of the query.
-     * @deprecated use {@link #processQuery(String, DbQueryRetrieveData)} instead.
+     * @deprecated use {@link #processQuery(String, DbQueryRetrieveData)} instead. Will be removed in a future version.
      */
-    @Deprecated
+    @Deprecated(since = "2.4", forRemoval = true)
     public <T> T addQuery(String query, DbQueryRetrieveData<T> queryRetrieveData) {
         return processQuery(query, queryRetrieveData);
     }
@@ -282,9 +282,9 @@ public class DbTransaction implements DbExecutor {
      * Same as {@link #processUpdates(String, DbUpdates)}.
      * @param query SQL query.
      * @param updates an object implementing the {@link DbUpdates} interface.
-     * @deprecated use {@link #processUpdates(String, DbUpdates)} instead.
+     * @deprecated use {@link #processUpdates(String, DbUpdates)} instead. Will be removed in a future version.
      */
-    @Deprecated
+    @Deprecated(since = "2.4", forRemoval = true)
     public void addUpdates(String query, DbUpdates updates) {
         processUpdates(query, updates);
     }
@@ -315,9 +315,9 @@ public class DbTransaction implements DbExecutor {
      * @param queries an object implementing the {@link DbQueries} interface.
      * @param <T> type of queries result.
      * @return result of the queries.
-     * @deprecated use {@link #processQueries(String, DbQueries)} instead.
+     * @deprecated use {@link #processQueries(String, DbQueries)} instead. Will be removed in a future version.
      */
-    @Deprecated
+    @Deprecated(since = "2.4", forRemoval = true)
     public <T> T addQueries(String query, DbQueries<T> queries) {
         return processQueries(query, queries);
     }
@@ -344,9 +344,9 @@ public class DbTransaction implements DbExecutor {
      * Same as {@link #processQueries(String, DbQueriesNoReturn)}.
      * @param query SQL query.
      * @param queries an object implementing the {@link DbQueriesNoReturn} interface.
-     * @deprecated use {@link #processQueries(String, DbQueriesNoReturn)} instead.
+     * @deprecated use {@link #processQueries(String, DbQueriesNoReturn)} instead. Will be removed in a future version.
      */
-    @Deprecated
+    @Deprecated(since = "2.4", forRemoval = true)
     public void addQueries(String query, DbQueriesNoReturn queries) {
         processQueries(query, queries);
     }

@@ -82,7 +82,7 @@ class DbTransactionTest {
     }
 
     @Test
-    @SuppressWarnings("deprecation")
+    @SuppressWarnings("removal")
     void deprecatedMethodsDelegate() {
         var transaction = new DbTransaction(FakeJdbc.db(connection));
         connection.updateCount = 4;
