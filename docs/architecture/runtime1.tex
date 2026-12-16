@@ -156,8 +156,8 @@ The main operations are:
     and, for versioned beans, that it is the latest version.
     Then it deletes the record and its auto-generated labels.
     \item \TT{duplicate(transaction)} creates a new editor with a copy of the data.
-    Labels and files are duplicated through a \javaref{BeanDuplicator}
-    (default: \javaref{DefaultBeanDuplicator}), and bean references are copied by default.
+    Fields are copied through a \javaref{BeanDuplicator} (default: \javaref{DefaultBeanDuplicator}), which
+    duplicates labels, but not files (the copy references the same file record), and copies bean references.
 \end{itemize}
 
 \begin{figure}[htbp]
@@ -325,15 +325,55 @@ with its line number and typed accessors by column header).
 \javaref{BeanImportBase} (extended by the generated \javaref{LocalCsvImport} and \javaref{\Bean{CsvImportBase}})
 creates one editor for the whole import and, for each entry:
 \begin{enumerate}
-    \item loads the existing bean if the \TT{id} column is not empty, or resets the editor otherwise;
+    \item loads the existing bean whose \TT{ID} is in the \TT{id} column, or resets the editor if the file has no
+    \TT{id} column (when the column exists, an empty value is an error);
     \item sets the fields from the entry (generated \TT{setFields()}, one \TT{set<Field>()} function per field);
     \item asks a \javaref{DataValidator} whether the data can be recorded
-    (\TT{DataValidator.ALWAYS_TRUST} by default, \TT{DataValidator.BASIC_TEST} to run the editor validation);
+    (\TT{DataValidator.ALWAYS_TRUST} by default, \TT{DataValidator.BASIC_TEST} to run the editor validation and
+    skip, silently, the lines that fail it);
     \item calls \TT{updateDB(transaction)}, then the hook \TT{executeExtraUpdateActions()}.
 \end{enumerate}
 The whole import runs in one transaction, which is rolled back if any line fails.
 By default, a column header is the Java field name.
 The mapping can be changed in \javaref{getFieldToHeaderMap()}.
+
+\subsubsection{Other Helpers}
+\label{sec:runtime-helpers}
+
+Generated code relies on a few small classes that the programmer rarely calls directly:
+\begin{itemize}
+    \item \javaref{FieldEquality} compares field values null-safely in the \TT{isContentIdentical()} default
+    method of the generated \javaref{\Bean{DataModelBase}};
+    \item \javaref{ToStringMaker} builds the result of \TT{toString()} for beans and editors;
+    \item \javaref{FormatCheckHelper} checks the format of the values typed in forms, for the generated validation
+    code.
+\end{itemize}
+
+Other classes help applications work with collections of beans:
+\begin{itemize}
+    \item \javaref{Ids} extracts an \TT{ID}, a SID or a code from a parameter name such as \TT{delete_42}, and
+    converts between collections of beans, sets of \TT{ID}s and strings of \TT{ID}s.
+    \item \javaref{ItemOrders} returns the beans between two item orders, and sorts beans whose item order is
+    global (not relative to a secondary field).
+    \item \javaref{Names} lists and sorts the names of beans that implement \javaref{NamedDbBean} (one name) or
+    \javaref{MultiLingualNamedDbBean} (one name per language), and the labels of
+    \javaref{DbBeanMultilingual} beans.
+    \javaref{MultilingualComparator} compares beans by their name in a language, with the collation rules of that
+    language.
+    \item \javaref{\Pruntime.util.DbBeanInventory} is the base class of sets of beans that subclasses return as
+    lists ordered in various ways.
+\end{itemize}
+
+\paragraph{Application parameters}
+
+\javaref{\Pruntime.util.ApplicationParameters} holds the application-wide parameters.
+It is an enumeration with a single value, \TT{INSTANCE}, initialized once with a map of values when the
+application starts, for example in a \javaref{ServletContextListener} that reads a configuration file.
+A second initialization, or reading a parameter before the first one, throws an \javaref{IllegalStateException}.
+Values can be read as strings, booleans, numbers or \TT{ID}s.
+The parameter \TT{htmlHelperClassName} gives the fully qualified class name of the \javaref{HtmlFormHelper} of the
+application; \TT{getHtmlFormHelper()} creates a new instance of it by reflection, so that the helper can be chosen
+by configuration, for example in the constructor of the generated \javaref{HTMLView}.
 
 \subsection{\ac{sql}}
 \label{sec:runtime-sql}
@@ -365,7 +405,7 @@ The main runtime classes involved in database access are:
     \item Other classes of \javaref{\Pruntime.dbutil}: \javaref{SingleElements} (one bean, editor or \TT{ID} from
     a query), \javaref{ListOf} and \javaref{SetOf} (columns of a result set as lists or sets),
     \javaref{Beans} (instantiation of beans and editors from their class), \javaref{Associations}
-    (many-to-many pairing tables), \javaref{Codes} (validation and generation of codes) and
+    (many-to-many pairing tables), \javaref{Codes} (format checks, standardized codes and look-ups by code) and
     \javaref{IdMapCache}.
 \end{itemize}
 
@@ -457,6 +497,8 @@ check-boxes, drop-down lists, one input per active language for \textit{Label} f
 The view describes each element with an \javaref{HFHParameters} object (field name, value, label, input type,
 required, read-only, options of a list, \ldots), so that new options can be added without changing the helper
 interface.
+Reading a parameter that has no default value before it has been set throws an
+\javaref{HFHParameterMissingException}, which usually reveals a field that the view forgot to configure.
 
 \begin{figure}[htbp]
     \centering
@@ -471,6 +513,8 @@ The runtime provides several helpers:
     \item \javaref{Bootstrap3HTMLFormHelper} is the historical default: it is still the helper that
     \javaref{BaseHTMLView} creates when nothing else is configured.
     \item \javaref{W3CssHtmlFormHelper} targets the W3.CSS framework.
+    Like \javaref{Bootstrap5HTMLFormHelper}, it does not implement file fields
+    (see section~\vref{sec:runtime-file-management}).
     \item \javaref{LegacyHTMLFormHelper} is deprecated.
 \end{itemize}
 
@@ -517,6 +561,9 @@ All the texts of a table are labels (\TT{cct_no_data}, \TT{cct_total}, \TT{toolt
     \item \javaref{DbBeanHtmlSelector} builds a drop-down list from a list of beans.
     \item \javaref{HtmlTableHelper} builds simple two-column tables (label, value) to display a bean.
     \item \javaref{HtmlHelper} builds lists of named beans.
+    \item \javaref{HtmlDefaultButtonsHelper} is an interface, without implementation in the runtime, for an
+    application object that creates the default buttons of its dialogs (submit, close).
+    Its texts come from a Java \javaref{ResourceBundle} rather than from labels.
     \item \javaref{DbBeanHTMLWrapperBase}, extended by the generated \javaref{\Bean{HTMLWrapperBase}}, exposes a bean
     and its form to \ac{jsp} pages, through JavaBean-style setters (\TT{setId()}, \TT{setLanguage()}) and getters
     (\TT{getForm()}, \TT{getDisplayName()}).
@@ -540,7 +587,7 @@ The application provides the current language through \TT{BaseServlet.getLanguag
     get                      & id                              & build the view of the bean (\TT{0} = new bean), \TT{getHtmlForm()} & \ac{html} \\
     submit                   & submitted<Bean>, fields         & \TT{setAllFields()}, \TT{isDataOK()}, \TT{updateDB()}            & \ac{json} \\
     delete                   & id                              & \TT{delete()} on the editor                                      & \ac{json} \\
-    order                    & id, direction, companionId      & move the bean \TT{UP}, \TT{DOWN}, \TT{BEFORE} or \TT{AFTER} the companion & \ac{json} \\
+    order                    & id, direction, companionId      & move the bean in a \javaref{ChangeOrderDirection}: \TT{UP}, \TT{DOWN}, \TT{BEFORE} or \TT{AFTER} the companion & \ac{json} \\
     display\_table           & (application-defined)           & instantiate the table class, \TT{getSummaryInfo()} + \TT{getMasterTable()} & \ac{html} \\
     buttons                  & id                              & form buttons, when they are displayed outside the form           & \ac{html} \\
     new\_version             & id                              & \TT{newVersionedEditor()} (versioned beans only)                 & \ac{json} \\
@@ -653,7 +700,8 @@ Both use the same tables and the same \javaref{DbBeanLabel} interface.
 usually by generating beans for its label and language tables.
 The runtime only knows interfaces:
 \begin{itemize}
-    \item \javaref{DbBeanLanguage}: a language (\ac{iso} code, region, default and active flags, \javaref{Locale});
+    \item \javaref{DbBeanLanguage}: a language (\ac{iso} code, optional region code, default flag, \javaref{Locale}, punctuation
+    and decimal format conventions);
     \item \javaref{DbBeanLabel}: a label, with its text in each language (\TT{get(language)}, \TT{hasDataFor(language)}),
     optionally with parameters;
     \item \javaref{DbBeanLabelEditor}: a label being edited.
@@ -687,6 +735,8 @@ The implementation of \javaref{LabelManager} is helped by classes from \javaref{
     \TT{getJavascriptLabelMap()} exports labels to JavaScript.
     \item \javaref{CascadingLabelHelper} implements the label value determination algorithm of
     section~\vref{sec:label-algo} (requested language, then bare language, then default language).
+    A \javaref{CascadingLabelHelperParameters} object, created with a builder, gives the default language, a
+    default value used when no text is found, and the parameters of the text (positional or named).
     \item \javaref{LanguageHelper} implements \javaref{DbBeanLanguage} operations: language from a tag (\TT{fr-CH}),
     bare language, default language, and the working language matching the locales of an \textsc{http} request.
     \item \javaref{LocalLabelCache} loads in memory, for one language, the texts of the \textit{Label} field of
@@ -720,8 +770,11 @@ The prefix is built from the package and the bean class name: for bean \javaref{
 figure~\vref{fig:label-name-resolution}:
 first the bean-specific label \TT{<prefix>_publishedOn}, then the application-wide label \TT{global_publishedOn},
 and finally a \emph{generic} label chosen by the end of the name.
+The mapping from name endings to generic labels is a \javaref{GenericDbBeanLabels} object;
 \javaref{DefaultGenericDbBeanLabels} maps the suffix \TT{_required} to \TT{generic_required}, so a single label can
 provide the “required field” message for all fields.
+An application adds other generic labels by returning its own \javaref{GenericDbBeanLabels} from
+\TT{getGenericLabels()}.
 This allows a label to be defined once and refined for a specific bean when needed.
 
 \begin{figure}[htbp]
@@ -756,6 +809,7 @@ wrappers from their \TT{setLanguage()} setter.
 Views and editors receive it in their constructor or through \TT{setCurrentDbBeanLanguage()}, which updates
 their \javaref{DbBeanLocalization}.
 \javaref{\Pruntime.util.Languages} and \javaref{OnLabelSorter} provide language-aware formatting and sorting.
+An application object that knows the language of the current user can implement \javaref{DbBeanLanguageProvider}.
 
 \subsection{File Management}
 \label{sec:runtime-file-management}
@@ -802,7 +856,8 @@ database \javaref{Blob}, and proceeds as follows:
     \item set the filename, the internal filename and the alternative directory in the file editor, and save the
     record if it is new, to obtain its \TT{ID};
     \item compute the directory of the file from its \TT{ID} and create it if needed;
-    \item write the file; if writing fails, the new record is deleted;
+    \item write the file; if writing an uploaded file fails, the new record is deleted (it is kept for the other
+    sources);
     \item save the record again if it already existed, and return the \javaref{DbBeanFile}.
 \end{enumerate}
 
@@ -825,11 +880,16 @@ name (padded with \TT{x}) and its extension;
 A \textit{File} field is stored as a file \TT{ID}.
 The read-only bean and the editor return the \javaref{DbBeanFile} through \TT{LocalFileManager.get()}, and the
 editor validates the field with \TT{LocalFileManager.isIdOK()}.
-When a bean is duplicated, its files are duplicated through the \javaref{BeanDuplicator}.
+When a bean is duplicated, its \textit{File} fields go through the \javaref{BeanDuplicator}.
+\javaref{DefaultBeanDuplicator} does not copy the file: the copy references the same file record as the original.
+A \javaref{BeanDuplicator} that needs separate files must override \TT{duplicateFile()}.
 
 A form containing a \textit{File} field is a multipart form.
 The field is rendered by \TT{HtmlFormHelper.getFileField()}, with the current filename and a check-box to remove
 the file.
+Only \javaref{Bootstrap3HTMLFormHelper} implements this function: \javaref{Bootstrap5HTMLFormHelper} and
+\javaref{W3CssHtmlFormHelper} throw an \javaref{UnsupportedOperationException}, so an application that uses them
+with \textit{File} fields must implement it in its own helper.
 In \TT{setAllFields()}, an uploaded file is stored immediately with the \javaref{DbBeanFileCreator} and its
 \TT{ID} is set in the editor; a parameter \TT{delete_<field>} sets the \TT{ID} to 0.
 In tables, a file is displayed as a link (\TT{DbBeanFile.getLink()}) to \TT{getFileUrl()}, which the application
