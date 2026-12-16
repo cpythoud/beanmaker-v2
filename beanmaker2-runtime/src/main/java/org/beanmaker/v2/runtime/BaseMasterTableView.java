@@ -31,148 +31,417 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * The base class of the interactive HTML tables of beans, extended by the generated package-wide
+ * {@code LocalMasterTableView} class and then by each {@code BeanMasterTableViewBase}.
+ * <p>
+ * A table has a header of two or three rows: a filter row (a text input or a drop-down list per column), an
+ * optional super-title row and a title row (sortable titles). The body has one row per bean. The first column of
+ * every row is the "operation" column: the link that removes all filters in the header, and the edit, detail and
+ * ordering links in the body. A delete link can end each row.
+ * <p>
+ * The generated code provides the bean-specific parts: {@link #getFilterRow()}, {@link #getTitleRow()},
+ * {@link #getData()}, {@link #getLineCount()} and {@link #addDataToLine(TrTag, DbBeanInterface)}. This class
+ * provides everything else. The filtering, sorting, show more/less and reordering are done in the browser by
+ * {@code cctable2.js}, which relies on the CSS classes and {@code data-} attributes set here: the CSS class names
+ * are exposed as protected fields, so that subclasses can adapt them. Every cell of a column has the CSS class
+ * {@code tb-<field>}, and every filter the name {@code tb-<field>}.
+ * <p>
+ * All the texts of a table are labels: {@code cct_no_data}, {@code cct_remove_filtering}, {@code cct_total},
+ * {@code cct_shown}, {@code cct_filtered}, {@code cct_move_up}, {@code cct_move_down}, {@code cct_show_more},
+ * {@code cct_show_less}, {@code cct_excel_export}, {@code tooltip_edit}, {@code tooltip_delete},
+ * {@code tooltip_detail}, {@code yes} and {@code no}.
+ */
 public abstract class BaseMasterTableView extends BaseView implements MasterTableView {
 
+    /**
+     * The HTML ID of the table, also used as a prefix of the IDs of its elements.
+     */
     protected String tableId;
 
+    /**
+     * The CSS class prefix of the icons; the icon name is appended to it. Glyphicons by default.
+     */
     protected String iconLibrary = "glyphicons glyphicons-";
+    /**
+     * The CSS class prefix of the file type icons; the icon name is appended to it.
+     */
     protected String filetypeIconLibrary = "filetypes filetypes-";
 
+    /**
+     * The CSS class of the table, "cctable" by default.
+     */
     protected String tableCssClass = "cctable";
+    /**
+     * The CSS class of the header cells of the operation column, or null.
+     */
     protected String thResetCssClass = null;
+    /**
+     * The CSS class of the body cells of the operation column, or null.
+     */
     protected String tdResetCssClass = null;
+    /**
+     * The CSS class of the cells of the filter row, or null.
+     */
     protected String thFilterCssClass = null;
+    /**
+     * Not used by this class.
+     */
     protected String tdFilterCssClass = null;
+    /**
+     * The CSS class of the title cells, or null.
+     */
     protected String thTitleCssClass = null;
+    /**
+     * The CSS class of the super-title cells, or null.
+     */
     protected String thSuperTitleCssClass = null;
+    /**
+     * The CSS class of the cells that contain operation links.
+     */
     protected String tdOperationCssClass = "tb-operation-group";
 
+    /**
+     * The CSS class of the filter row, or null.
+     */
     protected String trFilterCssClass = null;
+    /**
+     * The CSS class of the title row, or null.
+     */
     protected String trTitleCssClass = null;
+    /**
+     * The CSS class of the super-title row, or null.
+     */
     protected String trSuperTitleCssClass = null;
 
+    /**
+     * The icon of the link that removes all filters.
+     */
     protected String removeFilteringIcon = "remove-circle";
+    /**
+     * The CSS class of the filter inputs and drop-down lists.
+     */
     protected String formElementFilterCssClass = "tb-filter";
+    /**
+     * The size of the filter text inputs, or 0 for the default size.
+     */
     protected int inputTagSize = 0;
+    /**
+     * The CSS class of the link that removes all filters.
+     */
     protected String removeFilteringLinkCssClass = "tb-nofilter";
+    /**
+     * {@return the content of the link that removes all filters: an icon with the label cct_remove_filtering as title}
+     */
     protected Tag<?> removeFilteringHtmlTags() {
         return new SpanTag()
                 .cssClass(iconLibrary + removeFilteringIcon)
                 .title(dbBeanLocalization.getLabel("cct_remove_filtering"));
     }
 
+    /**
+     * True to display the ID of the beans in a column; false by default.
+     */
     protected boolean displayId = false;
+    /**
+     * Not used by this class; false by default.
+     */
     protected boolean displaySid = false;
+    /**
+     * Not used by this class; true by default.
+     */
     protected boolean displayAllLanguages = true;
+    /**
+     * Not used by this class; false by default.
+     */
     protected boolean useSafeLabels = false;
 
+    /**
+     * True if the columns are sorted when their title is clicked; true by default.
+     */
     protected boolean sortOnHeaderClick = true;
+    /**
+     * The CSS class of the titles that sort their column when clicked.
+     */
     protected String sortableOnHeaderClickCssClass = "tb-sort";
 
+    /**
+     * {@return the name of true in boolean filters and cells: the label yes}
+     */
     protected String yesName() {
         return dbBeanLocalization.getLabel("yes");
     }
+    /**
+     * {@return the name of false in boolean filters and cells: the label no}
+     */
     protected String noName() {
         return dbBeanLocalization.getLabel("no");
     }
 
+    /**
+     * The sort and filter value of true, "A" by default, so that true sorts before false.
+     */
     protected String yesValue = "A";
+    /**
+     * The sort and filter value of false, "Z" by default.
+     */
     protected String noValue = "Z";
+    /**
+     * {@return the content of a deprecated boolean cell for true: a check mark}
+     */
     protected String yesDisplay() {
         return "✔";
     }
+    /**
+     * {@return the content of a deprecated boolean cell for false: nothing}
+     */
     protected String noDisplay() {
         return "";
     }
 
+    /**
+     * The format of dates in deprecated date cells; the default format of the JVM locale if null.
+     */
     protected DateFormat dateFormat = null;
+    /**
+     * The format of times in deprecated time cells; the default format of the JVM locale if null.
+     */
     protected DateFormat timeFormat = null;
+    /**
+     * The format of timestamps in deprecated timestamp cells; the default format of the JVM locale if null.
+     */
     protected DateFormat datetimeFormat = null;
 
+    /**
+     * The CSS class of deprecated boolean cells.
+     */
     protected String booleanCenterValueCssClass = "center";
 
+    /**
+     * The number of digits of the zero-filled numbers used to sort and filter; 18 by default.
+     */
     protected int zeroFilledMaxDigits = 18;
 
+    /**
+     * The number of columns that have a title, counted while the title row is created; used by the "no data" line.
+     */
     protected int columnCount = 0;
 
+    /**
+     * {@return the message of an empty table: the label cct_no_data}
+     */
     protected String noDataMessage() {
         return dbBeanLocalization.getLabel("cct_no_data");
     }
 
+    /**
+     * {@return the text after the total number of lines in the summary: the label cct_total}
+     */
     protected String summaryTotalLabel() {
         return dbBeanLocalization.getLabel("cct_total");
     }
+    /**
+     * {@return the text after the number of lines shown in the summary: the label cct_shown}
+     */
     protected String summaryShownLabel() {
         return dbBeanLocalization.getLabel("cct_shown");
     }
+    /**
+     * {@return the text after the number of lines filtered out in the summary: the label cct_filtered}
+     */
     protected String summaryFilteredOutLabel() {
         return dbBeanLocalization.getLabel("cct_filtered");
     }
 
+    /**
+     * True if the rows have an HTML ID {@code <tableId>_row_<idOrSid>}; true by default.
+     */
     protected boolean showBeanIdInRowId = true;
+    /**
+     * True if the IDs of rows and links contain the SID of the beans instead of their ID; false by default.
+     */
     protected boolean useSids = false;
 
+    /**
+     * The icon of edit links.
+     */
     protected String editIcon = "edit";
+    /**
+     * The icon of delete links.
+     */
     protected String deleteIcon = "bin";
+    /**
+     * The icon of detail links.
+     */
     protected String detailIcon = "new-window";
+    /**
+     * True to show edit and delete links; false by default.
+     * @see #showEditLink(DbBeanInterface)
+     */
     protected boolean showEditLinks = false;
+    /**
+     * True to show detail links; false by default.
+     */
     protected boolean showDetailLinks = false;
+    /**
+     * Not used by this class.
+     */
     protected String detailUrl = "#";
 
+    /**
+     * The tooltip of edit links: the label tooltip_edit.
+     */
     protected String editTooltip = dbBeanLocalization.getLabel("tooltip_edit");
+    /**
+     * The tooltip of delete links: the label tooltip_delete.
+     */
     protected String deleteTooltip = dbBeanLocalization.getLabel("tooltip_delete");
+    /**
+     * The tooltip of detail links: the label tooltip_detail.
+     */
     protected String detailTooltip = dbBeanLocalization.getLabel("tooltip_detail");
 
+    /**
+     * Appended to the bean name in the HTML ID prefix of edit links; empty by default.
+     */
     protected String editIdSuffix = "";
+    /**
+     * The prefix of the CSS class of edit links, followed by the bean name.
+     */
     protected String editCssClassPrefix = "edit_";
+    /**
+     * Appended to the bean name in the HTML ID prefix of detail links.
+     */
     protected String detailIdSuffix = "_detail";
+    /**
+     * The prefix of the CSS class of detail links, followed by the bean name.
+     */
     protected String detailCssClassPrefix = "goto_detail_";
+    /**
+     * Appended to the bean name in the HTML ID prefix of delete links.
+     */
     protected String deleteIdSuffix = "Del";
+    /**
+     * The prefix of the CSS class of delete links, followed by the bean name.
+     */
     protected String deleteCssClassPrefix = "delete_";
 
 
+    /**
+     * {@return the tooltip of edit links}
+     */
     protected String editLabel() {
         return editTooltip;
     }
 
+    /**
+     * {@return the tooltip of delete links}
+     */
     protected String deleteLabel() {
         return deleteTooltip;
     }
 
+    /**
+     * {@return the tooltip of detail links}
+     */
     protected String detailLabel() {
         return detailTooltip;
     }
 
+    /**
+     * {@return the tooltip of "move up" links: the label cct_move_up}
+     */
     protected String moveUpLabel() {
         return dbBeanLocalization.getLabel("cct_move_up");
     }
+    /**
+     * {@return the tooltip of "move down" links: the label cct_move_down}
+     */
     protected String moveDownLabel() {
         return dbBeanLocalization.getLabel("cct_move_down");
     }
+    /**
+     * The icon of "move up" links.
+     */
     protected String moveUpIcon = "chevron-up";
+    /**
+     * The icon of "move down" links.
+     */
     protected String moveDownIcon = "chevron-down";
+    /**
+     * True to show "move up" and "move down" links in tables of beans with an item order; false by default.
+     */
     protected boolean showOrderingLinks = false;
 
+    /**
+     * True if the table has "show more" and "show less" links, which show or hide the maskable columns; false by
+     * default.
+     */
     protected boolean doDataToggle = false;
+    /**
+     * True if the maskable columns are shown initially; false by default.
+     */
     protected boolean showAllData = false;
+    /**
+     * {@return the tooltip of the "show more" link: the label cct_show_more}
+     */
     protected String showMoreLabel() {
         return dbBeanLocalization.getLabel("cct_show_more");
     }
+    /**
+     * {@return the tooltip of the "show less" link: the label cct_show_less}
+     */
     protected String showLessLabel() {
         return dbBeanLocalization.getLabel("cct_show_less");
     }
+    /**
+     * The icon of the "show more" link.
+     */
     protected String showMoreIcon = "eye-plus";
+    /**
+     * The icon of the "show less" link.
+     */
     protected String showLessIcon = "eye-minus";
+    /**
+     * The CSS class of a table whose maskable columns are shown.
+     */
     protected String showMoreCssClass = "tb-show-more";
+    /**
+     * The CSS class of a table whose maskable columns are hidden.
+     */
     protected String showLessCssClass = "tb-show-less";
+    /**
+     * The CSS class of the cells of maskable columns.
+     */
     protected String maskableCssClass = "tb-maskable";
+    /**
+     * The CSS class of the "show more" and "show less" links.
+     */
     protected String maskingLinkCssClass = "tb-masking-link";
+    /**
+     * The CSS class of the hidden one of the "show more" and "show less" links.
+     */
     protected String maskedCssClass = "tb-masked";
+    /**
+     * The CSS class of the header cell that contains the "show more" and "show less" links, or null.
+     */
     protected String thShowDataToogleCssClass = null;
 
+    /**
+     * True to allow reordering beans with an item order by drag and drop; false by default.
+     */
     protected boolean enableDragNDrop = false;
+    /**
+     * The CSS class of a table body whose rows can be reordered by drag and drop.
+     */
     protected String sortableCssClass = "tb-sortable";
+    /**
+     * The icon of the drag handle.
+     */
     protected String dragNDropActiveIcon = "resize-vertical";
+    /**
+     * The CSS class of the drag handle.
+     */
     protected String dragNDropDragElementCssClass = "tb-reorder";
 
     /**
@@ -186,25 +455,62 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
     @Deprecated(since = "2.5")
     protected String localOrderingTable = null;
 
+    /**
+     * The CSS class of the summation row.
+     */
     protected String sumLineCssClass = "tb-summation-line";
+    /**
+     * The CSS class of the cells of the summation row.
+     */
     protected String sumCellCssClass = "tb-summation-data";
 
     // ! Infrastructure exports Excel reste provisoirement en place, mais pas d'implémentation dans la première version
+    /**
+     * True to display an Excel export link in the title row; false by default. The export itself is not implemented by
+     * the runtime.
+     */
     protected boolean excelExportAvailable = false;
+    /**
+     * Appended to the table ID in the HTML ID of the Excel export link.
+     */
     protected String excelExportIdSuffix = "excel";
+    /**
+     * The CSS class of the Excel export link.
+     */
     protected String excelExportCssClass = "excel_export";
+    /**
+     * The file type icon of the Excel export link.
+     */
     protected String excelExportIcon = "xlsx";
+    /**
+     * {@return the content of the Excel export link: an icon with the label cct_excel_export as title}
+     */
     protected Tag<?> excelExportHtmlTags() {
         return new SpanTag()
                 .cssClass(filetypeIconLibrary + excelExportIcon)
                 .title(dbBeanLocalization.getLabel("cct_excel_export"));
     }
 
+    /**
+     * True once the Excel export link has been added to a title row, so that it appears only once.
+     */
     protected boolean excelExportDownloadLinkAlreadyShown = false;
+    /**
+     * Parameters added as {@code data-} attributes to the Excel export link; set them in
+     * {@link #initExcelExportExtraParameters()}.
+     */
     protected Map<String, String> excelExportExtraParameters = new HashMap<>();
 
+    /**
+     * The time taken by the last rendering of the table, in milliseconds.
+     */
     protected long masterTableRenderingTimeInMillis = 0;
 
+    /**
+     * Creates a table.
+     * @param tableId the HTML ID of the table.
+     * @param dbBeanLocalization the localization of the bean, which provides the labels.
+     */
     public BaseMasterTableView(String tableId, DbBeanLocalization dbBeanLocalization) {
         super(dbBeanLocalization);
         this.tableId = tableId;
@@ -215,6 +521,12 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return composeMasterTable();
     }
 
+    /**
+     * Renders the table: runs {@link #executePreRenderingExtraActions()}, resets the column count and the Excel export
+     * state, calls {@link #initExcelExportExtraParameters()}, renders {@link #getMasterTableTag()}, then records the
+     * rendering time and calls {@link #logMasterTableRenderingTime()}.
+     * @return the HTML code of the table.
+     */
     protected String composeMasterTable() {
         long startTime = System.nanoTime();
         executePreRenderingExtraActions();
@@ -230,6 +542,10 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return table;
     }
 
+    /**
+     * Sets whether the maskable columns are shown initially.
+     * @param showAllData true to show them.
+     */
     public void setShowAllData(boolean showAllData) {
         this.showAllData = showAllData;
     }
@@ -250,10 +566,16 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         this.localOrderingTable = localOrderingTable;
     }
 
+    /**
+     * {@return the table, with its head and body, as a tag that can still be modified}
+     */
     public TableTag getMasterTableTag() {
         return getTable().child(getHead()).child(getBody());
     }
 
+    /**
+     * {@return the empty table element, with its ID and CSS classes}
+     */
     protected TableTag getTable() {
         String dataToggleCssClass;
         if (doDataToggle) {
@@ -270,6 +592,11 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
                 .id(tableId);
     }
 
+    /**
+     * Creates the head of the table: the filter row and the title row. Override this function to use
+     * {@link #getThreeLineHead()}, {@link #getNoFilterAndSuperTitleHead()} or {@link #getTitleOnlyHead()} instead.
+     * @return the head.
+     */
     protected TheadTag getHead() {
         TheadTag head = new TheadTag();
 
@@ -279,6 +606,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return head;
     }
 
+    /**
+     * {@return the body of the table: the rows of getData(), or a "no data" row}
+     */
     protected TbodyTag getBody() {
         TbodyTag body = new TbodyTag();
 
@@ -296,18 +626,38 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return body;
     }
 
+    /**
+     * {@return the rows of the table, one per bean; implemented by generated code}
+     */
     protected abstract List<TrTag> getData();
 
+    /**
+     * {@return the number of beans in the table, displayed in the summary}
+     */
     protected abstract long getLineCount();
 
+    /**
+     * {@return the row displayed when the table is empty, with the label cct_no_data}
+     */
     protected TrTag getNoDataAvailableLine() {
         return getNoDataAvailableLine(noDataMessage());
     }
 
+    /**
+     * Creates the row displayed when the table is empty, spanning the columns counted so far.
+     * @param message the message.
+     * @return the row.
+     */
     protected TrTag getNoDataAvailableLine(String message) {
         return getNoDataAvailableLine(message, columnCount);
     }
 
+    /**
+     * Creates the row displayed when the table is empty.
+     * @param message the message.
+     * @param columnCount the number of columns the message spans.
+     * @return the row.
+     */
     protected TrTag getNoDataAvailableLine(String message, int columnCount) {
         return new TrTag().child(
                 new TdTag().cssClass(tdResetCssClass)
@@ -316,14 +666,23 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         );
     }
 
+    /**
+     * {@return the filter row; generated code adds one filter cell per column to getDefaultStartOfFilterRow()}
+     */
     protected TrTag getFilterRow() {
         return getDefaultStartOfFilterRow();
     }
 
+    /**
+     * {@return the title row; generated code adds one title cell per column to getDefaultStartOfTitleRow()}
+     */
     protected TrTag getTitleRow() {
         return getDefaultStartOfTitleRow();
     }
 
+    /**
+     * {@return a filter row that only contains the cell with the link that removes all filters}
+     */
     protected TrTag getDefaultStartOfFilterRow() {
         TrTag filterRow = new TrTag().child(getRemoveFilteringCellWithLink());
 
@@ -333,6 +692,10 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return filterRow;
     }
 
+    /**
+     * {@return a title row that only contains the cell of the operation column, with the Excel export link if it is
+     * available and not shown yet}
+     */
     protected TrTag getDefaultStartOfTitleRow() {
         TrTag titleRow = new TrTag();
 
@@ -349,6 +712,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return titleRow;
     }
 
+    /**
+     * {@return a summation row that only contains the cell of the operation column}
+     */
     protected TrTag getDefaultStartOfSummationRow() {
         TrTag summationRow = new TrTag().cssClass(sumLineCssClass);
 
@@ -357,6 +723,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return summationRow;
     }
 
+    /**
+     * {@return the header cell of the operation column, with the link that removes all filters}
+     */
     protected ThTag getRemoveFilteringCellWithLink() {
         return getRemoveFilteringCell().child(
                 new ATag().href("#")
@@ -365,6 +734,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         );
     }
 
+    /**
+     * {@return an empty header cell of the operation column}
+     */
     protected ThTag getRemoveFilteringCell() {
         ThTag cell = new ThTag();
 
@@ -374,10 +746,16 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return cell;
     }
 
+    /**
+     * {@return the header cell of the operation column, with the Excel export link}
+     */
     protected ThTag getDownloadExcelFileCellWithLink() {
         return getRemoveFilteringCell().child(getDownloadExcelFileLink());
     }
 
+    /**
+     * {@return the Excel export link, with the extra parameters as data- attributes}
+     */
     protected ATag getDownloadExcelFileLink() {
         ATag link = new ATag()
                 .href("#")
@@ -391,6 +769,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return link;
     }
 
+    /**
+     * {@return an empty cell of the filter row}
+     */
     protected ThTag getTableFilterCell() {
         ThTag cell = new ThTag();
 
@@ -400,10 +781,20 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return cell;
     }
 
+    /**
+     * Creates a filter cell with a text input.
+     * @param name the name of the field.
+     * @return the cell.
+     */
     protected ThTag getStringFilterCell(String name) {
         return getTableFilterCell().child(getStringFilterTag(name));
     }
 
+    /**
+     * Creates the text input of a filter, named {@code tb-<name>}.
+     * @param name the name of the field.
+     * @return the input.
+     */
     protected InputTag getStringFilterTag(String name) {
         var filterField = new InputTag(InputTag.InputType.TEXT)
                 .name("tb-" + name)
@@ -416,10 +807,21 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return filterField;
     }
 
+    /**
+     * Creates a filter cell with a yes/no drop-down list.
+     * @param name the name of the field.
+     * @return the cell.
+     */
     protected ThTag getBooleanFilterCell(String name) {
         return getTableFilterCell().child(getBooleanFilterTag(name));
     }
 
+    /**
+     * Creates a yes/no drop-down list filter, named {@code tb-<name>}, whose values are {@link #yesValue} and
+     * {@link #noValue}.
+     * @param name the name of the field.
+     * @return the drop-down list.
+     */
     protected SelectTag getBooleanFilterTag(String name) {
         return new SelectTag()
                 .name("tb-" + name)
@@ -429,10 +831,22 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
                 .child(new OptionTag(noName(), noValue));
     }
 
+    /**
+     * Creates a filter cell with a drop-down list whose options are their own values.
+     * @param name the name of the field.
+     * @param values the options.
+     * @return the cell.
+     */
     protected ThTag getBasicSelectFilterCell(String name, List<String> values) {
         return getTableFilterCell().child(getBasicSelectFilterTag(name, values));
     }
 
+    /**
+     * Creates a drop-down list filter whose options are their own values (escaped), named {@code tb-<name>}.
+     * @param name the name of the field.
+     * @param values the options.
+     * @return the drop-down list.
+     */
     protected SelectTag getBasicSelectFilterTag(String name, List<String> values) {
         var select = new SelectTag().name("tb-" + name).cssClass(formElementFilterCssClass);
 
@@ -443,12 +857,29 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return select;
     }
 
+    /**
+     * An option of a filter drop-down list.
+     * @param name the displayed text.
+     * @param value the value, compared with the filter values of the cells.
+     */
     protected record FilterNameValuePair(String name, String value) { }
 
+    /**
+     * Creates a filter cell with a drop-down list of name/value options.
+     * @param name the name of the field.
+     * @param nameValuePairs the options.
+     * @return the cell.
+     */
     protected ThTag getPairBasedSelectFilterCell(String name, List<FilterNameValuePair> nameValuePairs) {
         return getTableFilterCell().child(getPairBasedSelectFilterTag(name, nameValuePairs));
     }
 
+    /**
+     * Creates a drop-down list filter of name/value options, named {@code tb-<name>}. The names are escaped.
+     * @param name the name of the field.
+     * @param nameValuePairs the options.
+     * @return the drop-down list.
+     */
     protected SelectTag getPairBasedSelectFilterTag(String name, List<FilterNameValuePair> nameValuePairs) {
         var select = new SelectTag().name("tb-" + name).cssClass(formElementFilterCssClass);
 
@@ -459,6 +890,14 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return select;
     }
 
+    /**
+     * Creates a filter cell with a drop-down list of beans, whose values are their zero-filled IDs.
+     * @param name the name of the field.
+     * @param pairs the options; their identifiers must be numeric IDs, not SIDs.
+     * @return the cell.
+     * @throws NumberFormatException if an identifier is not a number.
+     * @see MasterTableCellDefinition#createBeanValueCellDefinition(String, DbBeanInterface, DbBeanLocalization, int)
+     */
     protected ThTag getAdvancedSelectFilterCell(String name, List<IdNamePair> pairs) {
         SelectTag select = new SelectTag().name("tb-" + name).cssClass(formElementFilterCssClass);
 
@@ -471,10 +910,24 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return getTableFilterCell().child(select);
     }
 
+    /**
+     * Creates a filter cell with a drop-down list of beans, in the order of the list.
+     * @param name the name of the field.
+     * @param beans the beans; they must not use SIDs.
+     * @param <T> the type of the beans.
+     * @return the cell.
+     */
     protected <T extends DbBeanInterface> ThTag getBeanBasedSelectFilterCell(String name, List<T> beans) {
         return getAdvancedSelectFilterCell(name, IdNamePair.getPairs(beans, dbBeanLocalization));
     }
 
+    /**
+     * Creates a filter cell with a drop-down list of beans, sorted by name.
+     * @param name the name of the field.
+     * @param beans the beans; they must not use SIDs.
+     * @param <T> the type of the beans.
+     * @return the cell.
+     */
     protected <T extends DbBeanInterface> ThTag getBeanBasedSortedSelectFilterCell(String name, List<T> beans) {
         return getAdvancedSelectFilterCell(
                 name,
@@ -482,30 +935,68 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         );
     }
 
+    /**
+     * {@return an empty filter cell, for a column that cannot be filtered}
+     */
     protected ThTag getEmptyFilterCell() {
         return new ThTag();
     }
 
+    /**
+     * Creates a title cell whose text is the label of the field.
+     * @param name the name of the field.
+     * @return the cell.
+     */
     protected ThTag getTitleCell(String name) {
         return getTitleCell(name, getTitle(name));
     }
 
+    /**
+     * Creates a title cell whose text is the label of the field, with extra CSS classes.
+     * @param name the name of the field.
+     * @param extraCssClasses the CSS classes, or null.
+     * @return the cell.
+     */
     protected ThTag getStyledTitleCell(String name, String extraCssClasses) {
         return getStyledTitleCell(name, getTitle(name), extraCssClasses);
     }
 
+    /**
+     * Returns the title of a column.
+     * @param name the name of the field.
+     * @return the label with the same name.
+     */
     protected String getTitle(String name) {
         return dbBeanLocalization.getLabel(name);
     }
 
+    /**
+     * Creates a title cell with a given text.
+     * @param name the name of the field.
+     * @param adhocTitle the text, not escaped.
+     * @return the cell.
+     */
     protected ThTag getTitleCell(String name, String adhocTitle) {
         return getStyledTitleCell(name, adhocTitle, null);
     }
 
+    /**
+     * Creates a title cell with a given content.
+     * @param name the name of the field.
+     * @param adhocTitle the content.
+     * @return the cell.
+     */
     protected ThTag getTitleCell(String name, Tag<?> adhocTitle) {
         return getStyledTitleCell(name, adhocTitle, null);
     }
 
+    /**
+     * Creates a title cell with a given text and extra CSS classes, and counts the column.
+     * @param name the name of the field.
+     * @param adhocTitle the text, not escaped.
+     * @param extraCssClasses the CSS classes, or null.
+     * @return the cell.
+     */
     protected ThTag getStyledTitleCell(String name, String adhocTitle, String extraCssClasses) {
         ++columnCount;
         return new ThTag(adhocTitle)
@@ -513,6 +1004,13 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
                 .attribute("data-sort-class", "tb-" + name);
     }
 
+    /**
+     * Creates a title cell with a given content and extra CSS classes, and counts the column.
+     * @param name the name of the field.
+     * @param adhocTitle the content.
+     * @param extraCssClasses the CSS classes, or null.
+     * @return the cell.
+     */
     protected ThTag getStyledTitleCell(String name, Tag<?> adhocTitle, String extraCssClasses) {
         ++columnCount;
         return new ThTag()
@@ -521,6 +1019,13 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
                 .child(adhocTitle);
     }
 
+    /**
+     * Returns the CSS classes of a title cell: {@code th-<name>}, the title cell class, the extra classes and, if
+     * the columns are sortable, the sortable class.
+     * @param name the name of the field.
+     * @param extraCssClasses the CSS classes, or null.
+     * @return the CSS classes.
+     */
     protected String getTitleCellCssClasses(String name, String extraCssClasses) {
         var cssClasses = CssClasses.start("th-" + name).add(thTitleCssClass).add(extraCssClasses);
         if (sortOnHeaderClick)
@@ -529,6 +1034,13 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return cssClasses.get();
     }
 
+    /**
+     * Creates the row of a bean: the operation cell (edit and detail links), the ID if it is displayed, the data cells
+     * ({@link #addDataToLine(TrTag, DbBeanInterface)}) and the delete cell if the bean may be deleted.
+     * @param bean the bean.
+     * @param <B> the type of the bean.
+     * @return the row.
+     */
     public <B extends DbBeanInterface> TrTag getTableLine(B bean) {
         TrTag line;
         if (showEditLink(bean) || showDetailLink(bean))
@@ -547,6 +1059,13 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return line;
     }
 
+    /**
+     * Creates the row of a bean with an item order. Same as {@link #getTableLine(DbBeanInterface)}, with the drag
+     * handle and the ordering links in the operation cell.
+     * @param bean the bean.
+     * @param <B> the type of the bean.
+     * @return the row.
+     */
     public <B extends DbBeanWithItemOrder> TrTag getItemOrderTableLine(B bean) {
         TrTag line;
         if (showEditLink(bean) || showOrderingLinks || enableDragNDrop || showDetailLink(bean))
@@ -565,6 +1084,11 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return line;
     }
 
+    /**
+     * Creates the operation cell of a bean, with its edit and detail links.
+     * @param bean the bean.
+     * @return the cell.
+     */
     protected TdTag getEditCell(DbBeanInterface bean) {
         return getEditCell(bean, dbBeanLocalization.getBeanVarName(), editLabel(), detailLabel());
     }
@@ -573,18 +1097,46 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return getOperationCell(bean, dbBeanLocalization.getBeanVarName(), editLabel(), detailLabel());
     }
 
+    /**
+     * Creates the cell that displays the ID of a bean.
+     * @param bean the bean.
+     * @return the cell.
+     */
     protected TdTag getIdTableCell(DbBeanInterface bean) {
         return getBasicTableCell("id", bean.getId());
     }
 
+    /**
+     * Adds the data cells of a bean to its row. Implemented by generated code.
+     * @param line the row.
+     * @param bean the bean.
+     * @param <B> the type of the bean.
+     */
     protected abstract <B extends DbBeanInterface> void addDataToLine(TrTag line, B bean);
 
+    /**
+     * Checks whether a bean may be deleted, to decide whether its row has a delete link.
+     * @param bean the bean.
+     * @param <B> the type of the bean.
+     * @return true if the bean may be deleted.
+     */
     protected abstract  <B extends DbBeanInterface> boolean okToDelete(B bean);
 
+    /**
+     * Creates the delete cell of a bean.
+     * @param bean the bean.
+     * @return the cell.
+     */
     protected TdTag getDeleteCell(DbBeanInterface bean) {
         return getDeleteCell(bean, dbBeanLocalization.getBeanVarName(), deleteLabel());
     }
 
+    /**
+     * Creates a row that only contains the operation cell.
+     * @param id the ID of the bean.
+     * @return the row.
+     * @deprecated Use {@link #getTableLineTag(DbBeanInterface)}, which supports SIDs.
+     */
     @Deprecated
     protected TrTag getTableLine(long id) {
         TrTag line = getTrTag(id);
@@ -594,10 +1146,21 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return line;
     }
 
+    /**
+     * Creates a row that only contains an empty operation cell.
+     * @param bean the bean.
+     * @return the row.
+     */
     protected TrTag getTableLineTag(DbBeanInterface bean) {
         return getTrTag(bean).child(getTableCellForRemoveFilteringPlaceholder());
     }
 
+    /**
+     * Creates an empty row.
+     * @param id the ID of the bean.
+     * @return the row.
+     * @deprecated Use {@link #getTrTag(DbBeanInterface)}, which supports SIDs.
+     */
     @Deprecated
     protected TrTag getTrTag(long id) {
         TrTag line = new TrTag();
@@ -608,6 +1171,11 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return line;
     }
 
+    /**
+     * Creates an empty row, with the ID {@code <tableId>_row_<idOrSid>} if {@link #showBeanIdInRowId}.
+     * @param bean the bean.
+     * @return the row.
+     */
     protected TrTag getTrTag(DbBeanInterface bean) {
         TrTag line = new TrTag();
 
@@ -621,6 +1189,12 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return line;
     }
 
+    /**
+     * Creates a row that only contains the operation cell.
+     * @param code the code of the bean, used in the ID of the row.
+     * @return the row.
+     * @deprecated Use {@link #getTableLineTag(DbBeanInterface)}.
+     */
     @Deprecated
     protected TrTag getTableLine(String code) {
         TrTag line = getTrTag(code);
@@ -630,11 +1204,20 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return line;
     }
 
+    /**
+     * Creates an empty row.
+     * @param code the code of the bean, used in the ID of the row.
+     * @return the row.
+     * @deprecated Use {@link #getTrTag(DbBeanInterface)}.
+     */
     @Deprecated
     protected TrTag getTrTag(String code) {
         return new TrTag().id(tableId + "_row_" + code);
     }
 
+    /**
+     * {@return an empty body cell of the operation column}
+     */
     protected TdTag getTableCellForRemoveFilteringPlaceholder() {
         TdTag cell = new TdTag();
 
@@ -644,26 +1227,63 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return cell;
     }
 
+    /**
+     * Creates a cell with a given content.
+     * @param name the name of the field.
+     * @param content the content.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, Tag<?> content) {
         return getTableCell(name, content, null);
     }
 
+    /**
+     * Creates a cell with a given content.
+     * @param name the name of the field.
+     * @param content the content.
+     * @param extraCssClasses extra CSS classes, or null.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, Tag<?> content, String extraCssClasses) {
         return new TdTag().child(content).cssClass(getTableCellCssClasses(name, extraCssClasses));
     }
 
+    /**
+     * Creates a cell with a given text.
+     * @param name the name of the field.
+     * @param value the text, not escaped.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, String value) {
         return getTableCell(name, value, null);
     }
 
+    /**
+     * Creates a date cell, formatted with {@link #dateFormat}.
+     * @param name the name of the field.
+     * @param value the date, can be null.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, Date value) {
         return getTableCell(name, value, null);
     }
 
+    /**
+     * Creates a date cell, formatted with {@link #dateFormat}.
+     * @param name the name of the field.
+     * @param value the date, can be null.
+     * @param extraCssClasses extra CSS classes, or null.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, Date value, String extraCssClasses) {
         if (value == null)
@@ -676,11 +1296,26 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
                 .attribute("data-sort-value", value.toString());
     }
 
+    /**
+     * Creates a time cell, formatted with {@link #timeFormat}.
+     * @param name the name of the field.
+     * @param value the time, can be null.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, Time value) {
         return getTableCell(name, value, null);
     }
 
+    /**
+     * Creates a time cell, formatted with {@link #timeFormat}.
+     * @param name the name of the field.
+     * @param value the time, can be null.
+     * @param extraCssClasses extra CSS classes, or null.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, Time value, String extraCssClasses) {
         if (value == null)
@@ -693,11 +1328,26 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
                 .attribute("data-sort-value", value.toString());
     }
 
+    /**
+     * Creates a timestamp cell, formatted with {@link #datetimeFormat}.
+     * @param name the name of the field.
+     * @param value the timestamp, can be null.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, Timestamp value) {
         return getTableCell(name, value, null);
     }
 
+    /**
+     * Creates a timestamp cell, formatted with {@link #datetimeFormat}.
+     * @param name the name of the field.
+     * @param value the timestamp, can be null.
+     * @param extraCssClasses extra CSS classes, or null.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, Timestamp value, String extraCssClasses) {
         if (value == null)
@@ -710,11 +1360,26 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
                 .attribute("data-sort-value", value.toString());
     }
 
+    /**
+     * Creates a boolean cell.
+     * @param name the name of the field.
+     * @param value the value.
+     * @return the cell.
+     * @deprecated Use {@link #getBasicTableCell(String, boolean)} or {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, boolean value) {
         return getTableCell(name, value, null);
     }
 
+    /**
+     * Creates a boolean cell.
+     * @param name the name of the field.
+     * @param value the value.
+     * @param extraCssClasses extra CSS classes, or null.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, boolean value, String extraCssClasses) {
         if (value)
@@ -723,11 +1388,28 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return getTableBooleanCell(name, noDisplay(), noValue, extraCssClasses);
     }
 
+    /**
+     * Creates a boolean cell with a given text.
+     * @param name the name of the field.
+     * @param value the text.
+     * @param sortnfilter the sort and filter value.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableBooleanCell(String name, String value, String sortnfilter) {
         return getTableBooleanCell(name, value, sortnfilter, null);
     }
 
+    /**
+     * Creates a boolean cell with a given text.
+     * @param name the name of the field.
+     * @param value the text.
+     * @param sortnfilter the sort and filter value.
+     * @param extraCssClasses extra CSS classes, or null.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableBooleanCell(
             String name,
@@ -738,11 +1420,28 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return decorateBooleanCell(new TdTag(value), name, sortnfilter, extraCssClasses);
     }
 
+    /**
+     * Creates a boolean cell with a given content.
+     * @param name the name of the field.
+     * @param value the content.
+     * @param sortnfilter the sort and filter value.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableBooleanCell(String name, Tag<?> value, String sortnfilter) {
         return getTableBooleanCell(name, value, sortnfilter, null);
     }
 
+    /**
+     * Creates a boolean cell with a given content.
+     * @param name the name of the field.
+     * @param value the content.
+     * @param sortnfilter the sort and filter value.
+     * @param extraCssClasses extra CSS classes, or null.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableBooleanCell(
             String name,
@@ -753,11 +1452,28 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return decorateBooleanCell(new TdTag().child(value), name, sortnfilter, extraCssClasses);
     }
 
+    /**
+     * Creates a boolean cell with a given content.
+     * @param name the name of the field.
+     * @param value the content.
+     * @param sortnfilter the sort and filter value.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableBooleanCell(String name, HtmlCodeFragment value, String sortnfilter) {
         return getTableBooleanCell(name, value, sortnfilter, null);
     }
 
+    /**
+     * Creates a boolean cell with a given content.
+     * @param name the name of the field.
+     * @param value the content.
+     * @param sortnfilter the sort and filter value.
+     * @param extraCssClasses extra CSS classes, or null.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableBooleanCell(
             String name,
@@ -778,11 +1494,26 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
                 .attribute("data-filter-value", sortnfilter).attribute("data-sort-value", sortnfilter);
     }
 
+    /**
+     * Creates a number cell, sorted on the zero-filled value.
+     * @param name the name of the field.
+     * @param value the value.
+     * @return the cell.
+     * @deprecated Use {@link #getBasicTableCell(String, long)} or {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, long value) {
         return getTableCell(name, value, null);
     }
 
+    /**
+     * Creates a number cell, sorted on the zero-filled value.
+     * @param name the name of the field.
+     * @param value the value.
+     * @param extraCssClasses extra CSS classes, or null.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, long value, String extraCssClasses) {
         return getTableCell(name, Long.toString(value), extraCssClasses)
@@ -790,8 +1521,13 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
     }
 
     /**
+     * Creates a money cell, sorted on the zero-filled number of cents.
+     * @param name the name of the field.
+     * @param value the value.
+     * @return the cell.
      * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)} with
-     * {@link MasterTableCellDefinition#createDecimalValueCellDefinition(String, String, org.beanmaker.v2.util.DecimalValue, int)}
+     * {@link MasterTableCellDefinition#createDecimalValueCellDefinition(String, String,
+     * org.beanmaker.v2.util.DecimalValue, int)}
      * instead.
      */
     @Deprecated
@@ -800,8 +1536,14 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
     }
 
     /**
+     * Creates a money cell, sorted on the zero-filled number of cents.
+     * @param name the name of the field.
+     * @param value the value, not null.
+     * @param extraCssClasses extra CSS classes, or null.
+     * @return the cell.
      * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)} with
-     * {@link MasterTableCellDefinition#createDecimalValueCellDefinition(String, String, org.beanmaker.v2.util.DecimalValue, int)}
+     * {@link MasterTableCellDefinition#createDecimalValueCellDefinition(String, String,
+     * org.beanmaker.v2.util.DecimalValue, int)}
      * instead.
      */
     @Deprecated
@@ -810,27 +1552,71 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
                 .attribute("data-sort-value", Strings.zeroFill(value.getVal(), zeroFilledMaxDigits));
     }
 
+    /**
+     * Creates a cell with a given content.
+     * @param name the name of the field.
+     * @param content the content.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, HtmlCodeFragment content) {
         return getTableCell(name, content, null);
     }
 
+    /**
+     * Creates a cell with a given content.
+     * @param name the name of the field.
+     * @param content the content.
+     * @param extraCssClasses extra CSS classes, or null.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, HtmlCodeFragment content, String extraCssClasses) {
         return new TdTag().addCodeFragment(content).cssClass(getTableCellCssClasses(name, extraCssClasses));
     }
 
+    /**
+     * Creates a bean reference cell, filtered on the zero-filled ID.
+     * @param name the name of the field.
+     * @param pair the ID and name of the bean; the name is not escaped.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)} with
+     * {@link MasterTableCellDefinition#createBeanValueCellDefinition(String, DbBeanInterface, DbBeanLocalization,
+     * int)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, IdNamePair pair) {
         return getTableCell(name, pair, null);
     }
 
+    /**
+     * Creates a bean reference cell, filtered on the zero-filled ID.
+     * @param name the name of the field.
+     * @param pair the ID and name of the bean; the name is not escaped.
+     * @param extraCssClasses extra CSS classes, or null.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)} with
+     * {@link MasterTableCellDefinition#createBeanValueCellDefinition(String, DbBeanInterface, DbBeanLocalization,
+     * int)}.
+     */
     @Deprecated
     protected TdTag getTableCell(String name, IdNamePair pair, String extraCssClasses) {
         return getTableCell(name, pair.getName(), extraCssClasses)
                 .attribute("data-filter-value", Strings.zeroFill(Long.parseLong(pair.getIdOrSid()), zeroFilledMaxDigits));
     }
 
+    /**
+     * Creates a cell that contains a drop-down list of beans.
+     * @param name the name of the field.
+     * @param pairs the options; their identifiers must be numeric IDs.
+     * @param idRow the ID of the bean of the row, used in the ID of the list.
+     * @param idSelected the ID of the selected bean.
+     * @param emptyChoice true to add an empty option.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)} with a tag cell definition.
+     */
     @Deprecated
     protected TdTag getTableCell(
             String name,
@@ -842,6 +1628,17 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return getTableCell(name, pairs, idRow, idSelected, emptyChoice, null);
     }
 
+    /**
+     * Creates a cell that contains a drop-down list of beans.
+     * @param name the name of the field.
+     * @param pairs the options; their identifiers must be numeric IDs.
+     * @param idRow the ID of the bean of the row, used in the ID of the list.
+     * @param idSelected the ID of the selected bean.
+     * @param emptyChoice true to add an empty option.
+     * @param extraCssClasses extra CSS classes, or null.
+     * @return the cell.
+     * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)} with a tag cell definition.
+     */
     @Deprecated
     protected TdTag getTableCell(
             String name,
@@ -880,6 +1677,13 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
 
     // ! Start reimplementation of getTableCell()
 
+    /**
+     * Creates a data cell from its definition: its CSS classes are {@code tb-<field>} and the extra classes, and its
+     * sort, filter and sum values become the attributes {@code data-sort-value}, {@code data-filter-value} and
+     * {@code data-sum-value}.
+     * @param definition the definition of the cell.
+     * @return the cell.
+     */
     protected TdTag getTableCell(MasterTableCellDefinition definition) {
         TdTag cell = getTableCell(definition.fieldName(), definition.content(), definition.extraCssClasses());
         if (definition.orderingDefined())
@@ -899,10 +1703,22 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return "tb-" + name + (extraCssClasses == null ? "" : " " + extraCssClasses);
     }
 
+    /**
+     * Creates a cell with a given text.
+     * @param name the name of the field.
+     * @param value the text, not escaped.
+     * @return the cell.
+     */
     protected TdTag getBasicTableCell(String name, String value) {
         return getTableCell(name, value, null);
     }
 
+    /**
+     * Creates a number cell, sorted on the zero-filled value.
+     * @param name the name of the field.
+     * @param value the value.
+     * @return the cell.
+     */
     protected TdTag getBasicTableCell(String name, int value) {
         return getTableCell(MasterTableCellDefinition.createIntegerCellDefinition(
                 name,
@@ -912,6 +1728,12 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         ));
     }
 
+    /**
+     * Creates a number cell, sorted on the zero-filled value.
+     * @param name the name of the field.
+     * @param value the value.
+     * @return the cell.
+     */
     protected TdTag getBasicTableCell(String name, long value) {
         return getTableCell(MasterTableCellDefinition.createIntegerCellDefinition(
                 name,
@@ -921,6 +1743,13 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         ));
     }
 
+    /**
+     * Creates a boolean cell that displays the labels yes or no, sorted and filtered on {@link #yesValue} or
+     * {@link #noValue}.
+     * @param name the name of the field.
+     * @param value the value.
+     * @return the cell.
+     */
     protected TdTag getBasicTableCell(String name, boolean value) {
         return getTableCell(MasterTableCellDefinition.createBooleanCellDefinition(
                 name,
@@ -931,16 +1760,29 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         ));
     }
 
+    /**
+     * Creates an empty data cell.
+     * @param name the name of the field.
+     * @return the cell.
+     */
     protected TdTag getEmptyTableCell(String name) {
         return getTableCell(MasterTableCellDefinition.createEmptyCellDefinition(name));
     }
 
+    /**
+     * Creates an empty cell of the summation row, filled by the browser with the sum of the column.
+     * @param name the name of the field.
+     * @return the cell.
+     */
     protected TdTag getSummationTableCell(String name) {
         return getTableCell(MasterTableCellDefinition.createEmptyCellDefinition(name).extraCssClasses(sumCellCssClass));
     }
 
     // ! End reimplementation of getTableCell()
 
+    /**
+     * {@return a head with a filter row, a super-title row and a title row}
+     */
     protected TheadTag getThreeLineHead() {
         TheadTag head = new TheadTag();
 
@@ -951,6 +1793,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return head;
     }
 
+    /**
+     * {@return a head with a super-title row and a title row, without filters}
+     */
     protected TheadTag getNoFilterAndSuperTitleHead() {
         TheadTag head = new TheadTag();
 
@@ -960,19 +1805,33 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return head;
     }
 
+    /**
+     * {@return a head with a title row only}
+     */
     protected TheadTag getTitleOnlyHead() {
         return new TheadTag().child(getTitleRow());
     }
 
+    /**
+     * {@return the super-title row; override it to add multi-column titles to getDefaultStartSuperTitleRow()}
+     */
     protected TrTag getSuperTitleRow() {
         return getDefaultStartSuperTitleRow();
     }
 
+    /**
+     * {@return the start of a super-title row}
+     * @deprecated Misspelled: use {@link #getDefaultStartSuperTitleRow()}.
+     */
     @Deprecated
     protected TrTag getDefautStartSuperTitleRow() {  // ! Deprecated because of typo, any usage in client code should get fixed
         return getDefaultStartSuperTitleRow();
     }
 
+    /**
+     * {@return a super-title row that only contains the cell of the operation column, and the cell of the ID column if
+     * it is displayed}
+     */
     protected TrTag getDefaultStartSuperTitleRow() {
         TrTag row = new TrTag().child(new ThTag().cssClass(thResetCssClass));
 
@@ -985,6 +1844,12 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return row;
     }
 
+    /**
+     * Creates a super-title cell that spans several columns.
+     * @param text the text, not escaped.
+     * @param colspan the number of columns.
+     * @return the cell.
+     */
     protected ThTag getMultiColTitle(String text, int colspan) {
         ThTag multiColTitle = new ThTag(text).colspan(colspan);
 
@@ -999,6 +1864,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return getSummaryInfoCode().toString();
     }
 
+    /**
+     * {@return the summary of the table, a paragraph with the total, shown and filtered-out counts, as a tag}
+     */
     public Tag<?> getSummaryInfoCode() {
         long count = getLineCount();
 
@@ -1011,76 +1879,211 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
                 .child(new CData(summaryFilteredOutLabel()));
     }
 
+    /**
+     * Creates the element that contains a count of the summary, updated by the browser.
+     * @param count the initial count.
+     * @param idPostfix appended to the table ID to make the ID of the element.
+     * @return the element.
+     */
     protected SpanTag getSummarySpan(long count, String idPostfix) {
         return new SpanTag(Long.toString(count))
                 .id(tableId + idPostfix);
     }
 
+    /**
+     * Creates the edit link of a bean.
+     * @param bean the bean.
+     * @param idPrefix the prefix of the HTML ID of the link, followed by the ID or SID of the bean.
+     * @param cssClass the CSS class of the link.
+     * @param tooltip the tooltip.
+     * @return the link.
+     */
     protected ATag getEditLineLink(DbBeanInterface bean, String idPrefix, String cssClass, String tooltip) {
         return getEditLineLink(useSids ? bean.getSid() : bean.getId() + "", idPrefix, cssClass, tooltip);
     }
 
+    /**
+     * Creates the edit link of a bean.
+     * @param idOrSid the ID or SID of the bean.
+     * @param idPrefix the prefix of the HTML ID of the link.
+     * @param cssClass the CSS class of the link.
+     * @param tooltip the tooltip.
+     * @return the link.
+     */
     protected ATag getEditLineLink(String idOrSid, String idPrefix, String cssClass, String tooltip) {
         return getOperationLink(idOrSid, idPrefix, cssClass, editIcon, tooltip);
     }
 
+    /**
+     * Creates the edit link of a bean.
+     * @param id the ID of the bean.
+     * @param idPrefix the prefix of the HTML ID of the link.
+     * @param cssClass the CSS class of the link.
+     * @param tooltip the tooltip.
+     * @return the link.
+     * @deprecated Use {@link #getEditLineLink(String, String, String, String)}, which accepts SIDs.
+     */
     @Deprecated
     protected ATag getEditLineLink(long id, String idPrefix, String cssClass, String tooltip) {
         return getOperationLink(id, idPrefix, cssClass, editIcon, tooltip);
     }
 
+    /**
+     * Creates the detail link of a bean.
+     * @param bean the bean.
+     * @param idPrefix the prefix of the HTML ID of the link, followed by the ID or SID of the bean.
+     * @param cssClass the CSS class of the link.
+     * @param tooltip the tooltip.
+     * @return the link.
+     */
     protected ATag getGotoDetailLink(DbBeanInterface bean, String idPrefix, String cssClass, String tooltip) {
         return getGotoDetailLink(useSids ? bean.getSid() : bean.getId() + "", idPrefix, cssClass, tooltip);
     }
 
+    /**
+     * Creates the detail link of a bean.
+     * @param idOrSid the ID or SID of the bean.
+     * @param idPrefix the prefix of the HTML ID of the link.
+     * @param cssClass the CSS class of the link.
+     * @param tooltip the tooltip.
+     * @return the link.
+     */
     protected ATag getGotoDetailLink(String idOrSid, String idPrefix, String cssClass, String tooltip) {
         return getOperationLink(idOrSid, idPrefix, cssClass, detailIcon, tooltip);
     }
 
+    /**
+     * Creates the detail link of a bean.
+     * @param id the ID of the bean.
+     * @param idPrefix the prefix of the HTML ID of the link.
+     * @param cssClass the CSS class of the link.
+     * @param tooltip the tooltip.
+     * @return the link.
+     * @deprecated Use {@link #getGotoDetailLink(String, String, String, String)}, which accepts SIDs.
+     */
     @Deprecated
     protected ATag getGotoDetailLink(long id, String idPrefix, String cssClass, String tooltip) {
         return getOperationLink(id, idPrefix, cssClass, detailIcon, tooltip);
     }
 
+    /**
+     * Creates the delete link of a bean.
+     * @param bean the bean.
+     * @param idPrefix the prefix of the HTML ID of the link, followed by the ID or SID of the bean.
+     * @param cssClass the CSS class of the link.
+     * @param tooltip the tooltip.
+     * @return the link.
+     */
     protected ATag getDeleteLineLink(DbBeanInterface bean, String idPrefix, String cssClass, String tooltip) {
         return getDeleteLineLink(useSids ? bean.getSid() : bean.getId() + "", idPrefix, cssClass, tooltip);
     }
 
+    /**
+     * Creates the delete link of a bean.
+     * @param idOrSid the ID or SID of the bean.
+     * @param idPrefix the prefix of the HTML ID of the link.
+     * @param cssClass the CSS class of the link.
+     * @param tooltip the tooltip.
+     * @return the link.
+     */
     protected ATag getDeleteLineLink(String idOrSid, String idPrefix, String cssClass, String tooltip) {
         return getOperationLink(idOrSid, idPrefix, cssClass, deleteIcon, tooltip);
     }
 
+    /**
+     * Creates the delete link of a bean.
+     * @param id the ID of the bean.
+     * @param idPrefix the prefix of the HTML ID of the link.
+     * @param cssClass the CSS class of the link.
+     * @param tooltip the tooltip.
+     * @return the link.
+     * @deprecated Use {@link #getDeleteLineLink(String, String, String, String)}, which accepts SIDs.
+     */
     @Deprecated
     protected ATag getDeleteLineLink(long id, String idPrefix, String cssClass, String tooltip) {
         return getOperationLink(id, idPrefix, cssClass, deleteIcon, tooltip);
     }
 
+    /**
+     * Creates the "move up" link of a bean.
+     * @param bean the bean.
+     * @param idPrefix the prefix of the HTML ID of the link, followed by the ID or SID of the bean.
+     * @param cssClass the CSS class of the link.
+     * @return the link.
+     */
     protected ATag getMoveUpLink(DbBeanInterface bean, String idPrefix, String cssClass) {
         return getMoveUpLink(useSids ? bean.getSid() : bean.getId() + "", idPrefix, cssClass);
     }
 
+    /**
+     * Creates the "move up" link of a bean.
+     * @param idOrSid the ID or SID of the bean.
+     * @param idPrefix the prefix of the HTML ID of the link.
+     * @param cssClass the CSS class of the link.
+     * @return the link.
+     */
     protected ATag getMoveUpLink(String idOrSid, String idPrefix, String cssClass) {
         return getOperationLink(idOrSid, idPrefix, cssClass, moveUpIcon, moveUpLabel());
     }
 
+    /**
+     * Creates the "move up" link of a bean.
+     * @param id the ID of the bean.
+     * @param idPrefix the prefix of the HTML ID of the link.
+     * @param cssClass the CSS class of the link.
+     * @return the link.
+     * @deprecated Use {@link #getMoveUpLink(String, String, String)}, which accepts SIDs.
+     */
     @Deprecated
     protected ATag getMoveUpLink(long id, String idPrefix, String cssClass) {
         return getOperationLink(id, idPrefix, cssClass, moveUpIcon, moveUpLabel());
     }
 
+    /**
+     * Creates the "move down" link of a bean.
+     * @param bean the bean.
+     * @param idPrefix the prefix of the HTML ID of the link, followed by the ID or SID of the bean.
+     * @param cssClass the CSS class of the link.
+     * @return the link.
+     */
     protected ATag getMoveDownLink(DbBeanInterface bean, String idPrefix, String cssClass) {
         return getMoveDownLink(useSids ? bean.getSid() : bean.getId() + "", idPrefix, cssClass);
     }
 
+    /**
+     * Creates the "move down" link of a bean.
+     * @param idOrSid the ID or SID of the bean.
+     * @param idPrefix the prefix of the HTML ID of the link.
+     * @param cssClass the CSS class of the link.
+     * @return the link.
+     */
     protected ATag getMoveDownLink(String idOrSid, String idPrefix, String cssClass) {
         return getOperationLink(idOrSid, idPrefix, cssClass, moveDownIcon, moveDownLabel());
     }
 
+    /**
+     * Creates the "move down" link of a bean.
+     * @param id the ID of the bean.
+     * @param idPrefix the prefix of the HTML ID of the link.
+     * @param cssClass the CSS class of the link.
+     * @return the link.
+     * @deprecated Use {@link #getMoveDownLink(String, String, String)}, which accepts SIDs.
+     */
     @Deprecated
     protected ATag getMoveDownLink(long id, String idPrefix, String cssClass) {
         return getOperationLink(id, idPrefix, cssClass, moveDownIcon, moveDownLabel());
     }
 
+    /**
+     * Creates an operation link: {@code <a id="<idPrefix>_<idOrSid>" class="tb-operation <cssClass>">} around an icon
+     * whose title is the tooltip.
+     * @param idOrSid the ID or SID of the bean.
+     * @param idPrefix the prefix of the HTML ID of the link.
+     * @param cssClass the CSS class of the link.
+     * @param icon the name of the icon, appended to {@link #iconLibrary}.
+     * @param tooltip the tooltip.
+     * @return the link.
+     */
     protected ATag getOperationLink(
             String idOrSid,
             String idPrefix,
@@ -1091,6 +2094,16 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return getOperFileLink(idOrSid, idPrefix, cssClass, iconLibrary + icon, tooltip);
     }
 
+    /**
+     * Creates an operation link.
+     * @param id the ID of the bean.
+     * @param idPrefix the prefix of the HTML ID of the link.
+     * @param cssClass the CSS class of the link.
+     * @param icon the name of the icon, appended to {@link #iconLibrary}.
+     * @param tooltip the tooltip.
+     * @return the link.
+     * @deprecated Use {@link #getOperationLink(String, String, String, String, String)}, which accepts SIDs.
+     */
     @Deprecated
     protected ATag getOperationLink(
             long id,
@@ -1135,6 +2148,15 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
                                 .title(tooltip));
     }
 
+    /**
+     * Creates the operation cell of a bean with an item order: the drag handle, the edit and detail links, and the
+     * "move up" and "move down" links, except "up" for the first bean and "down" for the last.
+     * @param bean the bean.
+     * @param beanName the name of the bean, used in the IDs and CSS classes of the links.
+     * @param editTooltip the tooltip of the edit link.
+     * @param detailTooltip the tooltip of the detail link.
+     * @return the cell.
+     */
     protected TdTag getOperationCell(
             DbBeanWithItemOrder bean,
             String beanName,
@@ -1154,6 +2176,15 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return cell;
     }
 
+    /**
+     * Creates the operation cell of a bean: the drag handle if drag and drop is enabled, and the edit and detail links
+     * if they are shown.
+     * @param bean the bean.
+     * @param beanName the name of the bean, used in the IDs and CSS classes of the links.
+     * @param editTooltip the tooltip of the edit link.
+     * @param detailTooltip the tooltip of the detail link.
+     * @return the cell.
+     */
     protected TdTag getEditCell(
             DbBeanInterface bean,
             String beanName,
@@ -1176,18 +2207,40 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return cell;
     }
 
+    /**
+     * Checks whether the row of a bean has an edit link. Override it to decide bean by bean.
+     * @param bean the bean.
+     * @return {@link #showEditLinks} by default.
+     */
     protected boolean showEditLink(DbBeanInterface bean) {
         return showEditLinks;
     }
 
+    /**
+     * Checks whether the row of a bean has a delete link (if {@link #okToDelete(DbBeanInterface)} also agrees).
+     * @param bean the bean.
+     * @return the result of {@link #showEditLink(DbBeanInterface)} by default.
+     */
     protected boolean showDeleteLink(DbBeanInterface bean) {
         return showEditLink(bean);
     }
 
+    /**
+     * Checks whether the row of a bean has a detail link. Override it to decide bean by bean.
+     * @param bean the bean.
+     * @return {@link #showDetailLinks} by default.
+     */
     protected boolean showDetailLink(DbBeanInterface bean) {
         return showDetailLinks;
     }
 
+    /**
+     * Creates the delete cell of a bean.
+     * @param bean the bean.
+     * @param beanName the name of the bean, used in the ID and CSS class of the link.
+     * @param tooltip the tooltip of the link.
+     * @return the cell.
+     */
     protected TdTag getDeleteCell(
             DbBeanInterface bean,
             String beanName,
@@ -1202,6 +2255,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
                         tooltip));
     }
 
+    /**
+     * {@return the header cell with the "show more" and "show less" links}
+     */
     protected ThTag showMoreLessCell() {
         ThTag cell = new ThTag().child(showMoreLink()).child(showLessLink());
         if (thShowDataToogleCssClass != null)
@@ -1210,6 +2266,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return cell;
     }
 
+    /**
+     * {@return the "show more" link, masked if all data is shown}
+     */
     protected ATag showMoreLink() {
         SpanTag icon =
                 new SpanTag()
@@ -1225,6 +2284,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return link;
     }
 
+    /**
+     * {@return the "show less" link, masked if the maskable columns are hidden}
+     */
     protected ATag showLessLink() {
         SpanTag icon =
                 new SpanTag()
@@ -1240,10 +2302,20 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return link;
     }
 
+    /**
+     * Makes a header cell maskable: it is hidden when the table shows less data.
+     * @param header the cell.
+     * @return the cell.
+     */
     protected ThTag getMaskableHeader(ThTag header) {
         return header.changeCssClasses(addShowMoreOrLessCssClasses(header));
     }
 
+    /**
+     * Makes a cell maskable: it is hidden when the table shows less data.
+     * @param cell the cell.
+     * @return the cell.
+     */
     protected TdTag getMaskableCell(TdTag cell) {
         return cell.changeCssClasses(addShowMoreOrLessCssClasses(cell));
     }
@@ -1274,16 +2346,37 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return TableLocalOrderUtil.getBeansInOrder(beans, localOrderContext, localOrderingTable);
     }
 
+    /**
+     * Hook to fill {@link #excelExportExtraParameters} before the table is rendered. Does nothing by default.
+     */
     protected void initExcelExportExtraParameters() { }
 
+    /**
+     * Sets the sort value of a cell to a zero-filled number.
+     * @param cell the cell.
+     * @param value the number.
+     * @return the cell.
+     */
     protected TdTag adjustSorting(TdTag cell, int value) {
         return cell.attribute("data-sort-value", Strings.zeroFill(value, zeroFilledMaxDigits));
     }
 
+    /**
+     * Sets the sort value of a cell to a zero-filled number.
+     * @param cell the cell.
+     * @param value the number.
+     * @return the cell.
+     */
     protected TdTag adjustSorting(TdTag cell, long value) {
         return cell.attribute("data-sort-value", Strings.zeroFill(value, zeroFilledMaxDigits));
     }
 
+    /**
+     * Sets the sort value of a cell to a zero-filled number read from a string; an empty or invalid string sorts as 0.
+     * @param cell the cell.
+     * @param value the number, as a string.
+     * @return the cell.
+     */
     protected TdTag adjustSorting(TdTag cell, String value) {
         if (Strings.isEmpty(value))
             return adjustSorting(cell, 0);
@@ -1291,10 +2384,20 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         return adjustSorting(cell, Strings.getLongVal(value));
     }
 
+    /**
+     * Hook called before the table is rendered. Does nothing by default.
+     */
     protected void executePreRenderingExtraActions() { }
 
+    /**
+     * Hook called after the table is rendered, to log {@link #getMasterTableRenderingTimeInMillis()}. Does nothing by
+     * default.
+     */
     protected void logMasterTableRenderingTime() { }
 
+    /**
+     * {@return the time taken by the last rendering of the table, in milliseconds}
+     */
     public long getMasterTableRenderingTimeInMillis() {
         return masterTableRenderingTimeInMillis;
     }
