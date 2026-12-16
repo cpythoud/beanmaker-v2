@@ -1,0 +1,167 @@
+\section{The \emph{database-sql} Module}
+\label{sec:database-sql}
+
+All \ac{jdbc} code of \BM lives in module \emph{database-sql}, in package \javaref{\Psql}.
+It is a thin layer over \ac{jdbc}, not an object-relational mapping: the caller writes the \ac{sql} and reads the
+results, and the module takes care of connections, prepared statements, transactions, closing resources and
+exceptions.
+It depends on nothing but the Java standard library.
+
+The module is used:
+\begin{itemize}
+    \item by the runtime and by the generated code, for every database access (see section~\vref{sec:runtime-sql});
+    \item by application code, through the same classes;
+    \item by the code generator, which reads table metadata with plain \ac{jdbc} and uses \javaref{SecureQuery},
+    \javaref{DbType} and the \javaref{DbUtils} helpers.
+\end{itemize}
+
+\begin{warnbox}
+    This is the oldest part of \BM: generated code and client code everywhere depend on it.
+    Its public \ac{api} must stay stable; deprecate rather than remove or change a signature.
+\end{warnbox}
+
+\subsection{Databases and Connections}
+
+A \javaref{Db} represents a database: it provides connections (\TT{getConnection()}, the caller closes them)
+and tells the \javaref{DbType} of the database (\TT{getType()}).
+Implementations are meant to be immutable, so one instance per database is enough.
+There are two implementations:
+\begin{itemize}
+    \item \javaref{DbFromDataSource} gets its connections from a \TT{DataSource}, given directly or looked up by
+    its \ac{jndi} name. This is the implementation for web applications: pooling is left to the container.
+    \item \javaref{DbFromJDBCDriver} loads a \ac{jdbc} driver class and opens a new physical connection with
+    \TT{DriverManager} for each call. It is meant for tests and console applications only.
+\end{itemize}
+
+\javaref{DbType} (\TT{GENERIC_SQL}, \TT{MYSQL}, \TT{POSTGRESQL}, \TT{SQLITE}) only matters for
+\javaref{SecureQuery}: each type has a \javaref{SqlIdentifierPolicy} (section~\vref{sec:secure-query}).
+Both \javaref{Db} implementations default to \TT{GENERIC_SQL}.
+\BM itself only supports MySQL for now.
+
+\subsection{Running Statements: \texttt{DbAccess} and \texttt{DbTransaction}}
+
+\javaref{DbExecutor} is the common interface of the two ways to run statements, \javaref{DbAccess} and
+\javaref{DbTransaction}, compared in table~\vref{tab:dbaccess-vs-transaction}.
+Code that only runs statements should take a \javaref{DbExecutor}, so that it works both inside and outside of
+a transaction; this is what the runtime does.
+
+\begin{Table}{\texttt{DbAccess} vs. \texttt{DbTransaction}}{tab:dbaccess-vs-transaction}{lX[l]X[l]}[width=\linewidth]
+    {}           & \texttt{DbAccess}                                  & \texttt{DbTransaction} \\
+    Connection   & a new connection for each call, closed at once     & one connection for the life of the object \\
+    Commit       & auto-commit: each statement is committed           & explicit \TT{commit()} or \TT{rollback()}, which also close the connection \\
+    Lifetime     & long-lived, shared between threads                 & one transaction, one thread; cannot be reused after \TT{commit()} or \TT{rollback()} \\
+    Typical use  & reading data; one-statement updates                & every write made by an editor; multi-bean operations \\
+    In \BM code  & the static \TT{DbBeans.dbAccess}                    & \TT{DbBeans.createDBTransaction()} \\
+\end{Table}
+
+The constructor of \javaref{DbTransaction} gets a connection and turns auto-commit off.
+Exactly one of \TT{commit()} or \TT{rollback()} must then be called, otherwise the connection is never returned
+to the pool.
+A failing statement does not end the transaction: the caller catches the exception and calls \TT{rollback()}.
+If \TT{commit()} itself fails, a rollback is attempted before the connection is closed.
+In the runtime, \javaref{\Pruntime.dbutil.Transactions} wraps this pattern (see listing~\vref{lst:transaction-example}).
+
+\javaref{DbExecutor} offers the operations of table~\vref{tab:dbexecutor-operations}.
+Each one exists with the query as a \TT{String}, as a \javaref{SecureQuery} and as a \javaref{DbQuery}; the
+last two are default methods that parse the query for \TT{dbType()} and call the \TT{String} version.
+The operations that set parameters also exist without a \javaref{DbQuerySetup}, for queries without parameters.
+
+\begin{Table}{\texttt{DbExecutor} Operations and Their Callbacks}{tab:dbexecutor-operations}{lX[l]X[l]}[width=\linewidth]
+    Operation              & Callbacks                                                      & Use \\
+    \TT{processUpdate()}   & \javaref{DbQuerySetup} sets the parameters                    & one \TT{INSERT}, \TT{UPDATE} or \TT{DELETE}; returns the row count \\
+    \TT{createRecord()}    & \javaref{DbQuerySetup}                                        & one \TT{INSERT} of exactly one row; returns the generated \TT{ID} \\
+    \TT{processQuery()}    & \javaref{DbQuerySetup}, then \javaref{DbQueryRetrieveData} or \javaref{DbQueryProcess} receives the \TT{ResultSet} & one \TT{SELECT}; returns what the callback builds, or nothing \\
+    \TT{processUpdates()}  & \javaref{DbUpdates} receives the prepared statement           & the same update run several times (loop or batch) \\
+    \TT{processQueries()}  & \javaref{DbQueries} or \javaref{DbQueriesNoReturn} receives the prepared statement & the same query run several times \\
+\end{Table}
+
+Listing~\vref{lst:dbaccess-example} shows the usual shape of a call.
+
+\begin{Listing}{java}{Reading Data with a \texttt{DbExecutor}}{lst:dbaccess-example}
+List<String> names = dbExecutor.processQuery(
+        "SELECT name FROM customers WHERE id_country=? ORDER BY name",
+        stat -> stat.setLong(1, idCountry),
+        rs -> {
+            List<String> list = new ArrayList<>();
+            while (rs.next())
+                list.add(rs.getString(1));
+            return list;
+        });
+\end{Listing}
+
+\begin{infobox}
+    A lambda that only throws matches both \javaref{DbQueryProcess} and \javaref{DbQueryRetrieveData}
+    (and both \javaref{DbQueries} and \javaref{DbQueriesNoReturn}), so the call does not compile.
+    Cast the lambda to the intended interface in that case.
+\end{infobox}
+
+\subsection{Resources and Exceptions}
+
+The module guarantees that:
+\begin{itemize}
+    \item every prepared statement, and therefore its result sets, is closed before the call returns,
+    whether the callback succeeds or throws;
+    \item \javaref{DbAccess} closes its connection before the call returns; \javaref{DbTransaction} closes it in
+    \TT{commit()} or \TT{rollback()};
+    \item every \javaref{SQLException} is rethrown as an unchecked \javaref{SqlRuntimeException}, with the
+    original exception as its cause (\TT{getSQLException()}); unchecked exceptions thrown by callbacks pass
+    through unchanged.
+\end{itemize}
+In return, callbacks must not close the statement or the result set they receive, and must not keep a reference
+to them: a \javaref{DbQueryRetrieveData} copies the data it needs and never returns the \TT{ResultSet} itself.
+\TT{createRecord()} throws an \javaref{IllegalArgumentException} if the statement does not affect exactly one row.
+
+\javaref{DbUtils} contains the static methods that \javaref{DbAccess} and \javaref{DbTransaction} delegate to.
+They take the \javaref{Connection} as their first argument and never close it, which makes them useful for code
+that manages its own connection.
+\javaref{DbUtils} also provides \TT{connectionSilentClose()} and \TT{preparedStatementSilentClose()}, which
+ignore \TT{null} and swallow exceptions.
+
+\subsection{Table and Column Names Known at Runtime}
+\label{sec:secure-query}
+
+Values are always passed as \TT{?} parameters of a prepared statement.
+Table and column names cannot be passed this way: when they are only known at runtime, they have to be inserted in
+the \ac{sql} text.
+\javaref{SecureQuery} does this safely.
+The query text contains numbered placeholders, which are given values through a builder:
+\begin{itemize}
+    \item \TT{[TABLE_n]} is replaced by a table name;
+    \item \TT{[FIELD_n]} is replaced by a column name, optionally qualified (\TT{table.column});
+    \item \TT{[FIELD_LIST_n]} is replaced by a comma-separated list of column names.
+\end{itemize}
+\TT{parse(DbType)} validates each name with the \javaref{SqlIdentifierPolicy} of the database type, quotes it if
+the policy requires it, and returns the \ac{sql} text.
+It throws an \javaref{IllegalArgumentException} if a placeholder has no value or a name is invalid, so nothing
+reaches the database.
+Text that does not match the placeholder syntax exactly is left as is, and unused values are ignored.
+
+Two policies exist:
+\begin{itemize}
+    \item \javaref{StrictSqlIdentifierPolicy} (\TT{SqlIdentifierPolicy.STRICT}) accepts names matching
+    \TT{[A-Za-z_][A-Za-z0-9_]*}, qualified with dots for column names, and does not quote them;
+    \item \javaref{MySqlIdentifierPolicy} (\TT{SqlIdentifierPolicy.MYSQL}) validates names the same way and quotes
+    each part with backticks.
+\end{itemize}
+
+\begin{Listing}{java}{A \texttt{SecureQuery}}{lst:secure-query}
+var query = SecureQuery.builder("SELECT [FIELD_LIST_1] FROM [TABLE_1] WHERE [FIELD_1]=?")
+        .table(1, tableName)
+        .fieldList(1, "id", "name")
+        .field(1, "status")
+        .build();
+dbExecutor.processQuery(query, stat -> stat.setString(1, "active"), rs -> {
+    while (rs.next())
+        process(rs.getLong(1), rs.getString(2));
+});
+\end{Listing}
+
+With \TT{DbType.MYSQL} and a \TT{tableName} of \TT{customers}, the query of listing~\vref{lst:secure-query} becomes:
+\begin{center}
+    \TT{SELECT `id`, `name` FROM `customers` WHERE `status`=?}
+\end{center}
+
+\javaref{DbExecutor} parses a \javaref{SecureQuery} with its own \TT{dbType()}.
+\javaref{DbQuery}, a sealed interface with the records \javaref{DbQuery.Raw} and \javaref{DbQuery.Secure}, lets a
+function accept either a plain string or a \javaref{SecureQuery} through a single argument
+(\TT{DbQuery.of(...)}).

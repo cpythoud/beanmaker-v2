@@ -338,35 +338,9 @@ The mapping can be changed in \javaref{getFieldToHeaderMap()}.
 \subsection{\ac{sql}}
 \label{sec:runtime-sql}
 
-All \ac{jdbc} code lives in module \emph{database-sql} (package \javaref{\Psql}).
+All \ac{jdbc} code lives in module \emph{database-sql} (package \javaref{\Psql}), presented in
+section~\vref{sec:database-sql}.
 The runtime and the generated code never open a connection themselves.
-
-\subsubsection{The \emph{database-sql} Module}
-
-The module is built around a few types:
-\begin{itemize}
-    \item \javaref{Db} provides connections.
-    \javaref{DbFromDataSource} obtains them from a container \TT{DataSource}, looked up by its \ac{jndi} name;
-    \javaref{DbFromJDBCDriver} uses a \ac{jdbc} \ac{url} and is meant for console applications and tests.
-    \item \javaref{DbExecutor} is the common interface of the two ways to run statements:
-    \javaref{DbAccess} and \javaref{DbTransaction}, compared in table~\vref{tab:dbaccess-vs-transaction}.
-    \item Statements are always prepared statements.
-    The caller passes small lambdas: a \javaref{DbQuerySetup} sets the parameters, a
-    \javaref{DbQueryRetrieveData} (or \javaref{DbQueryProcess}) reads the \javaref{ResultSet}.
-    \item Every \javaref{SQLException} is wrapped in an unchecked \javaref{SqlRuntimeException}.
-    \item \javaref{SecureQuery} is used when a table or column name must be inserted in a statement at runtime.
-    Placeholders such as \TT{[TABLE_1]} or \TT{[FIELD_2]} are replaced by identifiers that are validated and
-    quoted by the \javaref{SqlIdentifierPolicy} of the database type.
-    \javaref{DbQuery} lets a function accept either a plain string or a \javaref{SecureQuery}.
-\end{itemize}
-
-\begin{Table}{\texttt{DbAccess} vs. \texttt{DbTransaction}}{tab:dbaccess-vs-transaction}{lX[l]X[l]}[width=\linewidth]
-    {}           & \texttt{DbAccess}                                  & \texttt{DbTransaction} \\
-    Connection   & a new connection for each call, closed at once     & one connection for the life of the object \\
-    Commit       & auto-commit: each statement is committed           & explicit \TT{commit()} or \TT{rollback()}, which also close the connection \\
-    Typical use  & reading data; one-statement updates                & every write made by an editor; multi-bean operations \\
-    In \BM code  & the static \TT{DbBeans.dbAccess}                    & \TT{DbBeans.createDBTransaction()} \\
-\end{Table}
 
 \subsubsection{Database Access in the Runtime and in Generated Code}
 
