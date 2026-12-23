@@ -12,6 +12,10 @@ Work items for upcoming versions. Changes that are done and pending release go i
 - Remove local table ordering (deprecated in v2.5): `TableLocalOrderUtil`, `TableLocalOrderContext`,
   `BeanWithLocalOrder`, the local order fields/functions of `BaseMasterTableView` and
   `BeanMakerBaseServlet.changeLocalOrder()`.
+- Remove the moves of beans by one position in an `item_order` (marked for removal in v2.5): `itemOrderMoveUp()`,
+  `itemOrderMoveDown()`, `ChangeOrderDirection.UP`/`DOWN`, the ordering links of `BaseMasterTableView` and the related
+  functions of `BeanMakerBaseServlet` and `beanmaker.js`. Also remove
+  `DbBeanEditorWithItemOrder.isItemOrderRequired()`.
 - Move web architecture to Jakarta
 - Modernize management of temporal data (includes `Dates`, the `SimpleInput*Format` classes and `MilliSeconds`
   in the util library)

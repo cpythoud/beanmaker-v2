@@ -350,27 +350,37 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
 
     /**
      * {@return the tooltip of "move up" links: the label cct_move_up}
+     * @deprecated Use drag and drop ({@link #enableDragNDrop}). Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     protected String moveUpLabel() {
         return dbBeanLocalization.getLabel("cct_move_up");
     }
     /**
      * {@return the tooltip of "move down" links: the label cct_move_down}
+     * @deprecated Use drag and drop ({@link #enableDragNDrop}). Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     protected String moveDownLabel() {
         return dbBeanLocalization.getLabel("cct_move_down");
     }
     /**
      * The icon of "move up" links.
+     * @deprecated Use drag and drop ({@link #enableDragNDrop}). Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     protected String moveUpIcon = "chevron-up";
     /**
      * The icon of "move down" links.
+     * @deprecated Use drag and drop ({@link #enableDragNDrop}). Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     protected String moveDownIcon = "chevron-down";
     /**
      * True to show "move up" and "move down" links in tables of beans with an item order; false by default.
+     * @deprecated Use drag and drop ({@link #enableDragNDrop}). Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     protected boolean showOrderingLinks = false;
 
     /**
@@ -2012,7 +2022,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
      * @param idPrefix the prefix of the HTML ID of the link, followed by the ID or SID of the bean.
      * @param cssClass the CSS class of the link.
      * @return the link.
+     * @deprecated Use drag and drop ({@link #enableDragNDrop}). Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     protected ATag getMoveUpLink(DbBeanInterface bean, String idPrefix, String cssClass) {
         return getMoveUpLink(useSids ? bean.getSid() : bean.getId() + "", idPrefix, cssClass);
     }
@@ -2023,7 +2035,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
      * @param idPrefix the prefix of the HTML ID of the link.
      * @param cssClass the CSS class of the link.
      * @return the link.
+     * @deprecated Use drag and drop ({@link #enableDragNDrop}). Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     protected ATag getMoveUpLink(String idOrSid, String idPrefix, String cssClass) {
         return getOperationLink(idOrSid, idPrefix, cssClass, moveUpIcon, moveUpLabel());
     }
@@ -2034,9 +2048,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
      * @param idPrefix the prefix of the HTML ID of the link.
      * @param cssClass the CSS class of the link.
      * @return the link.
-     * @deprecated Use {@link #getMoveUpLink(String, String, String)}, which accepts SIDs.
+     * @deprecated Use drag and drop ({@link #enableDragNDrop}). Will be removed in a future version.
      */
-    @Deprecated
+    @Deprecated(since = "2.5", forRemoval = true)
     protected ATag getMoveUpLink(long id, String idPrefix, String cssClass) {
         return getOperationLink(id, idPrefix, cssClass, moveUpIcon, moveUpLabel());
     }
@@ -2047,7 +2061,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
      * @param idPrefix the prefix of the HTML ID of the link, followed by the ID or SID of the bean.
      * @param cssClass the CSS class of the link.
      * @return the link.
+     * @deprecated Use drag and drop ({@link #enableDragNDrop}). Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     protected ATag getMoveDownLink(DbBeanInterface bean, String idPrefix, String cssClass) {
         return getMoveDownLink(useSids ? bean.getSid() : bean.getId() + "", idPrefix, cssClass);
     }
@@ -2058,7 +2074,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
      * @param idPrefix the prefix of the HTML ID of the link.
      * @param cssClass the CSS class of the link.
      * @return the link.
+     * @deprecated Use drag and drop ({@link #enableDragNDrop}). Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     protected ATag getMoveDownLink(String idOrSid, String idPrefix, String cssClass) {
         return getOperationLink(idOrSid, idPrefix, cssClass, moveDownIcon, moveDownLabel());
     }
@@ -2069,9 +2087,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
      * @param idPrefix the prefix of the HTML ID of the link.
      * @param cssClass the CSS class of the link.
      * @return the link.
-     * @deprecated Use {@link #getMoveDownLink(String, String, String)}, which accepts SIDs.
+     * @deprecated Use drag and drop ({@link #enableDragNDrop}). Will be removed in a future version.
      */
-    @Deprecated
+    @Deprecated(since = "2.5", forRemoval = true)
     protected ATag getMoveDownLink(long id, String idPrefix, String cssClass) {
         return getOperationLink(id, idPrefix, cssClass, moveDownIcon, moveDownLabel());
     }

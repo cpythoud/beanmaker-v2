@@ -5,11 +5,14 @@ import org.beanmaker.v2.database.sql.DbAccess;
 import org.beanmaker.v2.database.sql.DbExecutor;
 import org.beanmaker.v2.database.sql.DbTransaction;
 
+import org.beanmaker.v2.runtime.dbutil.Transactions;
+
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 // TODO: this class needs to be refactor to eliminate the direct use of sql.Db
 /**
@@ -18,10 +21,12 @@ import java.util.List;
  * <p>
  * The item order is global (one order for the whole table), or relative to a secondary field: a bean reference,
  * such as the order of the lines of an invoice, which is relative to the invoice. Records whose secondary field is
- * NULL form an order of their own. Item orders start at 1 and have no gaps.
+ * NULL form an order of their own. Item orders start at 1 and have no gaps. The {@code item_order} field must not
+ * have a unique index, alone or combined with the secondary field: orders are temporarily duplicated during a move.
  * <p>
  * Each bean with an {@code item_order} field has one manager, returned by
- * {@link DbBeanParameters#getItemOrderManager()}. The moves run in transactions of their own, which they commit.
+ * {@link DbBeanParameters#getItemOrderManager()}. The moves run in transactions of their own, which they
+ * commit, or roll back if an exception is thrown.
  * @see DbBeanEditorWithItemOrder
  * @see org.beanmaker.v2.runtime.dbutil.ItemOrderFixer
  */
@@ -97,48 +102,13 @@ public class ItemOrderManager {
                 + secondaryField + " IS NULL";
     }
 
-    private String getDecreaseItemOrderBetweenQuery() {
-        String baseQuery = "UPDATE " + table + " SET item_order=item_order-1 WHERE item_order > ? AND item_order < ?";
+    private String getShiftItemOrdersBetweenQuery(int shift, long secondaryFieldID) {
+        String baseQuery = "UPDATE " + table + " SET item_order=item_order" + (shift < 0 ? "-1" : "+1")
+                + " WHERE item_order > ? AND item_order < ?";
         if (secondaryField == null)
             return baseQuery;
 
-        return baseQuery + " AND " + secondaryField + "=?";
-    }
-
-    private String getDecreaseItemOrderBetweenQueryWithNullSecondaryField() {
-        return "UPDATE " + table + " SET item_order=item_order-1 WHERE item_order > ? AND item_order < ? AND "
-                + secondaryField + " IS NULL";
-    }
-
-    private String getIncreaseItemOrderBetweenQuery() {
-        String baseQuery = "UPDATE " + table + " SET item_order=item_order+1 WHERE item_order > ? AND item_order < ?";
-        if (secondaryField == null)
-            return baseQuery;
-
-        return baseQuery + " AND " + secondaryField + "=?";
-    }
-
-    private String getIncreaseItemOrderBetweenQueryWithNullSecondaryField() {
-        return "UPDATE " + table + " SET item_order=item_order+1 WHERE item_order > ? AND item_order < ? AND "
-                + secondaryField + " IS NULL";
-    }
-
-    private String getPushItemOrdersUpQuery() {
-        return "UPDATE " + table + " SET item_order=item_order+1 WHERE item_order > ? AND " + secondaryField + "=?";
-    }
-
-    private String getPushItemOrdersUpQueryWithNullSecondaryField() {
-        return "UPDATE " + table + " SET item_order=item_order+1 WHERE item_order > ? AND "
-                + secondaryField + " IS NULL";
-    }
-
-    private String getPushItemOrdersDownQuery() {
-        return "UPDATE " + table + " SET item_order=item_order-1 WHERE item_order > ? AND " + secondaryField + "=?";
-    }
-
-    private String getPushItemOrdersDownQueryWithNullSecondaryField() {
-        return "UPDATE " + table + " SET item_order=item_order-1 WHERE item_order > ? AND "
-                + secondaryField + " IS NULL";
+        return baseQuery + " AND " + secondaryField + (secondaryFieldID == 0 ? " IS NULL" : "=?");
     }
 
     // * Database operations
@@ -190,33 +160,31 @@ public class ItemOrderManager {
             List<Long> parameters,
             boolean moveUp)
     {
-        DbTransaction transaction = new DbTransaction(db);
+        Transactions.wrap(transaction -> {
+            long swapPositionWithBeanId = transaction.processQuery(
+                    getIdFromItemOrderQuery(),
+                    stat -> {
+                        stat.setLong(1, getItemOrderSwapValue(editor.getItemOrder(), moveUp));
+                        if (parameters != null)
+                            setupParameters(stat, 2, parameters);
+                    },
+                    rs -> {
+                        if (rs.next())
+                            return rs.getLong(1);
 
-        long swapPositionWithBeanId = transaction.processQuery(
-                getIdFromItemOrderQuery(),
-                stat -> {
-                    stat.setLong(1, getItemOrderSwapValue(editor.getItemOrder(), moveUp));
-                    if (parameters != null)
-                        setupParameters(stat, 2, parameters);
-                },
-                rs -> {
-                    if (rs.next())
-                        return rs.getLong(1);
+                        throw new IllegalArgumentException("No such item order # "
+                                + composeIdForException(editor.getId(), parameters)
+                                + ". Cannot effect change.  Please check database integrity.");
+                    });
 
-                    throw new IllegalArgumentException("No such item order # "
-                            + composeIdForException(editor.getId(), parameters)
-                            + ". Cannot effect change.  Please check database integrity.");
-                });
-
-        if (moveUp) {
-            incItemOrder(transaction, swapPositionWithBeanId, table);
-            decItemOrder(transaction, editor.getId(), table);
-        } else {
-            decItemOrder(transaction, swapPositionWithBeanId, table);
-            incItemOrder(transaction, editor.getId(), table);
-        }
-
-        transaction.commit();
+            if (moveUp) {
+                incItemOrder(transaction, swapPositionWithBeanId, table);
+                decItemOrder(transaction, editor.getId(), table);
+            } else {
+                decItemOrder(transaction, swapPositionWithBeanId, table);
+                incItemOrder(transaction, editor.getId(), table);
+            }
+        }, new DbTransaction(db));
     }
 
     private String composeIdForException(long id, List<Long> parameters) {
@@ -294,24 +262,79 @@ public class ItemOrderManager {
                 });
     }
 
-    private void updateItemOrdersInBetween(
-            String query,
+    private void shiftItemOrdersBetween(
             DbTransaction transaction,
+            int shift,
             long lowerBound,
             long upperBound,
-            long... parameters)
+            long secondaryFieldID)
     {
         transaction.processUpdate(
-                query,
+                getShiftItemOrdersBetweenQuery(shift, secondaryFieldID),
                 stat -> {
                     stat.setLong(1, lowerBound);
                     stat.setLong(2, upperBound);
-                    if (parameters.length > 0) {
-                        int index = 2;
-                        for (long parameter: parameters)
-                            stat.setLong(++index, parameter);
-                    }
+                    if (secondaryFieldID != 0)
+                        stat.setLong(3, secondaryFieldID);
                 });
+    }
+
+    /**
+     * The position of a record, as stored in the database.
+     * @param itemOrder the item order.
+     * @param secondaryFieldID the value of the secondary field, 0 if it is NULL or if there is no secondary field.
+     */
+    record Position(long itemOrder, long secondaryFieldID) { }
+
+    /**
+     * Reads the position of a record.
+     * @param transaction the transaction to use.
+     * @param id the ID of the record.
+     * @return the position, empty if there is no such record.
+     * @throws IllegalArgumentException if the ID is 0 (the bean is not saved).
+     */
+    Optional<Position> getPosition(DbTransaction transaction, long id) {
+        checkSaved(id);
+
+        return transaction.processQuery(
+                "SELECT item_order" + (secondaryField == null ? "" : ", " + secondaryField)
+                        + " FROM " + table + " WHERE id=?",
+                stat -> stat.setLong(1, id),
+                rs -> {
+                    if (rs.next())
+                        return Optional.of(new Position(rs.getLong(1), secondaryField == null ? 0 : rs.getLong(2)));
+
+                    return Optional.empty();
+                });
+    }
+
+    /**
+     * Closes the gap left by a deleted record: decreases by one the item orders above its own, in the same order.
+     * @param transaction the transaction to use; it is not committed.
+     * @param position the position of the record before its deletion.
+     */
+    void closeGap(DbTransaction transaction, Position position) {
+        if (secondaryField == null)
+            updateItemOrdersAbove(getUpdateItemOrdersAboveQuery(), transaction, position.itemOrder());
+        else if (position.secondaryFieldID() == 0)
+            updateItemOrdersAbove(
+                    getUpdateItemOrdersAboveQueryWithNullSecondaryField(),
+                    transaction,
+                    position.itemOrder()
+            );
+        else
+            updateItemOrdersAbove(
+                    getUpdateItemOrdersAboveQuery(),
+                    transaction,
+                    position.itemOrder(),
+                    position.secondaryFieldID()
+            );
+    }
+
+    private void checkSaved(long id) {
+        if (id == 0)
+            throw new IllegalArgumentException(
+                    "Item Order operations not allowed on beans that have not been saved to the database");
     }
 
     // * Bean & BeanEditor function implementations
@@ -323,9 +346,7 @@ public class ItemOrderManager {
      * @throws IllegalArgumentException if the bean is not saved (its ID is 0).
      */
     public boolean isFirstInItemOrder(BasicItemOrderOperations itemOrderEntity) {
-        if (itemOrderEntity.getId() == 0)
-            throw new IllegalArgumentException(
-                    "Item Order operations not allowed on beans that have not been saved to the database");
+        checkSaved(itemOrderEntity.getId());
 
         return itemOrderEntity.getItemOrder() == 1;
     }
@@ -338,9 +359,7 @@ public class ItemOrderManager {
      * @throws IllegalArgumentException if the bean is not saved (its ID is 0).
      */
     public boolean isLastInItemOrder(BasicItemOrderOperations itemOrderEntity, DbExecutor dbExecutor) {
-        if (itemOrderEntity.getId() == 0)
-            throw new IllegalArgumentException(
-                    "Item Order operations not allowed on beans that have not been saved to the database");
+        checkSaved(itemOrderEntity.getId());
 
         if (secondaryField == null)
             return itemOrderEntity.getItemOrder() == getMaxItemOrder(dbExecutor, getItemOrderMaxQuery());
@@ -360,11 +379,12 @@ public class ItemOrderManager {
      * @param db the database, used to create the transaction.
      * @throws IllegalArgumentException if the bean is not saved, if it is already the first, or if the previous item
      *                                  order cannot be found (the order is inconsistent).
+     * @deprecated Use {@link #itemOrderMoveBefore(DbBeanEditorWithItemOrder, BasicItemOrderOperations, Db)}. Moves by one
+     *             position are no longer supported and will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     public void itemOrderMoveUp(DbBeanEditorWithItemOrder editor, Db db) {
-        if (editor.getId() == 0)
-            throw new IllegalArgumentException(
-                    "Item Order operations not allowed on beans that have not been saved to the database");
+        checkSaved(editor.getId());
 
         if (isFirstInItemOrder(editor))
             throw new IllegalArgumentException("Cannot move Item Order above position 1 which it currently occupies");
@@ -387,11 +407,12 @@ public class ItemOrderManager {
      * @param db the database, used to create the transaction.
      * @throws IllegalArgumentException if the bean is not saved, if it is already the last, or if the next item order
      *                                  cannot be found (the order is inconsistent).
+     * @deprecated Use {@link #itemOrderMoveAfter(DbBeanEditorWithItemOrder, BasicItemOrderOperations, Db)}. Moves by one
+     *             position are no longer supported and will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     public void itemOrderMoveDown(DbBeanEditorWithItemOrder editor, Db db) {
-        if (editor.getId() == 0)
-            throw new IllegalArgumentException(
-                    "Item Order operations not allowed on beans that have not been saved to the database");
+        checkSaved(editor.getId());
 
         if (isLastInItemOrder(editor, new DbAccess(db)))
             throw new IllegalArgumentException("Cannot move Item Order below max position: " + editor.getItemOrder());
@@ -409,222 +430,90 @@ public class ItemOrderManager {
     }
 
     /**
-     * Moves a bean just after another bean, in a transaction of its own, and shifts the beans in between.
-     * @param editor the editor of the bean to move.
+     * Moves a bean just after another bean, in a transaction of its own, and shifts the beans in between. Does nothing
+     * if both are the same bean.
+     * <p>
+     * Only the item orders are written to the database: the other changes made in the editor are not saved, and
+     * neither the validation nor the update hooks of the editor are run. The positions of the beans are read from the
+     * database.
+     * @param editor the editor of the bean to move; its item order is updated.
      * @param otherItem the bean after which it is moved.
      * @param db the database, used to create the transaction.
+     * @throws IllegalArgumentException if one of the beans is not saved or does not exist any more, or if the beans
+     *                                  have different values of the secondary field.
      */
     public void itemOrderMoveAfter(DbBeanEditorWithItemOrder editor, BasicItemOrderOperations otherItem, Db db) {
-        if (secondaryField == null) {
-            if (editor.getItemOrder() > otherItem.getItemOrder())
-                itemOrderMove(
-                        editor,
-                        otherItem.getItemOrder() + 1,
-                        getIncreaseItemOrderBetweenQuery(),
-                        otherItem.getItemOrder(),
-                        editor.getItemOrder(),
-                        db
-                );
-            else
-                itemOrderMove(
-                        editor,
-                        otherItem.getItemOrder(),
-                        getDecreaseItemOrderBetweenQuery(),
-                        editor.getItemOrder(),
-                        otherItem.getItemOrder() + 1,
-                        db
-                );
-        } else {
-            if (editor.getItemOrderSecondaryFieldID() == otherItem.getItemOrderSecondaryFieldID()) {
-                if (editor.getItemOrder() > otherItem.getItemOrder()) {
-                    if (editor.getItemOrderSecondaryFieldID() == 0)
-                        itemOrderMove(
-                                editor,
-                                otherItem.getItemOrder() + 1,
-                                getIncreaseItemOrderBetweenQueryWithNullSecondaryField(),
-                                otherItem.getItemOrder(),
-                                editor.getItemOrder(),
-                                db
-                        );
-                    else
-                        itemOrderMove(
-                                editor,
-                                otherItem.getItemOrder() + 1,
-                                getIncreaseItemOrderBetweenQuery(),
-                                otherItem.getItemOrder(),
-                                editor.getItemOrder(),
-                                db,
-                                editor.getItemOrderSecondaryFieldID()
-                        );
-                } else
-                if (editor.getItemOrderSecondaryFieldID() == 0)
-                    itemOrderMove(
-                            editor,
-                            otherItem.getItemOrder(),
-                            getDecreaseItemOrderBetweenQueryWithNullSecondaryField(),
-                            editor.getItemOrder(),
-                            otherItem.getItemOrder() + 1,
-                            db
-                    );
-                else
-                    itemOrderMove(
-                            editor,
-                            otherItem.getItemOrder(),
-                            getDecreaseItemOrderBetweenQuery(),
-                            editor.getItemOrder(),
-                            otherItem.getItemOrder() + 1,
-                            db,
-                            editor.getItemOrderSecondaryFieldID()
-                    );
-            } else
-                itemOrderMove(editor, otherItem.getItemOrder() + 1, otherItem, db);
-        }
+        itemOrderMoveNextTo(editor, otherItem.getId(), true, db);
     }
 
     /**
-     * Moves a bean just before another bean, in a transaction of its own, and shifts the beans in between.
-     * @param editor the editor of the bean to move.
+     * Moves a bean just before another bean, in a transaction of its own, and shifts the beans in between. Does nothing
+     * if both are the same bean.
+     * <p>
+     * Only the item orders are written to the database: the other changes made in the editor are not saved, and
+     * neither the validation nor the update hooks of the editor are run. The positions of the beans are read from the
+     * database.
+     * @param editor the editor of the bean to move; its item order is updated.
      * @param otherItem the bean before which it is moved.
      * @param db the database, used to create the transaction.
+     * @throws IllegalArgumentException if one of the beans is not saved or does not exist any more, or if the beans
+     *                                  have different values of the secondary field.
      */
     public void itemOrderMoveBefore(DbBeanEditorWithItemOrder editor, BasicItemOrderOperations otherItem, Db db) {
-        if (secondaryField == null) {
-            if (editor.getItemOrder() > otherItem.getItemOrder())
-                itemOrderMove(
-                        editor,
-                        otherItem.getItemOrder(),
-                        getIncreaseItemOrderBetweenQuery(),
-                        otherItem.getItemOrder() - 1,
-                        editor.getItemOrder(),
-                        db
-                );
-            else
-                itemOrderMove(
-                        editor,
-                        otherItem.getItemOrder() - 1,
-                        getDecreaseItemOrderBetweenQuery(),
-                        editor.getItemOrder(),
-                        otherItem.getItemOrder(),
-                        db
-                );
-        } else {
-            if (editor.getItemOrderSecondaryFieldID() == otherItem.getItemOrderSecondaryFieldID()) {
-                if (editor.getItemOrder() > otherItem.getItemOrder()) {
-                    if (editor.getItemOrderSecondaryFieldID() == 0)
-                        itemOrderMove(
-                                editor,
-                                otherItem.getItemOrder(),
-                                getIncreaseItemOrderBetweenQueryWithNullSecondaryField(),
-                                otherItem.getItemOrder() - 1,
-                                editor.getItemOrder(),
-                                db
-                        );
-                    else
-                        itemOrderMove(
-                                editor,
-                                otherItem.getItemOrder(),
-                                getIncreaseItemOrderBetweenQuery(),
-                                otherItem.getItemOrder() - 1,
-                                editor.getItemOrder(),
-                                db,
-                                editor.getItemOrderSecondaryFieldID()
-                        );
-                } else
-                if (editor.getItemOrderSecondaryFieldID() == 0)
-                    itemOrderMove(
-                            editor,
-                            otherItem.getItemOrder() - 1,
-                            getDecreaseItemOrderBetweenQueryWithNullSecondaryField(),
-                            editor.getItemOrder(),
-                            otherItem.getItemOrder(),
-                            db
-                    );
-                else
-                    itemOrderMove(
-                            editor,
-                            otherItem.getItemOrder() - 1,
-                            getDecreaseItemOrderBetweenQuery(),
-                            editor.getItemOrder(),
-                            otherItem.getItemOrder(),
-                            db,
-                            editor.getItemOrderSecondaryFieldID()
-                    );
-            } else
-                itemOrderMove(editor, otherItem.getItemOrder(), otherItem, db);
-        }
+        itemOrderMoveNextTo(editor, otherItem.getId(), false, db);
     }
 
-    private void itemOrderMove(
-            DbBeanEditorWithItemOrder editor,
-            long newItemOrder,
-            String query,
-            long lowerBound,
-            long upperBound,
-            Db db,
-            long... parameters)
-    {
-        DbTransaction transaction = new DbTransaction(db);
-        updateItemOrdersInBetween(query, transaction, lowerBound, upperBound, parameters);
-        itemOrderMoveCompleteTransaction(editor, newItemOrder, transaction);
+    private void itemOrderMoveNextTo(DbBeanEditorWithItemOrder editor, long otherId, boolean after, Db db) {
+        long id = editor.getId();
+        checkSaved(id);
+        checkSaved(otherId);
+        if (id == otherId)
+            return;
+
+        long newItemOrder = Transactions.extract(
+                transaction -> itemOrderMoveNextTo(transaction, id, otherId, after),
+                new DbTransaction(db)
+        );
+        editor.setItemOrder(newItemOrder);
     }
 
-    private void itemOrderMove(
-            DbBeanEditorWithItemOrder editor,
-            long newItemOrder,
-            BasicItemOrderOperations otherItem,
-            Db db)
-    {
-        if (editor.getItemOrderSecondaryFieldID() == 0)
-            itemOrderMove(
-                    editor,
-                    newItemOrder,
-                    getPushItemOrdersUpQueryWithNullSecondaryField(),
-                    newItemOrder - 1,
-                    getPushItemOrdersDownQuery(),
-                    otherItem,
-                    db
-            );
-        else if (otherItem.getItemOrderSecondaryFieldID() == 0)
-            itemOrderMove(
-                    editor,
-                    newItemOrder,
-                    getPushItemOrdersUpQuery(),
-                    newItemOrder - 1,
-                    getPushItemOrdersDownQueryWithNullSecondaryField(),
-                    otherItem,
-                    db
-            );
+    private long itemOrderMoveNextTo(DbTransaction transaction, long id, long otherId, boolean after) {
+        var position = getExistingPosition(transaction, id);
+        var otherPosition = getExistingPosition(transaction, otherId);
+        long secondaryFieldID = position.secondaryFieldID();
+        if (secondaryFieldID != otherPosition.secondaryFieldID())
+            throw new IllegalArgumentException(
+                    "Cannot move bean #" + id + " of table " + table + " next to bean #" + otherId
+                            + ": they have different values of " + secondaryField);
+
+        long itemOrder = position.itemOrder();
+        long newItemOrder = getItemOrderNextTo(itemOrder, otherPosition.itemOrder(), after);
+        if (newItemOrder == itemOrder)
+            return itemOrder;
+
+        if (newItemOrder < itemOrder)
+            shiftItemOrdersBetween(transaction, 1, newItemOrder - 1, itemOrder, secondaryFieldID);
         else
-            itemOrderMove(
-                    editor,
-                    newItemOrder,
-                    getPushItemOrdersUpQuery(),
-                    newItemOrder - 1,
-                    getPushItemOrdersDownQuery(),
-                    otherItem,
-                    db
-            );
+            shiftItemOrdersBetween(transaction, -1, itemOrder, newItemOrder + 1, secondaryFieldID);
+        setItemOrder(transaction, id, table, newItemOrder);
+        return newItemOrder;
     }
 
-    private void itemOrderMove(
-            DbBeanEditorWithItemOrder editor,
-            long newItemOrder,
-            String queryDest,
-            long destLowerBound,
-            String queryOrig,
-            BasicItemOrderOperations item,
-            Db db)
-    {
-        DbTransaction transaction = new DbTransaction(db);
-        if (editor.getItemOrderSecondaryFieldID() == 0)
-            updateItemOrdersAbove(queryDest, transaction, destLowerBound);
-        else
-            updateItemOrdersAbove(queryDest, transaction, destLowerBound, editor.getItemOrderSecondaryFieldID());
-        if (item.getItemOrderSecondaryFieldID() == 0)
-            updateItemOrdersAbove(queryOrig, transaction, editor.getItemOrder());
-        else
-            updateItemOrdersAbove(queryOrig, transaction, editor.getItemOrder(), editor.getItemOrderSecondaryFieldID());
-        itemOrderMoveCompleteTransaction(editor, newItemOrder, transaction);
+    private Position getExistingPosition(DbTransaction transaction, long id) {
+        return getPosition(transaction, id)
+                .orElseThrow(() -> new IllegalArgumentException("No such ID #" + id + " in table " + table));
+    }
+
+    private long getItemOrderNextTo(long itemOrder, long otherItemOrder, boolean after) {
+        // * Same item order: only possible if the order is inconsistent; the bean stays where it is
+        if (itemOrder == otherItemOrder)
+            return itemOrder;
+
+        // * When the bean moves down, the other bean moves up by one position to fill the gap
+        if (itemOrder < otherItemOrder)
+            return after ? otherItemOrder : otherItemOrder - 1;
+
+        return after ? otherItemOrder + 1 : otherItemOrder;
     }
 
     /**
@@ -648,7 +537,13 @@ public class ItemOrderManager {
     }
 
     private void itemOrderMove(DbBeanEditorWithItemOrder editor, long secondaryFieldID, Db db) {
-        DbTransaction transaction = new DbTransaction(db);
+        Transactions.wrap(
+                transaction -> itemOrderMove(editor, secondaryFieldID, transaction),
+                new DbTransaction(db)
+        );
+    }
+
+    private void itemOrderMove(DbBeanEditorWithItemOrder editor, long secondaryFieldID, DbTransaction transaction) {
         long newItemOrder;
         if (secondaryFieldID == 0)
             newItemOrder = getMaxItemOrder(transaction, getItemOrderMaxQueryWithNullSecondaryField()) + 1;
@@ -668,17 +563,8 @@ public class ItemOrderManager {
                     editor.getItemOrderSecondaryFieldID()
             );
         editor.setItemOrderSecondaryFieldID(secondaryFieldID);
-        itemOrderMoveCompleteTransaction(editor, newItemOrder, transaction);
-    }
-
-    private void itemOrderMoveCompleteTransaction(
-            DbBeanEditorWithItemOrder editor,
-            long newItemOrder,
-            DbTransaction transaction)
-    {
         editor.setItemOrder(newItemOrder);
         editor.updateRecordForItemOrder(transaction);
-        transaction.commit();
     }
 
     /**

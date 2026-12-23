@@ -172,6 +172,7 @@ BEANMAKER.postToNewLocation = function(href, parameters) {
     tempForm.submit();
 };
 
+/** @deprecated Use ajaxItemOrderMove(). Will be removed in a future version. */
 BEANMAKER.ajaxItemOrderMoveOneStep = function(servlet, bean, id, direction, doneFunction) {
     $.ajax({
         url: servlet,

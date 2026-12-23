@@ -388,7 +388,9 @@ public abstract class BeanMakerBaseServlet extends HttpServlet {
      * @param request the request.
      * @return the direction, 0 if it is not a number.
      * @throws ServletException if the parameter is missing.
+     * @deprecated Use {@link #getChangeOrderDirection(HttpRequestParameters)}. Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     protected int getItemOrderDirectionChangeParameter(HttpServletRequest request) throws ServletException {
         String direction = request.getParameter("direction");
 
@@ -404,7 +406,10 @@ public abstract class BeanMakerBaseServlet extends HttpServlet {
      * @param direction the direction, not 0.
      * @return {@code {"status": "ok"}}.
      * @throws IllegalArgumentException if direction is 0.
+     * @deprecated Use {@link #changeOrder(DbBeanEditorWithItemOrder, ChangeOrderDirection, BasicItemOrderOperations)}
+     *             with AFTER or BEFORE. Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     protected String singleStepItemOrderChangeFor(DbBeanEditorWithItemOrder beanEditor, int direction) {
         if (direction == 0)
             throw new IllegalArgumentException(
@@ -475,6 +480,7 @@ public abstract class BeanMakerBaseServlet extends HttpServlet {
      * @param companion the bean next to which it is moved, for AFTER and BEFORE; can be null for UP and DOWN.
      * @return {@code {"status": "ok"}}.
      */
+    @SuppressWarnings("removal")  // * UP and DOWN are still supported until they are removed
     protected String changeOrder(
             DbBeanEditorWithItemOrder bean,
             ChangeOrderDirection direction,
@@ -495,6 +501,7 @@ public abstract class BeanMakerBaseServlet extends HttpServlet {
      * @deprecated Local orderings of tables are no longer supported and will be removed in a future version.
      */
     @Deprecated(since = "2.5")
+    @SuppressWarnings("removal")
     protected void changeLocalOrder(
             long itemOrder,
             ChangeOrderDirection direction,

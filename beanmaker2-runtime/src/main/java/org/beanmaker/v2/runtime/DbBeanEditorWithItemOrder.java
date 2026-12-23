@@ -65,7 +65,9 @@ public abstract class DbBeanEditorWithItemOrder extends DbBeanEditor implements 
 
     /**
      * {@return true if the item order must be set when the bean is created; true by default}
+     * @deprecated Never used by the library; will be removed in a future version, with no replacement.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     public boolean isItemOrderRequired() {
         return true;
     }
@@ -88,29 +90,39 @@ public abstract class DbBeanEditorWithItemOrder extends DbBeanEditor implements 
 
     /**
      * Moves the bean one position up (swaps it with the previous bean), in a transaction of its own.
+     * @deprecated Use {@link #itemOrderMoveBefore(BasicItemOrderOperations)}. Moves by one position are no longer supported
+     *             and will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     public void itemOrderMoveUp() {
         dbBeanItemOrderManager.itemOrderMoveUp(this, db);
     }
 
     /**
      * Moves the bean one position down (swaps it with the next bean), in a transaction of its own.
+     * @deprecated Use {@link #itemOrderMoveAfter(BasicItemOrderOperations)}. Moves by one position are no longer supported
+     *             and will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     public void itemOrderMoveDown() {
         dbBeanItemOrderManager.itemOrderMoveDown(this, db);
     }
 
     /**
-     * Moves the bean just after another bean, in a transaction of its own.
-     * @param bean the other bean.
+     * Moves the bean just after another bean, in a transaction of its own. Only the item order is saved, without
+     * validation: the update hooks are not called.
+     * @param bean the other bean, with the same secondary field if there is one.
+     * @throws IllegalArgumentException if one of the beans is not saved, or if their secondary fields are different.
      */
     public void itemOrderMoveAfter(BasicItemOrderOperations bean) {
         dbBeanItemOrderManager.itemOrderMoveAfter(this, bean, db);
     }
 
     /**
-     * Moves the bean just before another bean, in a transaction of its own.
-     * @param bean the other bean.
+     * Moves the bean just before another bean, in a transaction of its own. Only the item order is saved, without
+     * validation: the update hooks are not called.
+     * @param bean the other bean, with the same secondary field if there is one.
+     * @throws IllegalArgumentException if one of the beans is not saved, or if their secondary fields are different.
      */
     public void itemOrderMoveBefore(BasicItemOrderOperations bean) {
         dbBeanItemOrderManager.itemOrderMoveBefore(this, bean, db);
@@ -143,21 +155,18 @@ public abstract class DbBeanEditorWithItemOrder extends DbBeanEditor implements 
     /**
      * {@inheritDoc}
      * <p>
-     * The item order of the beans that follow the deleted bean is decreased by one, to close the gap.
+     * The item order of the beans that follow the deleted bean, with the same secondary field if there is one, is
+     * decreased by one, to close the gap.
      */
     @Override
     public void delete(DbTransaction transaction) {
         checkReferenced(transaction);
         checkVersionedBean();
         preDeleteExtraDbActions(transaction);
-        long curItemOrder;
-        if (isLastInItemOrder())
-            curItemOrder = 0;
-        else
-            curItemOrder = itemOrder;
+        // ! Must be read after the hook, which can change the item orders, and before the deletion
+        var position = dbBeanItemOrderManager.getPosition(transaction, id);
         transaction.processUpdate("DELETE FROM " + tableName + " WHERE id=?", stat -> stat.setLong(1, id));
-        if (curItemOrder > 0)
-            dbBeanItemOrderManager.updateItemOrdersAbove(dbBeanItemOrderManager.getUpdateItemOrdersAboveQuery(), transaction, curItemOrder);
+        position.ifPresent(deleted -> dbBeanItemOrderManager.closeGap(transaction, deleted));
         deleteLabels(transaction);
         deleteExtraDbActions(transaction);
     }

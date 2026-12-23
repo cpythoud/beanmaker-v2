@@ -431,6 +431,14 @@
   beans that use SIDs, to match the options of the bean filters (see Bug Fixes). Filters you wrote yourself for such
   a column must use the SID as the value of their options. Nothing changes for beans without SIDs. No regeneration is
   needed.
+- `itemOrderMoveAfter()` and `itemOrderMoveBefore()` (drag and drop in tables of beans with an `item_order`) only
+  write the `item_order` values. They no longer save the whole bean, so they do not validate it, do not call
+  `preUpdateConversions()`, `preUpdateExtraDbActions()` and `updateExtraDbActions()`, and do not save other changes
+  made in the editor. Code that relied on these hooks running after a drag and drop must override
+  `itemOrderMoveAfter()` and `itemOrderMoveBefore()` in the editor. No regeneration is needed.
+- Moving a bean after or before a bean with a different secondary field (an invoice line next to a line of another
+  invoice) throws an `IllegalArgumentException`. It used to corrupt the order without changing the secondary field.
+  Tables with drag and drop must only show beans that share the same secondary field. No regeneration is needed.
 
 ### New Features
 
@@ -502,6 +510,13 @@
   `localOrderContext` and `localOrderingTable` fields, and `BeanMakerBaseServlet.changeLocalOrder()`.
 - The `DbTransaction` methods prefixed with `add…` (deprecated in v2.4) are now marked for removal. Use the
   `process…` equivalents (`addRecordCreation()` → `createRecord()`). Generated code does not use them.
+- Moves by one position in an `item_order`, replaced by drag and drop, are marked for removal:
+  `itemOrderMoveUp()` and `itemOrderMoveDown()` in `DbBeanEditorWithItemOrder` and `ItemOrderManager`,
+  `ChangeOrderDirection.UP` and `DOWN`, `BeanMakerBaseServlet.singleStepItemOrderChangeFor()` and
+  `getItemOrderDirectionChangeParameter()`, the ordering links of `BaseMasterTableView` (`showOrderingLinks`,
+  `getMoveUpLink()`, `getMoveDownLink()`, `moveUpIcon`, `moveDownIcon`, `moveUpLabel()`, `moveDownLabel()`) and
+  `BEANMAKER.ajaxItemOrderMoveOneStep()` in `beanmaker.js`. Use `itemOrderMoveAfter()` and `itemOrderMoveBefore()`.
+- `DbBeanEditorWithItemOrder.isItemOrderRequired()`, which was never used, is marked for removal.
 
 ### Bug Fixes
 
@@ -553,3 +568,10 @@
 - `BaseMasterTableView.getAdvancedSelectFilterCell()`, `getBeanBasedSelectFilterCell()`,
   `getBeanBasedSortedSelectFilterCell()` and the deprecated `getTableCell(String, IdNamePair)` threw a
   `NumberFormatException` for beans that use SIDs. No regeneration is needed.
+- A failed move in an `item_order` left its transaction open, with its connection and row locks. It is now rolled
+  back. No regeneration is needed.
+- A bean with an `item_order` that no longer passed validation could not be moved by drag and drop. No regeneration
+  is needed.
+- Deleting several beans with an `item_order` in one transaction, or adding and deleting beans in the same
+  transaction, could leave gaps or duplicates in the order. No regeneration is needed.
+- Moving a bean before itself with `itemOrderMoveBefore()` decreased its `item_order`. No regeneration is needed.

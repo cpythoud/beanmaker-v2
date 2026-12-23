@@ -234,11 +234,21 @@ The actual work is done by an \javaref{ItemOrderManager}, created in \javaref{\B
 name and, if any, the secondary field.
 It computes the next \TT{item_order} value when a record is created, closes the gap when a record is
 deleted or moved to another group, and implements the moves offered by the editor:
-\TT{itemOrderMoveUp()}, \TT{itemOrderMoveDown()}, \TT{itemOrderMoveAfter(bean)} and \TT{itemOrderMoveBefore(bean)}.
+\TT{itemOrderMoveAfter(bean)} and \TT{itemOrderMoveBefore(bean)}.
+A move only writes \TT{item_order} values: it does not save the other changes made in the editor, validate the bean
+or call the update hooks (\TT{updateExtraDbActions()}\ldots).
+Both beans must belong to the same group, otherwise an exception is thrown.
+A table whose rows can be reordered must therefore show a single group: override \TT{get<Bean>Inventory()} in
+\javaref{\Bean{MasterTableView}} to return, for example, only the items of one order.
+To move a bean to the end of another group, change its bean reference and call \TT{updateDB()}.
 These moves are exposed by the servlet operation \TT{order} (see table~\vref{tab:servlet-operations}),
 which the \ac{html} tables use for drag-and-drop reordering.
 \javaref{\Pruntime.dbutil.ItemOrderFixer} renumbers the \TT{item_order} values of a table (or of each group)
 from 1, without gaps, which repairs a table whose ordering has become inconsistent.
+
+Moves by one position (\TT{itemOrderMoveUp()}, \TT{itemOrderMoveDown()}, the directions \TT{UP} and \TT{DOWN} and the
+ordering links of \javaref{BaseMasterTableView}) predate drag and drop.
+They are deprecated since version 2.5 and will be removed.
 
 \emph{Local} orderings (several orderings of the same beans, one per context, such as one per user, stored in a
 separate table) are no longer supported: they were of little use in practice.
@@ -591,7 +601,7 @@ The application provides the current language through \TT{BaseServlet.getLanguag
     get                      & id                              & build the view of the bean (\TT{0} = new bean), \TT{getHtmlForm()} & \ac{html} \\
     submit                   & submitted<Bean>, fields         & \TT{setAllFields()}, \TT{isDataOK()}, \TT{updateDB()}            & \ac{json} \\
     delete                   & id                              & \TT{delete()} on the editor                                      & \ac{json} \\
-    order                    & id, direction, companionId      & move the bean in a \javaref{ChangeOrderDirection}: \TT{UP}, \TT{DOWN}, \TT{BEFORE} or \TT{AFTER} the companion & \ac{json} \\
+    order                    & id, direction, companionId      & move the bean in a \javaref{ChangeOrderDirection}: \TT{BEFORE} or \TT{AFTER} the companion (\TT{UP} and \TT{DOWN} are deprecated) & \ac{json} \\
     display\_table           & (application-defined)           & instantiate the table class, \TT{getSummaryInfo()} + \TT{getMasterTable()} & \ac{html} \\
     buttons                  & id                              & form buttons, when they are displayed outside the form           & \ac{html} \\
     new\_version             & id                              & \TT{newVersionedEditor()} (versioned beans only)                 & \ac{json} \\
