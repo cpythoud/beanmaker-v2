@@ -575,3 +575,5 @@
 - Deleting several beans with an `item_order` in one transaction, or adding and deleting beans in the same
   transaction, could leave gaps or duplicates in the order. No regeneration is needed.
 - Moving a bean before itself with `itemOrderMoveBefore()` decreased its `item_order`. No regeneration is needed.
+- `DbBeanEditor.delete()` left its transaction open, with its connection and row locks, when the deletion failed (for
+  example because the bean is referenced). It is now rolled back. No regeneration is needed.

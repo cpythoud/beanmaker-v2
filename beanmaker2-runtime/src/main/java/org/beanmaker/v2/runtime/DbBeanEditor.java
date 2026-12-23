@@ -231,12 +231,14 @@ public abstract class DbBeanEditor implements DbBeanEditorInterface {
     /**
      * {@inheritDoc}
      * <p>
-     * After the deletion, the editor is reset ({@link #fullReset()}).
+     * After the deletion, the editor is reset ({@link #fullReset()}). If an exception is thrown, the transaction is
+     * rolled back and the editor is not reset.
      */
     public final void delete() {
-        DbTransaction transaction = createDBTransaction();
-        delete(transaction);
-        transaction.commit();
+        Transactions.wrap(
+                this::delete,
+                createDBTransaction()
+        );
         fullReset();
     }
 

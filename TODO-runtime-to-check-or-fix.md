@@ -16,7 +16,7 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
     variables with a function of `ItemOrderManager` that reads the old position in the transaction.
 - [x] `DbBeanEditorWithItemOrder.java`: moves across secondary-field groups corrupted the order; now rejected.
 - [x] `ItemOrderManager.java`: the transactions of the move operations were never rolled back on error.
-- [ ] `DbBeanEditor.java`: `delete()` does not roll back its transaction when an exception is thrown.
+- [x] `DbBeanEditor.java`: `delete()` did not roll back its transaction when an exception was thrown.
 - [ ] `DBUtil.java`:
   - `getVersionedFullCount()` counts the records of the table instead of the versioning view;
   - `copy(Timestamp)` drops the nanoseconds;

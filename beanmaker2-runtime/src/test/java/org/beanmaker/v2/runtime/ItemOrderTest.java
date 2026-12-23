@@ -412,6 +412,19 @@ class ItemOrderTest {
     }
 
     @Test
+    void failedDeleteIsRolledBack() {
+        var editor = new LanguageEditor(2) {
+            @Override
+            protected void deleteExtraDbActions(DbTransaction transaction) {
+                throw new IllegalStateException("Failure after the deletion");
+            }
+        };
+        assertThrows(IllegalStateException.class, editor::delete);
+        assertEquals("1@1 2@2 3@3 4@4 5@5", order("languages", "1=1"));
+        assertEquals(2, editor.getId());
+    }
+
+    @Test
     void deleteBeanAlreadyDeleted() {
         var editor = new ItemEditor(12);
         new ItemEditor(12).delete();
