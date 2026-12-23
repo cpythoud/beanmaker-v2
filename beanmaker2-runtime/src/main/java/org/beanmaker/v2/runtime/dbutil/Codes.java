@@ -521,9 +521,6 @@ public final class Codes {
 
     /**
      * Returns the ID of the latest version of the versioned bean with a code, inside a transaction.
-     * <p>
-     * Unlike the variants that use a DbAccess, this one does not select the latest version: it throws an
-     * IllegalStateException if several versions have the code.
      * @param parameters the parameters of the bean, which give its table.
      * @param code the code.
      * @param transaction the transaction, which is not committed.
@@ -562,9 +559,6 @@ public final class Codes {
 
     /**
      * Returns the ID of the latest version of the versioned bean with a code, in a given field, inside a transaction.
-     * <p>
-     * Unlike the variants that use a DbAccess, this one does not select the latest version: it throws an
-     * IllegalStateException if several versions have the code.
      * @param parameters the parameters of the bean, which give its table.
      * @param codeField the name of the code field.
      * @param code the code.
@@ -579,7 +573,7 @@ public final class Codes {
             DbTransaction transaction)
     {
         return SingleElements.getID(
-                getQuery(parameters, codeField, false),
+                getQuery(parameters, codeField, true),
                 stat -> stat.setString(1, code),
                 transaction
         );
@@ -671,9 +665,6 @@ public final class Codes {
 
     /**
      * Checks whether a versioned bean has a code, inside a transaction.
-     * <p>
-     * Unlike the variants that use a DbAccess, this one does not select the latest version: it throws an
-     * IllegalStateException if several versions have the code.
      * @param parameters the parameters of the bean, which give its table.
      * @param code the code.
      * @param transaction the transaction, which is not committed.
@@ -708,9 +699,6 @@ public final class Codes {
 
     /**
      * Checks whether a versioned bean has a code, in a given field, inside a transaction.
-     * <p>
-     * Unlike the variants that use a DbAccess, this one does not select the latest version: it throws an
-     * IllegalStateException if several versions have the code.
      * @param parameters the parameters of the bean, which give its table.
      * @param codeField the name of the code field.
      * @param code the code.

@@ -6,10 +6,6 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
 
 ## Probably bugs
 
-- [ ] `dbutil/Codes.java`: `getVersionedId(parameters, codeField, code, transaction)` builds its query with
-  `versioned = false`, so it does not select the latest version, and throws an `IllegalStateException` when
-  several versions share the code. `getVersionedId(parameters, code, transaction)` and both
-  `isVersionedBeanPresent(..., transaction)` variants go through it and have the same problem.
 - [ ] `BaseMasterTableView.java`: `getAdvancedSelectFilterCell()` and `getBeanBasedSelectFilterCell()` call
   `Long.parseLong()` on the ID or SID, so they fail for beans that use SIDs.
 - [ ] `DbBeanEditorWithItemOrder.java`: `setItemOrderSecondaryFieldID()` is an empty TODO, so

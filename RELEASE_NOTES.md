@@ -543,3 +543,5 @@
   try to roll back before closing the connection when `commit()` failed. No regeneration is needed.
 - `DbAccess.createRecord()` and `DbTransaction.createRecord()` failed with a driver-specific error when the database
   returned no generated key; they now throw a `SqlRuntimeException` that says so.
+- `Codes.getVersionedId()` and `isVersionedBeanPresent()`, when called with a `DbTransaction`, did not select the
+  latest version and threw an `IllegalStateException` when several versions had the code. No regeneration is needed.
