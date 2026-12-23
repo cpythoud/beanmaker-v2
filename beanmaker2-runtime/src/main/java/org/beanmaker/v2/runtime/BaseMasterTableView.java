@@ -891,11 +891,11 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
     }
 
     /**
-     * Creates a filter cell with a drop-down list of beans, whose values are their zero-filled IDs.
+     * Creates a filter cell with a drop-down list of beans, whose values are their zero-filled IDs, or their SIDs.
      * @param name the name of the field.
-     * @param pairs the options; their identifiers must be numeric IDs, not SIDs.
+     * @param pairs the options, identified by an ID or a SID.
      * @return the cell.
-     * @throws NumberFormatException if an identifier is not a number.
+     * @throws IllegalArgumentException if an identifier is null, blank or negative, or has too many digits.
      * @see MasterTableCellDefinition#createBeanValueCellDefinition(String, DbBeanInterface, DbBeanLocalization, int)
      */
     protected ThTag getAdvancedSelectFilterCell(String name, List<IdNamePair> pairs) {
@@ -905,7 +905,7 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
         for (IdNamePair pair: pairs)
             select.child(new OptionTag(
                     escapeDataValue(pair.getName()),
-                    Strings.zeroFill(Long.parseLong(pair.getIdOrSid()), zeroFilledMaxDigits)));
+                    MasterTableCellDefinition.getBeanFilteringValue(pair.getIdOrSid(), zeroFilledMaxDigits)));
 
         return getTableFilterCell().child(select);
     }
@@ -913,7 +913,7 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
     /**
      * Creates a filter cell with a drop-down list of beans, in the order of the list.
      * @param name the name of the field.
-     * @param beans the beans; they must not use SIDs.
+     * @param beans the beans.
      * @param <T> the type of the beans.
      * @return the cell.
      */
@@ -924,7 +924,7 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
     /**
      * Creates a filter cell with a drop-down list of beans, sorted by name.
      * @param name the name of the field.
-     * @param beans the beans; they must not use SIDs.
+     * @param beans the beans.
      * @param <T> the type of the beans.
      * @return the cell.
      */
@@ -1578,9 +1578,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
     }
 
     /**
-     * Creates a bean reference cell, filtered on the zero-filled ID.
+     * Creates a bean reference cell, filtered on the zero-filled ID or on the SID.
      * @param name the name of the field.
-     * @param pair the ID and name of the bean; the name is not escaped.
+     * @param pair the ID or SID and the name of the bean; the name is not escaped.
      * @return the cell.
      * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)} with
      * {@link MasterTableCellDefinition#createBeanValueCellDefinition(String, DbBeanInterface, DbBeanLocalization,
@@ -1592,9 +1592,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
     }
 
     /**
-     * Creates a bean reference cell, filtered on the zero-filled ID.
+     * Creates a bean reference cell, filtered on the zero-filled ID or on the SID.
      * @param name the name of the field.
-     * @param pair the ID and name of the bean; the name is not escaped.
+     * @param pair the ID or SID and the name of the bean; the name is not escaped.
      * @param extraCssClasses extra CSS classes, or null.
      * @return the cell.
      * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)} with
@@ -1604,7 +1604,9 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
     @Deprecated
     protected TdTag getTableCell(String name, IdNamePair pair, String extraCssClasses) {
         return getTableCell(name, pair.getName(), extraCssClasses)
-                .attribute("data-filter-value", Strings.zeroFill(Long.parseLong(pair.getIdOrSid()), zeroFilledMaxDigits));
+                .attribute(
+                        "data-filter-value",
+                        MasterTableCellDefinition.getBeanFilteringValue(pair.getIdOrSid(), zeroFilledMaxDigits));
     }
 
     /**

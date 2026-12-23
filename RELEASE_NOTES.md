@@ -427,6 +427,10 @@
   `get<Bean>Inventory()` in the `MasterTableView` subclass and call `getBeansInLocalOrder()`.
 - `DbUtils` can no longer be instantiated (its constructor is now private). It only has static methods, so this only
   affects code that called `new DbUtils()`, which must call the static methods directly. No regeneration is needed.
+- `MasterTableCellDefinition.createBeanValueCellDefinition()` filters on the SID, instead of the zero-filled ID, for
+  beans that use SIDs, to match the options of the bean filters (see Bug Fixes). Filters you wrote yourself for such
+  a column must use the SID as the value of their options. Nothing changes for beans without SIDs. No regeneration is
+  needed.
 
 ### New Features
 
@@ -434,6 +438,7 @@
   `org.beanmaker.v2.runtime.dbutil`, the `DecimalValue` counterparts of the `Money` functions deprecated below.
 - `IPv4Address.getBytes()`, `toString()`, `equals()` and `hashCode()`; `IsoWeek.equals()` and `hashCode()`.
 - `MimeTypes` knows `avif`, `heic`, `heif`, `webp`, `woff2`, `mjs`, `wasm` and `md`.
+- `SidManager.isSid()` tells whether an *ID or SID* string is a SID.
 
 ### Deprecations
 
@@ -545,3 +550,6 @@
   returned no generated key; they now throw a `SqlRuntimeException` that says so.
 - `Codes.getVersionedId()` and `isVersionedBeanPresent()`, when called with a `DbTransaction`, did not select the
   latest version and threw an `IllegalStateException` when several versions had the code. No regeneration is needed.
+- `BaseMasterTableView.getAdvancedSelectFilterCell()`, `getBeanBasedSelectFilterCell()`,
+  `getBeanBasedSortedSelectFilterCell()` and the deprecated `getTableCell(String, IdNamePair)` threw a
+  `NumberFormatException` for beans that use SIDs. No regeneration is needed.

@@ -6,8 +6,6 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
 
 ## Probably bugs
 
-- [ ] `BaseMasterTableView.java`: `getAdvancedSelectFilterCell()` and `getBeanBasedSelectFilterCell()` call
-  `Long.parseLong()` on the ID or SID, so they fail for beans that use SIDs.
 - [ ] `DbBeanEditorWithItemOrder.java`: `setItemOrderSecondaryFieldID()` is an empty TODO, so
   `itemOrderReassociateWith()` does not change the group of the bean. Moves across secondary-field groups use
   the editor's group for the destination queries.

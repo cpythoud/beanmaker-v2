@@ -234,8 +234,8 @@ public class MasterTableCellDefinition {
     }
 
     /**
-     * Creates the definition of a cell that displays the escaped name of a bean, filtered on its zero-filled ID (to
-     * match the options of a filter created by {@link BaseMasterTableView}).
+     * Creates the definition of a cell that displays the escaped name of a bean, filtered on its zero-filled ID, or on
+     * its SID if the bean uses SIDs (to match the options of a filter created by {@link BaseMasterTableView}).
      * @param fieldName the name of the field.
      * @param bean the bean, not null.
      * @param localization gives the language of the name.
@@ -267,7 +267,8 @@ public class MasterTableCellDefinition {
     }
 
     /**
-     * Creates the definition of a cell that displays the escaped name of a bean, filtered on its zero-filled ID.
+     * Creates the definition of a cell that displays the escaped name of a bean, filtered on its zero-filled ID, or on
+     * its SID if the bean uses SIDs.
      * @param fieldName the name of the field.
      * @param bean the bean, not null.
      * @param language the language of the name.
@@ -281,7 +282,21 @@ public class MasterTableCellDefinition {
             int zeroFilledMaxDigits)
     {
         return new MasterTableCellDefinition(fieldName, escapeBeanName(bean, language))
-                .filteringValue(bean.getId(), zeroFilledMaxDigits);
+                .filteringValue(getBeanFilteringValue(SidManager.zeroOrSid(bean.getIdOrSid()), zeroFilledMaxDigits));
+    }
+
+    /**
+     * Returns the value used to filter a column on a bean, for the cells as well as for the options of the filter.
+     * @param idOrSid the ID or the SID of the bean.
+     * @param zeroFilledMaxDigits the number of digits of the zero-filled ID.
+     * @return the SID as is, or the zero-filled ID.
+     * @throws IllegalArgumentException if idOrSid is null, blank or negative, or has too many digits.
+     */
+    static String getBeanFilteringValue(String idOrSid, int zeroFilledMaxDigits) {
+        if (SidManager.isSid(idOrSid))
+            return idOrSid;
+
+        return Strings.zeroFill(Long.parseLong(idOrSid), zeroFilledMaxDigits);
     }
 
     /**

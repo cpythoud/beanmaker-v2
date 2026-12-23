@@ -92,6 +92,25 @@ public final class SidManager {
     }
 
     /**
+     * Checks whether a string that contains the ID or the SID of a bean is a SID: anything that is not a number. The
+     * SIDs created by this class always contain at least one letter. The database is not accessed: the SID may not
+     * exist.
+     * @param idOrSid the ID or the SID, can be null.
+     * @return true if idOrSid is a SID, false if it is a number (including 0, the ID of a new bean), null or blank.
+     */
+    public static boolean isSid(String idOrSid) {
+        if (Strings.isEmpty(idOrSid))
+            return false;
+
+        try {
+            Long.parseLong(idOrSid);
+            return false;
+        } catch (NumberFormatException nfex) {
+            return true;
+        }
+    }
+
+    /**
      * Returns the ID of a bean from a string that contains its ID or its SID. A string that is a strictly positive
      * number is an ID; anything else is looked up as a SID.
      * @param dbExecutor the database access or transaction to use.

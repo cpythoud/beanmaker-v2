@@ -254,8 +254,9 @@ Do not use them in new code.
 When a table contains an \TT{sid} field (see section~\vref{sec:sid-field}), its beans can be identified publicly
 by a random string instead of their \TT{ID}.
 \javaref{SidManager} creates SIDs (25 letters and digits, from a \javaref{SecureRandom}).
-It also translates an \emph{ID or SID} string into an \TT{ID} (\javaref{SidManager.getId()}) and can
-create the missing SIDs of an existing table (\javaref{createMissingSids()}).
+It also translates an \emph{ID or SID} string into an \TT{ID} (\javaref{SidManager.getId()}), tells
+which of the two such a string contains (\javaref{isSid()}) and can create the missing SIDs of an existing table
+(\javaref{createMissingSids()}).
 
 The whole \ac{html} layer manipulates \emph{ID or SID} strings (\TT{idOrSid}) rather than numbers:
 forms, servlet parameters, table rows and \ac{json} responses use \TT{getIdOrSid()}, which returns the SID
@@ -553,6 +554,9 @@ reordering handles for beans with an \TT{item_order} field, a summary line (tota
 \ac{css} class names exposed as \TT{protected} fields.
 The filtering, sorting and reordering are done in the browser by \TT{cctable2.js}, which relies on these \ac{css}
 classes and \TT{data-} attributes.
+When a column is filtered with a drop-down list of beans (\javaref{getBeanBasedSelectFilterCell()}), the options and
+the cells (\javaref{createBeanValueCellDefinition()}) are matched on the zero-filled \TT{ID} of the beans, or on their
+SID if they use SIDs.
 All the texts of a table are labels (\TT{cct_no_data}, \TT{cct_total}, \TT{tooltip_edit}, \ldots).
 
 \subsubsection{Other \ac{html} Helpers}
