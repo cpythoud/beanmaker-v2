@@ -443,6 +443,9 @@
   always threw an exception. To move a bean to the end of the order of another secondary field, call the setter of the
   field, then `updateDB()`. `DbBeanEditorWithItemOrder.updateRecordForItemOrder()`, which was reserved for the library,
   is also removed. Generated code does not use these functions.
+- Once regenerated, beans with an `item_order` no longer write it each time they are updated, but only when it is set
+  with `setItemOrder()` (as CSV imports do) or when the secondary field changes. Code in an editor that assigns the
+  `itemOrder` field directly must call `setItemOrder()` instead.
 
 ### New Features
 
@@ -588,3 +591,6 @@
   field was set twice before `updateDB()`, when `updateDB()` was called twice on the same editor, when the bean had
   been moved since the editor was loaded, or when the field changed from or to NULL. **Regeneration is needed** for the
   beans whose `item_order` is relative to a secondary field.
+- Updating a bean with an `item_order` wrote back the position that it had when the editor was loaded. If it had
+  changed since then (the bean or another one was moved or deleted), this left duplicates and gaps in the order.
+  **Regeneration is needed** for all beans with an `item_order`.

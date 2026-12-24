@@ -202,11 +202,11 @@ public class ItemOrderManager {
     }
 
     private void incItemOrder(DbTransaction transaction, long id, String table) {
-        setItemOrder(transaction, id, table, getItemOrder(transaction, id, table) + 1);
+        setItemOrder(transaction, id, getItemOrder(transaction, id, table) + 1);
     }
 
     private void decItemOrder(DbTransaction transaction, long id, String table) {
-        setItemOrder(transaction, id, table, getItemOrder(transaction, id, table) - 1);
+        setItemOrder(transaction, id, getItemOrder(transaction, id, table) - 1);
     }
 
     private long getItemOrder(DbTransaction transaction, long id, String table) {
@@ -221,7 +221,13 @@ public class ItemOrderManager {
                 });
     }
 
-    private void setItemOrder(DbTransaction transaction, long id, String table, long itemOrder) {
+    /**
+     * Writes the item order of a record, without shifting the other records.
+     * @param transaction the transaction to use; it is not committed.
+     * @param id the ID of the record.
+     * @param itemOrder the item order.
+     */
+    void setItemOrder(DbTransaction transaction, long id, long itemOrder) {
         transaction.processUpdate(
                 "UPDATE " + table + " SET item_order=? WHERE id=?",
                 stat -> {
@@ -334,13 +340,13 @@ public class ItemOrderManager {
 
     /**
      * Moves a record to the end of the order of another value of the secondary field, if this value is not the one
-     * stored in the database: closes the gap in its previous order and computes its new item order. The record itself
-     * is not changed: the caller must write the secondary field and the item order.
+     * stored in the database: closes the gap in its previous order and writes its new item order. The caller must then
+     * write the secondary field, in the same transaction.
      * @param transaction the transaction to use; it is not committed.
      * @param id the ID of the record.
      * @param itemOrder the item order to return if the secondary field does not change.
      * @param secondaryFieldID the new value of the secondary field, 0 for NULL.
-     * @return the item order to write.
+     * @return the new item order, or the one received if the secondary field does not change.
      */
     long changeSecondaryField(DbTransaction transaction, long id, long itemOrder, long secondaryFieldID) {
         var position = getPosition(transaction, id);
@@ -348,9 +354,11 @@ public class ItemOrderManager {
             return itemOrder;
 
         closeGap(transaction, position.get());
-        if (secondaryFieldID == 0)
-            return getMaxItemOrder(transaction, getItemOrderMaxQueryWithNullSecondaryField()) + 1;
-        return getMaxItemOrder(transaction, getItemOrderMaxQuery(), secondaryFieldID) + 1;
+        long maxItemOrder = secondaryFieldID == 0
+                ? getMaxItemOrder(transaction, getItemOrderMaxQueryWithNullSecondaryField())
+                : getMaxItemOrder(transaction, getItemOrderMaxQuery(), secondaryFieldID);
+        setItemOrder(transaction, id, maxItemOrder + 1);
+        return maxItemOrder + 1;
     }
 
     private void checkSaved(long id) {
@@ -420,7 +428,7 @@ public class ItemOrderManager {
                 itemOrderMoveUp(db, editor);
         }
 
-        editor.setItemOrder(editor.getItemOrder() - 1);
+        editor.initItemOrder(editor.getItemOrder() - 1);
     }
 
     /**
@@ -448,7 +456,7 @@ public class ItemOrderManager {
                 itemOrderMoveDown(db, editor);
         }
 
-        editor.setItemOrder(editor.getItemOrder() + 1);
+        editor.initItemOrder(editor.getItemOrder() + 1);
     }
 
     /**
@@ -496,7 +504,7 @@ public class ItemOrderManager {
                 transaction -> itemOrderMoveNextTo(transaction, id, otherId, after),
                 new DbTransaction(db)
         );
-        editor.setItemOrder(newItemOrder);
+        editor.initItemOrder(newItemOrder);
     }
 
     private long itemOrderMoveNextTo(DbTransaction transaction, long id, long otherId, boolean after) {
@@ -517,7 +525,7 @@ public class ItemOrderManager {
             shiftItemOrdersBetween(transaction, 1, newItemOrder - 1, itemOrder, secondaryFieldID);
         else
             shiftItemOrdersBetween(transaction, -1, itemOrder, newItemOrder + 1, secondaryFieldID);
-        setItemOrder(transaction, id, table, newItemOrder);
+        setItemOrder(transaction, id, newItemOrder);
         return newItemOrder;
     }
 

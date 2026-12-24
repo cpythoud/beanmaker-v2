@@ -242,6 +242,8 @@ A table whose rows can be reordered must therefore show a single group: override
 \javaref{\Bean{MasterTableView}} to return, for example, only the items of one order.
 To move a bean to the end of another group, change its bean reference and call \TT{updateDB()}.
 The previous group and position are read from the database, in the transaction of the update, to close the gap.
+Any other update leaves \TT{item_order} alone, unless it was set explicitly with \TT{setItemOrder()}, which is meant for
+\ac{csv} imports: the value is then written as is, without shifting the other beans.
 These moves are exposed by the servlet operation \TT{order} (see table~\vref{tab:servlet-operations}),
 which the \ac{html} tables use for drag-and-drop reordering.
 \javaref{\Pruntime.dbutil.ItemOrderFixer} renumbers the \TT{item_order} values of a table (or of each group)

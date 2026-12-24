@@ -28,6 +28,9 @@ public abstract class DbBeanEditorWithItemOrder extends DbBeanEditor implements 
      */
     protected long itemOrder;
 
+    // * True if the item order was set with setItemOrder(), and must be written by the next update
+    private boolean itemOrderSet = false;
+
     /**
      * Creates an editor for a new bean.
      * @param parameters the parameters of the bean, which must provide an item order manager.
@@ -42,15 +45,50 @@ public abstract class DbBeanEditorWithItemOrder extends DbBeanEditor implements 
         dbBeanItemOrderManager = parameters.getItemOrderManager();
     }
 
-    // !! public instead of protected because required for CSV import !!
-    // TODO: analyse implication - to be taken into account into item_order rewrite/debug/refactoring
     /**
-     * Sets the item order of the bean. Public because it is needed by CSV imports; the item order is normally managed
-     * by the {@link ItemOrderManager}.
+     * Sets the item order of the bean, to be written as is by the next {@link #updateDB()}: the other beans are not
+     * shifted, so the caller is responsible for the consistency of the order. Public because it is needed by CSV
+     * imports; the item order is normally managed by the {@link ItemOrderManager}, and an update without a call to this
+     * function does not write it. Ignored if the secondary field of an existing bean changes in the same update: the
+     * bean is then placed at the end of its new order.
      * @param itemOrder the item order.
      */
     public void setItemOrder(long itemOrder) {
         this.itemOrder = itemOrder;
+        itemOrderSet = true;
+    }
+
+    /**
+     * Initializes the item order with the value stored in the database, or 0 for a new bean. Unlike
+     * {@link #setItemOrder(long)}, does not cause it to be written by the next update. Called by generated code when a
+     * bean is loaded.
+     * @param itemOrder the item order.
+     */
+    protected final void initItemOrder(long itemOrder) {
+        this.itemOrder = itemOrder;
+        itemOrderSet = false;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public long updateDB(DbTransaction transaction) {
+        long id = super.updateDB(transaction);
+        itemOrderSet = false;
+        return id;
+    }
+
+    /**
+     * Writes the item order of an existing bean, only if it was set with {@link #setItemOrder(long)}. Otherwise, the
+     * item order in the database is left alone, as the one of the editor can be out of date.
+     * <p>
+     * Called by the generated {@code updateRecord()} function, just before it writes the other fields.
+     * @param transaction the transaction of the update.
+     */
+    protected void updateItemOrder(DbTransaction transaction) {
+        if (itemOrderSet)
+            dbBeanItemOrderManager.setItemOrder(transaction, id, itemOrder);
     }
 
     /**

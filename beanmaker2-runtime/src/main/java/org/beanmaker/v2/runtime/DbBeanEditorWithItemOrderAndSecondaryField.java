@@ -31,10 +31,22 @@ public abstract class DbBeanEditorWithItemOrderAndSecondaryField extends DbBeanE
     }
 
     /**
+     * {@inheritDoc}
+     * <p>
+     * If the secondary field changes, the bean is moved to the end of its new order.
+     */
+    @Override
+    protected void updateItemOrder(DbTransaction transaction) {
+        // ! In this order: a change of the secondary field replaces an item order set with setItemOrder()
+        updateItemOrderIfSecondaryFieldChanged(transaction);
+        super.updateItemOrder(transaction);
+    }
+
+    /**
      * Moves the bean to the end of its new order, and closes the gap in the previous one, if its secondary field is not
      * the one stored in the database. Otherwise, the item order of the editor is not changed.
      * <p>
-     * Called by the generated {@code updateRecord()} function, just before it writes the record.
+     * Must be called before the secondary field is written to the database.
      * @param transaction the transaction of the update.
      */
     protected final void updateItemOrderIfSecondaryFieldChanged(DbTransaction transaction) {

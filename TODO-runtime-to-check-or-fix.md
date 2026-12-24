@@ -6,10 +6,8 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
 
 ## Probably bugs
 
-- [ ] `updateDB()` of beans with an `item_order` writes the item order of the editor, even if it is not the one in the
-  database: an editor loaded before the bean was moved by someone else writes its old position back, which leaves
-  duplicates and gaps. An old position cannot be told apart from one set on purpose with `setItemOrder()` (CSV
-  imports). Changes of the secondary field are not affected.
+- [x] `updateDB()` of beans with an `item_order` wrote back the item order loaded by the editor, even if it had changed
+  in the database (requires regeneration); it is now only written when set with `setItemOrder()`.
 - [x] Change of the secondary field of beans with an `item_order` (requires regeneration): wrong orders in several
   cases, and `itemOrderReassociateWith()` always threw an exception; the latter is removed.
 - [x] `DbBeanEditorWithItemOrder.java`: moves across secondary-field groups corrupted the order; now rejected.

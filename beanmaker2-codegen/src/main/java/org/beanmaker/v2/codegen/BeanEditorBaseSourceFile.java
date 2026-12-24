@@ -338,6 +338,8 @@ public class BeanEditorBaseSourceFile extends BeanCodeWithDBInfo {
                     || type.equals("Money") || type.equals("DecimalValue"))
             {
                 initFunction.addContent(new FunctionCall("set" + capitalize(name)).byItself().addArguments(name));
+            } else if (column.isItemOrder()) {
+                initFunction.addContent(new FunctionCall("initItemOrder").byItself().addArguments(name));
             } else {
                 initFunction.addContent(new Assignment("this." + name, name));
             }
@@ -1728,7 +1730,7 @@ public class BeanEditorBaseSourceFile extends BeanCodeWithDBInfo {
             }
 
             if (columns.hasItemOrder())
-                fullResetFunction.addContent(new Assignment("itemOrder", "0"));
+                fullResetFunction.addContent(new FunctionCall("initItemOrder").byItself().addArgument("0"));
 
             if (!labels.isEmpty()) {
                 fullResetFunction.addContent(EMPTY_LINE);
@@ -1863,7 +1865,7 @@ public class BeanEditorBaseSourceFile extends BeanCodeWithDBInfo {
         int index = 0;
         for (Column column: columns.getList()) {
             if (!column.isId()) {
-                if (column.isSid() && update)
+                if (update && !isWrittenByUpdateQuery(column))
                     continue;
 
                 String name = column.getJavaName();
@@ -2008,12 +2010,8 @@ public class BeanEditorBaseSourceFile extends BeanCodeWithDBInfo {
         for (Column label: labels)
             codeBlock.addContent(getUpdateLabelFunctionCalls(label));
 
-        columns.getItemOrderColumn().ifPresent(column -> {
-            if (column.hasItemOrderAssociatedField())
-                codeBlock.addContent(new FunctionCall("updateItemOrderIfSecondaryFieldChanged")
-                        .byItself()
-                        .addArgument("transaction"));
-        });
+        if (columns.hasItemOrder())
+            codeBlock.addContent(new FunctionCall("updateItemOrder").byItself().addArgument("transaction"));
 
         codeBlock.addContent(new FunctionCall("processUpdate", "transaction")
                 .byItself()
@@ -2114,13 +2112,18 @@ public class BeanEditorBaseSourceFile extends BeanCodeWithDBInfo {
         return quickQuote(buf.toString());
     }
 
+    // * The item order is written separately, by the runtime, and only when it changes
+    private boolean isWrittenByUpdateQuery(Column column) {
+        return !column.isId() && !column.isSid() && !column.isItemOrder();
+    }
+
     private String getBeanUpdateQuery() {
         StringBuilder buf = new StringBuilder();
 
         buf.append("UPDATE ").append(columns.getTable()).append(" SET ");
 
         for (var column: columns) {
-            if (!column.isId() && !column.isSid())
+            if (isWrittenByUpdateQuery(column))
                 buf.append(backquote(column.getSqlName())).append("=?, ");  // ! MySQL specific,  TODO: adjust for other databases
         }
         buf.delete(buf.length() - 2, buf.length());
