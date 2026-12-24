@@ -6,14 +6,12 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
 
 ## Probably bugs
 
-- [ ] Change of the secondary field of beans with an `item_order` (requires regeneration):
-  - `itemOrderReassociateWith()` always throws an `IllegalCallerException`, because the generated override of
-    `setItemOrderSecondaryFieldID()` calls `super`. Without this check, the gap in the old group would be closed
-    twice (by `ItemOrderManager`, then by the generated `updateRecord()`). Remove both functions, in the generated
-    code first: `setId<Field>()` followed by `updateDB()` does the same thing;
-  - the generated `updateRecord()` gives wrong orders when the field changes from or to NULL, when it is set twice
-    before `updateDB()`, or when `updateDB()` is called twice on the same editor. Replace the `oldId<Field>`
-    variables with a function of `ItemOrderManager` that reads the old position in the transaction.
+- [ ] `updateDB()` of beans with an `item_order` writes the item order of the editor, even if it is not the one in the
+  database: an editor loaded before the bean was moved by someone else writes its old position back, which leaves
+  duplicates and gaps. An old position cannot be told apart from one set on purpose with `setItemOrder()` (CSV
+  imports). Changes of the secondary field are not affected.
+- [x] Change of the secondary field of beans with an `item_order` (requires regeneration): wrong orders in several
+  cases, and `itemOrderReassociateWith()` always threw an exception; the latter is removed.
 - [x] `DbBeanEditorWithItemOrder.java`: moves across secondary-field groups corrupted the order; now rejected.
 - [x] `ItemOrderManager.java`: the transactions of the move operations were never rolled back on error.
 - [x] `DbBeanEditor.java`: `delete()` did not roll back its transaction when an exception was thrown.

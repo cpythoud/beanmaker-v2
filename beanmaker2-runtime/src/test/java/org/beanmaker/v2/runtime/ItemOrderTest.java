@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests the moves and deletions of beans with an item order, on an in-memory H2 database.
+ * Tests the moves, deletions and changes of group of beans with an item order, on an in-memory H2 database.
  * <p>
  * Table {@code items}: beans 1 to 4 have no group (NULL), beans 11 to 14 are in group 1, beans 21 to 24 in group 2.
  * Table {@code languages}: beans 1 to 5, with a global order.
@@ -202,6 +202,33 @@ class ItemOrderTest {
         @Override
         public DbBeanEditorInterface duplicate(DbTransaction transaction) {
             throw new UnsupportedOperationException();
+        }
+    }
+
+    /** An editor that can be saved, with the same {@code updateRecord()} function as generated code. */
+    private class ValidItemEditor extends ItemEditor {
+
+        ValidItemEditor(long id) {
+            super(id);
+        }
+
+        void setIdGroup(long idGroup) {
+            super.idGroup = idGroup;
+        }
+
+        @Override
+        protected void updateRecord(DbTransaction transaction) {
+            updateItemOrderIfSecondaryFieldChanged(transaction);
+            long idGroup = getItemOrderSecondaryFieldID();
+            transaction.processUpdate(
+                    "UPDATE items SET id_group=" + (idGroup == 0 ? "NULL" : idGroup) + ", item_order=" + itemOrder
+                            + " WHERE id=" + id
+            );
+        }
+
+        @Override
+        protected boolean isDataOK(DbTransaction transaction) {
+            return true;
         }
     }
 
@@ -430,6 +457,118 @@ class ItemOrderTest {
         new ItemEditor(12).delete();
         editor.delete();
         assertItems(NO_GROUP, "11@1 13@2 14@3", GROUP_2);
+    }
+
+    // * Changes of the secondary field
+
+    private static final String GROUP_1_WITHOUT_12 = "11@1 13@2 14@3";
+
+    @Test
+    void changeGroup() {
+        var editor = new ValidItemEditor(12);
+        editor.setIdGroup(2);
+        editor.updateDB();
+        assertItems(NO_GROUP, GROUP_1_WITHOUT_12, "21@1 22@2 23@3 24@4 12@5");
+        assertEquals(5, editor.getItemOrder());
+    }
+
+    @Test
+    void changeToEmptyGroup() {
+        var editor = new ValidItemEditor(12);
+        editor.setIdGroup(3);
+        editor.updateDB();
+        assertItems(NO_GROUP, GROUP_1_WITHOUT_12, GROUP_2);
+        assertEquals("12@1", order("items", "id_group=3"));
+    }
+
+    @Test
+    void updateWithoutChangeOfGroup() {
+        new ValidItemEditor(12).updateDB();
+        assertItems(NO_GROUP, GROUP_1, GROUP_2);
+    }
+
+    @Test
+    void changeGroupTwiceBeforeUpdate() {
+        var editor = new ValidItemEditor(12);
+        editor.setIdGroup(2);
+        editor.setIdGroup(3);
+        editor.updateDB();
+        assertItems(NO_GROUP, GROUP_1_WITHOUT_12, GROUP_2);
+        assertEquals("12@1", order("items", "id_group=3"));
+    }
+
+    @Test
+    void changeGroupAndBackBeforeUpdate() {
+        var editor = new ValidItemEditor(12);
+        editor.setIdGroup(2);
+        editor.setIdGroup(1);
+        editor.updateDB();
+        assertItems(NO_GROUP, GROUP_1, GROUP_2);
+    }
+
+    @Test
+    void updateTwiceAfterChangeOfGroup() {
+        var editor = new ValidItemEditor(12);
+        editor.setIdGroup(2);
+        editor.updateDB();
+        editor.updateDB();
+        assertItems(NO_GROUP, GROUP_1_WITHOUT_12, "21@1 22@2 23@3 24@4 12@5");
+    }
+
+    @Test
+    void successiveChangesOfGroup() {
+        var editor = new ValidItemEditor(12);
+        editor.setIdGroup(2);
+        editor.updateDB();
+        editor.setIdGroup(1);
+        editor.updateDB();
+        assertItems(NO_GROUP, "11@1 13@2 14@3 12@4", GROUP_2);
+    }
+
+    @Test
+    void changeGroupUsesPositionFromDatabase() {
+        var editor = new ValidItemEditor(12);
+        new ItemEditor(14).itemOrderMoveBefore(new ItemEditor(11));
+        editor.setIdGroup(2);
+        editor.updateDB();
+        assertItems(NO_GROUP, "14@1 11@2 13@3", "21@1 22@2 23@3 24@4 12@5");
+    }
+
+    @Test
+    void changeGroupOfSeveralBeansInOneTransaction() {
+        var first = new ValidItemEditor(11);
+        var second = new ValidItemEditor(12);
+        first.setIdGroup(2);
+        second.setIdGroup(2);
+        var transaction = new DbTransaction(db);
+        first.updateDB(transaction);
+        second.updateDB(transaction);
+        transaction.commit();
+        assertItems(NO_GROUP, "13@1 14@2", "21@1 22@2 23@3 24@4 11@5 12@6");
+    }
+
+    @Test
+    void failedChangeOfGroupCanBeRetried() {
+        update("ALTER TABLE items ADD CONSTRAINT no_change CHECK (id <> 12 OR id_group = 1)");
+        var editor = new ValidItemEditor(12);
+        editor.setIdGroup(2);
+        assertThrows(SqlRuntimeException.class, editor::updateDB);
+        assertItems(NO_GROUP, GROUP_1, GROUP_2);
+
+        update("ALTER TABLE items DROP CONSTRAINT no_change");
+        editor.updateDB();
+        assertItems(NO_GROUP, GROUP_1_WITHOUT_12, "21@1 22@2 23@3 24@4 12@5");
+    }
+
+    @Test
+    void changeGroupFromAndToNull() {
+        var editor = new ValidItemEditor(12);
+        editor.setIdGroup(0);
+        editor.updateDB();
+        assertItems("1@1 2@2 3@3 4@4 12@5", GROUP_1_WITHOUT_12, GROUP_2);
+        editor.setIdGroup(2);
+        editor.updateDB();
+        assertItems(NO_GROUP, GROUP_1_WITHOUT_12, "21@1 22@2 23@3 24@4 12@5");
     }
 
 }

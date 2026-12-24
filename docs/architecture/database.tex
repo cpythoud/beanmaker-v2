@@ -96,6 +96,7 @@ To define a relative ordering, the table must contain a bean reference field
 bean reference, and they are ordered separately from records associated with a different reference.
 For example, a table \TT{order_items} with an \TT{item_order} field could contain an \TT{id_order} field:
 order items would then be ordered per order.
+The bean reference field should be \TT{NOT NULL}: every record should belong to a group.
 
 The \TT{item_order} field must not have a unique index, alone or combined with the bean reference field:
 \mysql checks unicity row by row, and moving a record temporarily duplicates values.

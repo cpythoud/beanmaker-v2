@@ -577,16 +577,6 @@ public class Columns implements Iterable<Column> {
         return column.getSqlName().equals(itemOrderColumn.getItemOrderAssociatedField());
     }
 
-    public Optional<Column> getItemOrderAssociatedField() {
-        if (hasItemOrder()) {
-            for (Column column: columns)
-                if (isItemOrderAssociatedField(column))
-                    return Optional.of(column);
-        }
-
-        return Optional.empty();
-    }
-
     public boolean hasSidField() {
         return hasSQLField(fieldManager.fieldName(ReservedDatabaseField.SID));
     }

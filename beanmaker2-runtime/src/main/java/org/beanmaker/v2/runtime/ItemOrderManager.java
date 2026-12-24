@@ -309,9 +309,10 @@ public class ItemOrderManager {
     }
 
     /**
-     * Closes the gap left by a deleted record: decreases by one the item orders above its own, in the same order.
+     * Closes the gap left by a record removed from its order: decreases by one the item orders above its own, in
+     * the same order.
      * @param transaction the transaction to use; it is not committed.
-     * @param position the position of the record before its deletion.
+     * @param position the position of the record before its removal.
      */
     void closeGap(DbTransaction transaction, Position position) {
         if (secondaryField == null)
@@ -329,6 +330,27 @@ public class ItemOrderManager {
                     position.itemOrder(),
                     position.secondaryFieldID()
             );
+    }
+
+    /**
+     * Moves a record to the end of the order of another value of the secondary field, if this value is not the one
+     * stored in the database: closes the gap in its previous order and computes its new item order. The record itself
+     * is not changed: the caller must write the secondary field and the item order.
+     * @param transaction the transaction to use; it is not committed.
+     * @param id the ID of the record.
+     * @param itemOrder the item order to return if the secondary field does not change.
+     * @param secondaryFieldID the new value of the secondary field, 0 for NULL.
+     * @return the item order to write.
+     */
+    long changeSecondaryField(DbTransaction transaction, long id, long itemOrder, long secondaryFieldID) {
+        var position = getPosition(transaction, id);
+        if (position.isEmpty() || position.get().secondaryFieldID() == secondaryFieldID)
+            return itemOrder;
+
+        closeGap(transaction, position.get());
+        if (secondaryFieldID == 0)
+            return getMaxItemOrder(transaction, getItemOrderMaxQueryWithNullSecondaryField()) + 1;
+        return getMaxItemOrder(transaction, getItemOrderMaxQuery(), secondaryFieldID) + 1;
     }
 
     private void checkSaved(long id) {
@@ -517,63 +539,15 @@ public class ItemOrderManager {
     }
 
     /**
-     * Moves a bean to the end of the order of another value of the secondary field, in a transaction of its own, and
-     * closes the gap in its previous order.
-     * <p>
-     * The value of the secondary field itself is not changed by this function, because
-     * {@link DbBeanEditorWithItemOrder#setItemOrderSecondaryFieldID(long)} does nothing yet.
-     * @param editor the editor of the bean.
-     * @param secondaryFieldID the new value of the secondary field, 0 for NULL.
-     * @param db the database, used to create the transaction.
-     * @throws IllegalArgumentException if the bean is not saved, or if it already has this value.
-     */
-    public void itemOrderReassociateWith(DbBeanEditorWithItemOrder editor, long secondaryFieldID, Db db) {
-        if (editor.getId() == 0)
-            throw new IllegalArgumentException("Bean must be saved in Db before reassociation.");
-        if (editor.getItemOrderSecondaryFieldID() == secondaryFieldID)
-            throw new IllegalArgumentException("Association already exists.");
-
-        itemOrderMove(editor, secondaryFieldID, db);
-    }
-
-    private void itemOrderMove(DbBeanEditorWithItemOrder editor, long secondaryFieldID, Db db) {
-        Transactions.wrap(
-                transaction -> itemOrderMove(editor, secondaryFieldID, transaction),
-                new DbTransaction(db)
-        );
-    }
-
-    private void itemOrderMove(DbBeanEditorWithItemOrder editor, long secondaryFieldID, DbTransaction transaction) {
-        long newItemOrder;
-        if (secondaryFieldID == 0)
-            newItemOrder = getMaxItemOrder(transaction, getItemOrderMaxQueryWithNullSecondaryField()) + 1;
-        else
-            newItemOrder = getMaxItemOrder(transaction, getItemOrderMaxQuery(), secondaryFieldID) + 1;
-        if (editor.getItemOrderSecondaryFieldID() == 0)
-            updateItemOrdersAbove(
-                    getUpdateItemOrdersAboveQueryWithNullSecondaryField(),
-                    transaction,
-                    editor.getItemOrder()
-            );
-        else
-            updateItemOrdersAbove(
-                    getUpdateItemOrdersAboveQuery(),
-                    transaction,
-                    editor.getItemOrder(),
-                    editor.getItemOrderSecondaryFieldID()
-            );
-        editor.setItemOrderSecondaryFieldID(secondaryFieldID);
-        editor.setItemOrder(newItemOrder);
-        editor.updateRecordForItemOrder(transaction);
-    }
-
-    /**
      * Closes the gap left by a bean removed from an order relative to a secondary field: decreases by one the item
      * orders above the given one.
      * @param idSecondaryField the value of the secondary field.
      * @param itemOrder the item order of the removed bean.
      * @param transaction the transaction to use; it is not committed.
+     * @deprecated Only called by code generated before version 2.5, which can give wrong orders: regenerate it. Will be
+     *             removed in a future version, with no replacement.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     public void itemOrderRemove(
             long idSecondaryField,
             long itemOrder,

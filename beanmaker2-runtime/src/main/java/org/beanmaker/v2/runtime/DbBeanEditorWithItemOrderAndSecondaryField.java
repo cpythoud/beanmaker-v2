@@ -2,6 +2,7 @@ package org.beanmaker.v2.runtime;
 
 import org.beanmaker.v2.database.sql.Db;
 import org.beanmaker.v2.database.sql.DbAccess;
+import org.beanmaker.v2.database.sql.DbTransaction;
 
 /**
  * The base class of the editors of beans whose item order is relative to a secondary field: a bean reference, such
@@ -9,8 +10,6 @@ import org.beanmaker.v2.database.sql.DbAccess;
  * form an order of their own.
  */
 public abstract class DbBeanEditorWithItemOrderAndSecondaryField extends DbBeanEditorWithItemOrder {
-
-    private final Db db;
 
     /**
      * Creates an editor for a new bean.
@@ -20,7 +19,6 @@ public abstract class DbBeanEditorWithItemOrderAndSecondaryField extends DbBeanE
      */
     protected DbBeanEditorWithItemOrderAndSecondaryField(DbBeanParameters parameters, DbAccess dbAccess, Db db) {
         super(parameters, dbAccess, db);
-        this.db = db;
     }
 
     /**
@@ -33,13 +31,19 @@ public abstract class DbBeanEditorWithItemOrderAndSecondaryField extends DbBeanE
     }
 
     /**
-     * Moves the bean to the end of the order of another value of the secondary field, in a transaction of its
-     * own, and closes the gap in its previous order.
-     * @param idAssociatedBean the new value of the secondary field.
-     * @see ItemOrderManager#itemOrderReassociateWith(DbBeanEditorWithItemOrder, long, Db)
+     * Moves the bean to the end of its new order, and closes the gap in the previous one, if its secondary field is not
+     * the one stored in the database. Otherwise, the item order of the editor is not changed.
+     * <p>
+     * Called by the generated {@code updateRecord()} function, just before it writes the record.
+     * @param transaction the transaction of the update.
      */
-    public void itemOrderReassociateWith(long idAssociatedBean) {
-        dbBeanItemOrderManager.itemOrderReassociateWith(this, idAssociatedBean, db);
+    protected final void updateItemOrderIfSecondaryFieldChanged(DbTransaction transaction) {
+        itemOrder = dbBeanItemOrderManager.changeSecondaryField(
+                transaction,
+                id,
+                itemOrder,
+                getItemOrderSecondaryFieldID()
+        );
     }
 
 }

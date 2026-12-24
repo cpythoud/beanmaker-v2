@@ -4,8 +4,6 @@ import org.beanmaker.v2.database.sql.Db;
 import org.beanmaker.v2.database.sql.DbAccess;
 import org.beanmaker.v2.database.sql.DbTransaction;
 
-import static java.lang.StackWalker.Option.RETAIN_CLASS_REFERENCE;
-
 /**
  * The base class of the editors of beans whose table has an {@code item_order} field, with a global order (one
  * order for the whole table).
@@ -129,27 +127,16 @@ public abstract class DbBeanEditorWithItemOrder extends DbBeanEditor implements 
     }
 
     /**
-     * Reserved for the {@link ItemOrderManager}. Currently does nothing.
-     * @param secondaryFieldID the new value of the secondary field.
-     * @throws IllegalCallerException if the caller is not the ItemOrderManager.
+     * Not supported: always throws an exception. To move the bean to the end of the order of another value of the
+     * secondary field, set this field with its own setter and call {@link #updateDB()}.
+     * @param secondaryFieldID ignored.
+     * @throws IllegalCallerException always.
+     * @deprecated Only overridden by code generated before version 2.5. Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     public void setItemOrderSecondaryFieldID(long secondaryFieldID) {
-        if (!StackWalker.getInstance(RETAIN_CLASS_REFERENCE).getCallerClass().getName().equals("org.beanmaker.v2.runtime.ItemOrderManager"))
-            throw new IllegalCallerException("Only org.beanmaker.v2.runtime.ItemOrderManager should call updateRecordForItemOrder()");
-
-        // TODO: implement operations ?!?
-    }
-
-    /**
-     * Saves the bean after a change of its item order. Reserved for the {@link ItemOrderManager}.
-     * @param transaction the transaction of the move.
-     * @throws IllegalCallerException if the caller is not the ItemOrderManager.
-     */
-    public void updateRecordForItemOrder(DbTransaction transaction) {
-        if (!StackWalker.getInstance(RETAIN_CLASS_REFERENCE).getCallerClass().getName().equals("org.beanmaker.v2.runtime.ItemOrderManager"))
-            throw new IllegalCallerException("Only org.beanmaker.v2.runtime.ItemOrderManager should call updateRecordForItemOrder()");
-
-        updateDB(transaction);
+        throw new IllegalCallerException(
+                "Not supported: use the setter of the secondary field, then updateDB(), to change the secondary field");
     }
 
     /**

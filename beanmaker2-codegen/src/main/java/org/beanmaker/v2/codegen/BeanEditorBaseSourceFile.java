@@ -188,8 +188,6 @@ public class BeanEditorBaseSourceFile extends BeanCodeWithDBInfo {
                 addProperty("String", name + "Str", false, new StringOrCode<>(EMPTY_STRING));
             if (column.isLabelReference())
                 addProperty("DbBeanLabelEditor", uncapitalize(chopID(name)), false, null);
-            if (column.isBeanReference() && columns.isItemOrderAssociatedField(column))
-                addProperty("long", "old" + capitalize(column.getJavaName()), false, new StringOrCode<>("0"));
         }
 
         newLine();
@@ -520,10 +518,7 @@ public class BeanEditorBaseSourceFile extends BeanCodeWithDBInfo {
                 addFileSetterFunctions(column);
             else
                 addBeanSetterFunctions(column);
-        } else if (column.isItemOrder()) {
-            if (!Strings.isEmpty(column.getItemOrderAssociatedField()))
-                addItemOrderSecondaryFieldSetterFunction(column);
-        } else {
+        } else if (!column.isItemOrder()) {
             String type = column.getJavaType();
             if (type.equals("Integer") || type.equals("Long"))
                 addNumericDataSetterFunctions(column);
@@ -596,22 +591,14 @@ public class BeanEditorBaseSourceFile extends BeanCodeWithDBInfo {
         String beanVar = uncapitalize(chopID(fieldVar));
 
         var idAssignmentFunction = getStandardSetterFunctionDeclaration("long", fieldVar);
-        if (columns.isItemOrderAssociatedField(column))
-            idAssignmentFunction.addContent(
-                    new IfBlock(new Condition("this." + fieldVar + " > 0"))
-                            .addContent(new Assignment("old" + capitalize(fieldVar), "this." + fieldVar)));
         idAssignmentFunction.addContent(new Assignment("this." + fieldVar, fieldVar));
 
         var beanAssignmentFunction = new FunctionDeclaration("set" + capitalize(beanVar))
                 .visibility(Visibility.PUBLIC)
                 .addArgument(new FunctionArgument(beanClass, beanVar))
                 .addContent(checkNonZeroID(beanVar, beanClass))
-                .addContent(EMPTY_LINE);
-        if (columns.isItemOrderAssociatedField(column))
-            beanAssignmentFunction.addContent(
-                    new IfBlock(new Condition(fieldVar + " > 0"))
-                            .addContent(new Assignment("old" + capitalize(fieldVar), fieldVar)));
-        beanAssignmentFunction.addContent(new Assignment(fieldVar, new FunctionCall("getId", beanVar)));
+                .addContent(EMPTY_LINE)
+                .addContent(new Assignment(fieldVar, new FunctionCall("getId", beanVar)));
 
         var idOrSidFunction = new FunctionDeclaration("set" + capitalize(beanVar) + "IdOrSid")
                 .visibility(Visibility.PUBLIC)
@@ -638,24 +625,6 @@ public class BeanEditorBaseSourceFile extends BeanCodeWithDBInfo {
 
     private String getUnitializedBeanArgumentErrorMessage(String beanClass) {
         return quickQuote("Cannot accept uninitialized " + beanClass + " bean (id = 0) as argument.");
-    }
-
-    private void addItemOrderSecondaryFieldSetterFunction(Column column) {
-        javaClass
-                .addContent(new FunctionDeclaration("setItemOrderSecondaryFieldID")
-                        .annotate("@Override")
-                        .visibility(Visibility.PUBLIC)
-                        .addArgument(new FunctionArgument("long", "secondaryFieldID"))
-                        .addContent(new FunctionCall("setItemOrderSecondaryFieldID", "super")
-                                .byItself()
-                                .addArgument("secondaryFieldID"))
-                        .addContent(getSecondaryFieldSetterCall(column)))
-                .addContent(EMPTY_LINE);
-    }
-
-    private FunctionCall getSecondaryFieldSetterCall(Column column) {
-        String functionName = "set" + capitalize(getItemOrderSecondaryFieldJavaName(column));
-        return new FunctionCall(functionName).byItself().addArgument("secondaryFieldID");
     }
 
     private void addNumericDataSetterFunctions(Column column) {
@@ -1758,11 +1727,8 @@ public class BeanEditorBaseSourceFile extends BeanCodeWithDBInfo {
                 fullResetFunction.addContent(new Assignment("idOriginalBean", "0"));
             }
 
-            if (columns.hasItemOrder()) {
-                columns.getItemOrderAssociatedField().ifPresent(column ->
-                        fullResetFunction.addContent(new Assignment("old" + capitalize(column.getJavaName()), "0")));
+            if (columns.hasItemOrder())
                 fullResetFunction.addContent(new Assignment("itemOrder", "0"));
-            }
 
             if (!labels.isEmpty()) {
                 fullResetFunction.addContent(EMPTY_LINE);
@@ -1803,11 +1769,8 @@ public class BeanEditorBaseSourceFile extends BeanCodeWithDBInfo {
                 String name = column.getJavaName();
                 switch (type) {
                     case "long":
-                        if (!column.isLabelReference()) {
-                            if (column.isBeanReference() && columns.isItemOrderAssociatedField(column))
-                                resetFunction.addContent(new Assignment("old" + capitalize(name), name));
+                        if (!column.isLabelReference())
                             resetFunction.addContent(new Assignment(name, "0"));
-                        }
                         break;
                     case "Boolean":
                         resetFunction.addContent(new Assignment(name, "null"));
@@ -2047,9 +2010,9 @@ public class BeanEditorBaseSourceFile extends BeanCodeWithDBInfo {
 
         columns.getItemOrderColumn().ifPresent(column -> {
             if (column.hasItemOrderAssociatedField())
-                codeBlock.addContent(getItemOrderAssociatedFieldUpdateOperations(
-                        columns.getItemOrderAssociatedField().orElseThrow()
-                ));
+                codeBlock.addContent(new FunctionCall("updateItemOrderIfSecondaryFieldChanged")
+                        .byItself()
+                        .addArgument("transaction"));
         });
 
         codeBlock.addContent(new FunctionCall("processUpdate", "transaction")
@@ -2113,25 +2076,6 @@ public class BeanEditorBaseSourceFile extends BeanCodeWithDBInfo {
                         .addArgument("transaction")
                 )
                 .elseClause(new ElseBlock().addContent(noDatafunctionCall.addArgument("0")));
-    }
-
-    private IfBlock getItemOrderAssociatedFieldUpdateOperations(Column column) {
-        String fieldName = column.getJavaName();
-        String oldFieldName = "old" + capitalize(fieldName);
-
-        return new IfBlock(
-                new Condition(oldFieldName + " > 0").andCondition(new Condition(fieldName + " != " + oldFieldName)))
-                .addContent(new FunctionCall("itemOrderRemove", "dbBeanItemOrderManager")
-                        .byItself()
-                        .addArguments(oldFieldName, "itemOrder", "transaction"))
-                .addContent(new Assignment("itemOrder", new OperatorExpression(
-                        new FunctionCall("getMaxItemOrder", "dbBeanItemOrderManager")
-                                .addArgument("transaction")
-                                .addArgument(new FunctionCall("getItemOrderMaxQuery", "dbBeanItemOrderManager"))
-                                .addArgument(fieldName),
-                        "1",
-                        OperatorExpression.Operator.ADD
-                )));
     }
 
     private OperatorExpression getItemOrderPlusOneExpression(FunctionCall functionCall) {
