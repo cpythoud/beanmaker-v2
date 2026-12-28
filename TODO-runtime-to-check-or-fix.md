@@ -13,10 +13,10 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
 - [x] `DbBeanEditorWithItemOrder.java`: moves across secondary-field groups corrupted the order; now rejected.
 - [x] `ItemOrderManager.java`: the transactions of the move operations were never rolled back on error.
 - [x] `DbBeanEditor.java`: `delete()` did not roll back its transaction when an exception was thrown.
-- [ ] `DBUtil.java`:
-  - `getVersionedFullCount()` counts the records of the table instead of the versioning view;
-  - `copy(Timestamp)` drops the nanoseconds;
-  - `getSelectionCount()` with a null where clause produces `WHERE null`.
+- [x] `DBUtil.java`:
+  - `getVersionedFullCount()` counted the records of the table instead of the versioning view;
+  - `copy(Timestamp)` dropped the nanoseconds;
+  - `getSelectionCount()` with a null where clause produced `WHERE null`; a null or blank clause is now rejected.
 - [ ] `dbutil/LabelHelper.java`:
   - `processParameters(String, List)` uses `String.replaceAll()`, so a `$` or `\` in a parameter value is
     interpreted as part of a regular expression replacement (use `Matcher.quoteReplacement()` or `replace()`);

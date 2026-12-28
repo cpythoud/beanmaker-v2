@@ -502,10 +502,11 @@ public final class DBUtil {
     /**
      * Counts the records of the table of a bean that match a WHERE clause.
      * @param parameters the parameters of the bean.
-     * @param whereClause the WHERE clause, without the keyword WHERE; required.
+     * @param whereClause the WHERE clause, without the keyword WHERE; cannot be null or blank.
      * @param setup sets the parameters of the WHERE clause, or null if it has none.
      * @param dbExecutor the database access or transaction to use.
      * @return the number of records.
+     * @throws IllegalArgumentException if whereClause is null or blank.
      */
     public static long getSelectionCount(
             DbBeanParameters parameters,
@@ -519,10 +520,11 @@ public final class DBUtil {
     /**
      * Counts the records of a table or view that match a WHERE clause.
      * @param databaseTableName the table or view.
-     * @param whereClause the WHERE clause, without the keyword WHERE; required.
+     * @param whereClause the WHERE clause, without the keyword WHERE; cannot be null or blank.
      * @param setup sets the parameters of the WHERE clause, or null if it has none.
      * @param dbExecutor the database access or transaction to use.
      * @return the number of records.
+     * @throws IllegalArgumentException if whereClause is null or blank.
      */
     public static long getSelectionCount(
             String databaseTableName,
@@ -530,6 +532,9 @@ public final class DBUtil {
             DbQuerySetup setup,
             DbExecutor dbExecutor)
     {
+        if (whereClause == null || whereClause.isBlank())
+            throw new IllegalArgumentException("Cannot count a selection without a WHERE clause.");
+
         String query = "SELECT COUNT(id) FROM " + databaseTableName + " WHERE " + whereClause;
 
         if (setup == null)
@@ -583,10 +588,11 @@ public final class DBUtil {
     /**
      * Counts the records of the versioning view of a bean that match a WHERE clause.
      * @param parameters the parameters of the bean, which must be versioned.
-     * @param whereClause the WHERE clause, without the keyword WHERE; required.
+     * @param whereClause the WHERE clause, without the keyword WHERE; cannot be null or blank.
      * @param setup sets the parameters of the WHERE clause, or null if it has none.
      * @param dbExecutor the database access or transaction to use.
      * @return the number of records.
+     * @throws IllegalArgumentException if whereClause is null or blank.
      * @throws UnsupportedOperationException if the bean is not versioned.
      */
     public static long getVersionedSelectionCount(
@@ -599,16 +605,18 @@ public final class DBUtil {
     }
 
     /**
-     * Counts the records of a versioned bean.
-     * <p>
-     * Unlike the other {@code getVersioned...()} functions, this function counts the records of the table (all the
-     * versions), not those of the versioning view.
-     * @param parameters the parameters of the bean.
+     * Counts all the records of the versioning view of a bean, which contains only the latest version of each bean.
+     * To count all the versions, use {@link #getFullCount(DbBeanParameters, DbExecutor)}.
+     * @param parameters the parameters of the bean, which must be versioned.
      * @param dbExecutor the database access or transaction to use.
      * @return the number of records.
+     * @throws UnsupportedOperationException if the bean is not versioned.
      */
     public static long getVersionedFullCount(DbBeanParameters parameters, DbExecutor dbExecutor) {
-        return dbExecutor.processQuery("SELECT COUNT(id) FROM " + parameters.getDatabaseTableName(), DBUtil::getCount);
+        return dbExecutor.processQuery(
+                "SELECT COUNT(id) FROM " + parameters.getVersionedDatabaseViewName(),
+                DBUtil::getCount
+        );
     }
 
     // ------------
@@ -993,7 +1001,7 @@ public final class DBUtil {
     }
 
     /**
-     * Copies a timestamp, to the millisecond: the nanoseconds beyond the milliseconds are not copied.
+     * Copies a timestamp, including its nanoseconds.
      * @param timestamp the timestamp, can be null.
      * @return a new object with the same value, or null.
      */
@@ -1001,7 +1009,9 @@ public final class DBUtil {
         if (timestamp == null)
             return null;
 
-        return new Timestamp(timestamp.getTime());
+        var copy = new Timestamp(timestamp.getTime());
+        copy.setNanos(timestamp.getNanos());
+        return copy;
     }
     
 }

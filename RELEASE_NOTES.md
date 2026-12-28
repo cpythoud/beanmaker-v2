@@ -446,6 +446,12 @@
 - Once regenerated, beans with an `item_order` no longer write it each time they are updated, but only when it is set
   with `setItemOrder()` (as CSV imports do) or when the secondary field changes. Code in an editor that assigns the
   `itemOrder` field directly must call `setItemOrder()` instead.
+- `getVersionedCount()` of versioned beans (`DBUtil.getVersionedFullCount()`) now counts the records of the versioning
+  view (latest versions only), as its name says, instead of those of the table. Code that needs the number of records
+  with all versions must call `getCount()`. No regeneration is needed.
+- `getSelectionCount()` and `getVersionedSelectionCount()` (in beans and in `DBUtil`) throw an
+  `IllegalArgumentException` if the WHERE clause is null or blank. A null clause used to return 0, and an empty one
+  caused an SQL error. To count all records, call `getCount()` or `getVersionedCount()`. No regeneration is needed.
 
 ### New Features
 
@@ -594,3 +600,5 @@
 - Updating a bean with an `item_order` wrote back the position that it had when the editor was loaded. If it had
   changed since then (the bean or another one was moved or deleted), this left duplicates and gaps in the order.
   **Regeneration is needed** for all beans with an `item_order`.
+- `DBUtil.copy(Timestamp)`, used by the getters and setters of generated beans and by bean duplication, dropped the
+  digits beyond the milliseconds. No regeneration is needed.
