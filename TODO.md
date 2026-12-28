@@ -18,6 +18,7 @@ Work items for upcoming versions. Changes that are done and pending release go i
   `DbBeanEditorWithItemOrder.isItemOrderRequired()`.
 - Remove `DbBeanEditorWithItemOrder.setItemOrderSecondaryFieldID()` and `ItemOrderManager.itemOrderRemove()` (marked for
   removal in v2.5): only code generated before v2.5 uses them.
+- Remove `runtime.util.DbBeanInventory` (marked for removal in v2.5).
 - Move web architecture to Jakarta
 - Modernize management of temporal data (includes `Dates`, the `SimpleInput*Format` classes and `MilliSeconds`
   in the util library)

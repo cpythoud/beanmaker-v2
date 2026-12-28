@@ -21,8 +21,8 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
   - `processParameters(String, List)` interpreted a `$` or `\` in a parameter value as part of a regular expression
     replacement, and replaced a `#2` inside the value of `#1`;
   - `getJavascriptLabelMap()` did not escape quotes, backslashes or line breaks in label texts.
-- [ ] `util/DbBeanInventory.java`: `getOrderedList()` uses a `TreeMap`, so only one of the beans that share a
-  key is kept.
+- [x] `util/DbBeanInventory.java`: `getOrderedList()` only kept one of the beans that share a key. The class, which was
+  never used by the library or by generated code, is also marked for removal.
 - [ ] `Bootstrap5HTMLFormHelper.java`: `getSelectTag()` produces the CSS class `form-select null` when there are
   no extra classes.
 
