@@ -23,8 +23,8 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
   - `getJavascriptLabelMap()` did not escape quotes, backslashes or line breaks in label texts.
 - [x] `util/DbBeanInventory.java`: `getOrderedList()` only kept one of the beans that share a key. The class, which was
   never used by the library or by generated code, is also marked for removal.
-- [ ] `Bootstrap5HTMLFormHelper.java`: `getSelectTag()` produces the CSS class `form-select null` when there are
-  no extra classes.
+- [x] `Bootstrap5HTMLFormHelper.java`: `getSelectTag()` produced the CSS class `form-select null` when there were no
+  extra classes.
 
 ## Inconsistent or surprising behavior
 

@@ -613,3 +613,5 @@
   line break, and lost backslashes. No regeneration is needed.
 - `DbBeanInventory.getOrderedList()` only kept one of the beans that have the same key. They are now all returned,
   ordered by ID. No regeneration is needed.
+- `Bootstrap5HTMLFormHelper` added a CSS class named `null` to drop-down lists without extra CSS classes. No
+  regeneration is needed.

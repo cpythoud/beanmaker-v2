@@ -216,7 +216,7 @@ public class Bootstrap5HTMLFormHelper extends AbstractHtmlFormHelper {
     @Override
     protected SelectTag getSelectTag(String name, String id, String extraCssClasses) {
         return new SelectTag(name)
-                .cssClass("form-select " + extraCssClasses)
+                .cssClass(CssClasses.start("form-select").add(extraCssClasses).get())
                 .id(id);
     }
 
