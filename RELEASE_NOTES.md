@@ -452,6 +452,9 @@
 - `getSelectionCount()` and `getVersionedSelectionCount()` (in beans and in `DBUtil`) throw an
   `IllegalArgumentException` if the WHERE clause is null or blank. A null clause used to return 0, and an empty one
   caused an SQL error. To count all records, call `getCount()` or `getVersionedCount()`. No regeneration is needed.
+- `LabelHelper.getJavascriptLabelMap()`, used by the generated `getJavascriptLabelFileContent()`, now escapes label
+  names and texts. Texts that were escaped by hand for JavaScript in the database (such as `\"` or `\n`) must be
+  replaced by the plain text, or the backslashes will be displayed. No regeneration is needed.
 
 ### New Features
 
@@ -602,3 +605,7 @@
   **Regeneration is needed** for all beans with an `item_order`.
 - `DBUtil.copy(Timestamp)`, used by the getters and setters of generated beans and by bean duplication, dropped the
   digits beyond the milliseconds. No regeneration is needed.
+- A `$` or `\` in the value of a positional label parameter (`#1` to `#9`) caused an exception or was altered, and a
+  `#2` inside the value of `#1` was replaced by the second value. No regeneration is needed.
+- `LabelHelper.getJavascriptLabelMap()` produced invalid JavaScript when a label text contained a double quote or a
+  line break, and lost backslashes. No regeneration is needed.

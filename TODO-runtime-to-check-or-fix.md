@@ -17,10 +17,10 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
   - `getVersionedFullCount()` counted the records of the table instead of the versioning view;
   - `copy(Timestamp)` dropped the nanoseconds;
   - `getSelectionCount()` with a null where clause produced `WHERE null`; a null or blank clause is now rejected.
-- [ ] `dbutil/LabelHelper.java`:
-  - `processParameters(String, List)` uses `String.replaceAll()`, so a `$` or `\` in a parameter value is
-    interpreted as part of a regular expression replacement (use `Matcher.quoteReplacement()` or `replace()`);
-  - `getJavascriptLabelMap()` does not escape quotes or backslashes in label texts.
+- [x] `dbutil/LabelHelper.java`:
+  - `processParameters(String, List)` interpreted a `$` or `\` in a parameter value as part of a regular expression
+    replacement, and replaced a `#2` inside the value of `#1`;
+  - `getJavascriptLabelMap()` did not escape quotes, backslashes or line breaks in label texts.
 - [ ] `util/DbBeanInventory.java`: `getOrderedList()` uses a `TreeMap`, so only one of the beans that share a
   key is kept.
 - [ ] `Bootstrap5HTMLFormHelper.java`: `getSelectTag()` produces the CSS class `form-select null` when there are

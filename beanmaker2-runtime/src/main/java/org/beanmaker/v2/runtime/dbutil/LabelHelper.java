@@ -12,6 +12,8 @@ import org.beanmaker.v2.runtime.DbBeanLanguage;
 import org.beanmaker.v2.util.Dates;
 import org.beanmaker.v2.util.Strings;
 
+import org.json.JSONObject;
+
 import rodeo.password.pgencheck.PasswordMaker;
 
 import java.sql.PreparedStatement;
@@ -26,6 +28,9 @@ import java.util.Map;
 import java.util.Objects;
 
 import java.util.function.Function;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static rodeo.password.pgencheck.CharacterGroups.DIGITS;
 import static rodeo.password.pgencheck.CharacterGroups.LOWER_CASE;
@@ -47,6 +52,8 @@ import static rodeo.password.pgencheck.CharacterGroups.UPPER_CASE;
 public class LabelHelper {
 
     private static final String DEFAULT_AUTO_LABEL_NAME_PREFIX = "XXX-";
+
+    private static final Pattern POSITIONAL_PARAMETER = Pattern.compile("#([1-9])");
 
     private static final PasswordMaker LABEL_CODE_EXTRA_CHARS = PasswordMaker
             .factory()
@@ -150,8 +157,8 @@ public class LabelHelper {
 
     /**
      * Replaces positional parameters in a text: {@code #1} by the first value, {@code #2} by the second, and so on.
-     * The values are converted with {@code toString()} and used as regular expression replacements, so {@code $} and
-     * {@code \} in a value have a special meaning.
+     * The values are converted with {@code toString()} and inserted as is: a {@code #1} to {@code #9} inside a value is
+     * not replaced. Parameters without a value are left untouched.
      * @param text the text, can be null.
      * @param parameters the values of the parameters #1 to #9.
      * @return the text with the parameters replaced, or null if text is null.
@@ -166,13 +173,12 @@ public class LabelHelper {
         if (parameters.size() > 9)
             throw new IllegalArgumentException("Too many parameters: " + parameters.size() + ", max = 9.");
 
-        int index = 0;
-        for (Object parameter: parameters) {
-            ++index;
-            text = text.replaceAll("#" + index, parameter.toString());
-        }
-
-        return text;
+        // * Single pass, so that the inserted values are not searched for parameters
+        return POSITIONAL_PARAMETER.matcher(text).replaceAll(match -> {
+            int index = Integer.parseInt(match.group(1));
+            String replacement = index <= parameters.size() ? parameters.get(index - 1).toString() : match.group();
+            return Matcher.quoteReplacement(replacement);
+        });
     }
 
     String processResult(String result, long id, DbBeanLanguage dbBeanLanguage) {
@@ -611,7 +617,9 @@ public class LabelHelper {
 
     /**
      * Creates JavaScript code that assigns the texts of labels to a variable: an object whose keys are the label
-     * names, and whose values are objects of texts by ISO code. The texts are not escaped.
+     * names, and whose values are objects of texts by ISO code. Names and texts are escaped as JavaScript strings
+     * (quotes, backslashes, line breaks…), and the code can be included in a {@code <script>} element. They are not
+     * escaped for HTML.
      * @param objectName the name of the variable.
      * @param languages the languages.
      * @param labels the labels.
@@ -634,10 +642,10 @@ public class LabelHelper {
         javascript.append(objectName).append(" = \n{");
 
         for (var label: labels) {
-            javascript.append("\n    \"").append(label.getName()).append("\" : {");
+            javascript.append("\n    ").append(JSONObject.quote(label.getName())).append(" : {");
             for (var language: languages) {
-                javascript.append("\n        \"").append(language.getIso()).append("\" : \"")
-                        .append(label.get(language)).append("\",");
+                javascript.append("\n        ").append(JSONObject.quote(language.getIso())).append(" : ")
+                        .append(JSONObject.quote(label.get(language))).append(",");
             }
             javascript.deleteCharAt(javascript.length() - 1);
             javascript.append("\n    },");
