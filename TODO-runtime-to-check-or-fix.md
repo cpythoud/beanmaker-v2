@@ -28,12 +28,9 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
 
 ## Inconsistent or surprising behavior
 
-- [ ] `csv/DataEntry.java`, handling of missing columns and empty values:
-  - a missing column gives 0 (`getBeanId()`) or null (`getLongValue()`), but an exception for
-    `getStringValue()`, `getIntegerValue()`, `getBooleanValue()` and `getDecimalValue()`;
-  - an empty value gives null for integers, booleans and decimal values, but an exception for
-    `getBeanId()` and `getLongValue()`. In particular, a CSV import whose `id` column has an empty value fails
-    instead of creating a new bean.
+- [x] `csv/DataEntry.java`, handling of missing columns and empty values (requires regeneration): a missing column is
+  now always an error, and an empty value gives null, or 0 for IDs and item orders. Generated code read the references
+  to beans, labels and files with `getLongValue()` instead of `getIdBean()`.
 - [ ] `HttpRequestParameters.java`:
   - multipart requests drop empty values, normal requests keep them;
   - `getUploadedFile()` on a missing file wraps null;

@@ -339,8 +339,8 @@ with its line number and typed accessors by column header).
 \javaref{BeanImportBase} (extended by the generated \javaref{LocalCsvImport} and \javaref{\Bean{CsvImportBase}})
 creates one editor for the whole import and, for each entry:
 \begin{enumerate}
-    \item loads the existing bean whose \TT{ID} is in the \TT{id} column, or resets the editor if the file has no
-    \TT{id} column (when the column exists, an empty value is an error);
+    \item loads the existing bean whose \TT{ID} is in the \TT{id} column, or resets the editor to create a new bean if
+    the value is empty (override \TT{retrieveId()} to find the bean in another way);
     \item sets the fields from the entry (generated \TT{setFields()}, one \TT{set<Field>()} function per field);
     \item asks a \javaref{DataValidator} whether the data can be recorded
     (\TT{DataValidator.ALWAYS_TRUST} by default, \TT{DataValidator.BASIC_TEST} to run the editor validation and
@@ -350,6 +350,15 @@ creates one editor for the whole import and, for each entry:
 The whole import runs in one transaction, which is rolled back if any line fails.
 By default, a column header is the Java field name.
 The mapping can be changed in \javaref{getFieldToHeaderMap()}.
+
+A missing column is always an error, including the \TT{id} column.
+An empty value is read as null, except by two functions that return 0:
+\begin{itemize}
+    \item \TT{getIdBean()}, for the \TT{ID}s of beans, labels and files (\TT{getLongValue()} is reserved for actual
+    integer values);
+    \item \TT{getItemOrder()}, for the \TT{item\_order}. Generated code does not set an empty \TT{item\_order}: a new
+    bean goes last, an existing one keeps its position.
+\end{itemize}
 
 \subsubsection{Other Helpers}
 \label{sec:runtime-helpers}

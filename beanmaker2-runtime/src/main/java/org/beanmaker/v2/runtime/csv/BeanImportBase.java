@@ -22,11 +22,11 @@ import java.util.Map;
 
 /**
  * The base class of the generated CSV import classes. The file is parsed when the object is created; each record
- * is then loaded into a single editor of the bean (a new bean if its {@code id} column is missing, an existing one
+ * is then loaded into a single editor of the bean (a new bean if its {@code id} column is empty, an existing one
  * otherwise), filled by {@link #setFields(DataEntry)}, and saved if the validator accepts it.
  * <p>
  * By default, the column of each field has the name of the field; subclasses can change the mapping in
- * {@link #getFieldToHeaderMap()}.
+ * {@link #getFieldToHeaderMap()}. A missing column is always an error, including the {@code id} column.
  */
 public abstract class BeanImportBase implements DbBeanCsvImport {
 
@@ -187,13 +187,14 @@ public abstract class BeanImportBase implements DbBeanCsvImport {
     }
 
     /**
-     * Returns the ID of the bean of a record.
+     * Returns the ID of the bean of a record, read from the column of the {@code id} field. Can be overridden to find
+     * the bean in another way, or to always return 0 if the file has no such column and only contains new beans.
      * @param dataEntry the record.
-     * @return the value of the {@code id} column, or 0 if there is no such column.
-     * @throws NumberFormatException if the value is not a number.
+     * @return the ID, or 0 for a new bean, if the text is empty.
+     * @throws IllegalArgumentException if the column does not exist or the value is not a number.
      */
     protected long retrieveId(DataEntry dataEntry) {
-        return dataEntry.getBeanId("id");
+        return getIdBean(dataEntry, "id");
     }
 
     /**
@@ -222,22 +223,35 @@ public abstract class BeanImportBase implements DbBeanCsvImport {
     }
 
     /**
-     * Returns the ID of a bean referenced by a field of a record.
+     * Returns the ID in a field of a record that identifies or references a bean, a label or a file.
      * @param dataEntry the record.
      * @param field the name of the field.
-     * @return the ID, or 0 if the column does not exist.
-     * @throws NumberFormatException if the value is not a number.
+     * @return the ID, or 0 if the text is empty.
+     * @throws IllegalArgumentException if the column does not exist or the value is not a number.
      */
     protected long getIdBean(DataEntry dataEntry, String field) {
         return dataEntry.getBeanId(fieldToHeaderMap.get(field));
     }
 
     /**
-     * Returns the value of a field of a record as a Long.
+     * Returns the item order in a field of a record.
      * @param dataEntry the record.
      * @param field the name of the field.
-     * @return the value, or null if the column does not exist.
-     * @throws IllegalArgumentException if the value is not a number.
+     * @return the item order, or 0 if the text is empty. Generated code does not set the item order in that case.
+     * @throws IllegalArgumentException if the column does not exist or the value is not a number.
+     */
+    protected long getItemOrder(DataEntry dataEntry, String field) {
+        return dataEntry.getItemOrder(fieldToHeaderMap.get(field));
+    }
+
+    /**
+     * Returns the value of a field of a record as a Long. Meant for actual integer values: use
+     * {@link #getIdBean(DataEntry, String)} for the IDs of beans, labels and files, and
+     * {@link #getItemOrder(DataEntry, String)} for item orders.
+     * @param dataEntry the record.
+     * @param field the name of the field.
+     * @return the value, or null if the text is empty.
+     * @throws IllegalArgumentException if the column does not exist or the value is not a number.
      */
     protected Long getLongValue(DataEntry dataEntry, String field) {
         return dataEntry.getLongValue(fieldToHeaderMap.get(field));

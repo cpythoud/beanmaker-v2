@@ -1,10 +1,13 @@
 package org.beanmaker.v2.codegen;
 
 import org.beanmaker.v2.codegen.java.Assignment;
+import org.beanmaker.v2.codegen.java.Comparison;
+import org.beanmaker.v2.codegen.java.Condition;
 import org.beanmaker.v2.codegen.java.ConstructorDeclaration;
 import org.beanmaker.v2.codegen.java.FunctionArgument;
 import org.beanmaker.v2.codegen.java.FunctionCall;
 import org.beanmaker.v2.codegen.java.FunctionDeclaration;
+import org.beanmaker.v2.codegen.java.IfBlock;
 import org.beanmaker.v2.codegen.java.ReturnStatement;
 import org.beanmaker.v2.codegen.java.VarDeclaration;
 import org.beanmaker.v2.codegen.java.Visibility;
@@ -123,17 +126,23 @@ public class BeanCsvImportBaseSourceFile extends BeanCodeWithDBInfo {
         for (var column: columns) {
             if (!column.isId() && !column.isSid()) {
                 String fieldName = column.getCapitalizedJavaName();
-                javaClass.addContent(
-                        new FunctionDeclaration("set" + fieldName)
-                                .addArgument(new FunctionArgument(beanName + "Editor", "editor"))
-                                .addArgument(new FunctionArgument("DataEntry", "dataEntry"))
-                                .addContent(
-                                        new FunctionCall("set" + fieldName, "editor")
-                                                .addArgument(new FunctionCall("get" + fieldName)
-                                                        .addArgument("dataEntry"))
-                                                .byItself()
-                                )
-                ).addContent(EMPTY_LINE);
+                var function = new FunctionDeclaration("set" + fieldName)
+                        .addArgument(new FunctionArgument(beanName + "Editor", "editor"))
+                        .addArgument(new FunctionArgument("DataEntry", "dataEntry"));
+                var getterCall = new FunctionCall("get" + fieldName).addArgument("dataEntry");
+                var setterCall = new FunctionCall("set" + fieldName, "editor").byItself();
+
+                if (column.isItemOrder()) {
+                    // ! An empty item order (0) must not be set: it would overwrite the order of an existing bean.
+                    String itemOrder = column.getJavaName();
+                    function.addContent(new VarDeclaration("long", itemOrder, getterCall))
+                            .addContent(new IfBlock(new Condition(
+                                    new Comparison(itemOrder, "0", Comparison.Comparator.NEQ)
+                            )).addContent(setterCall.addArgument(itemOrder)));
+                } else
+                    function.addContent(setterCall.addArgument(getterCall));
+
+                javaClass.addContent(function).addContent(EMPTY_LINE);
             }
         }
     }
@@ -142,8 +151,7 @@ public class BeanCsvImportBaseSourceFile extends BeanCodeWithDBInfo {
         for (var column: columns) {
             if (!column.isId() && !column.isSid()) {
                 String type = column.getCapitalizedJavaType();
-                String dataEntryFunctionName = "get" + type + (type.equals("DecimalValue") ? "" : "Value");
-                var dataEntryFunction = new FunctionCall(dataEntryFunctionName)
+                var dataEntryFunction = new FunctionCall(getDataEntryFunctionName(column))
                         .addArgument("dataEntry")
                         .addArgument(Strings.quickQuote(column.getJavaName()));
                 if (type.equals("DecimalValue")) {
@@ -161,6 +169,16 @@ public class BeanCsvImportBaseSourceFile extends BeanCodeWithDBInfo {
                 ).addContent(EMPTY_LINE);
             }
         }
+    }
+
+    private String getDataEntryFunctionName(Column column) {
+        if (column.isBeanReference())
+            return "getIdBean";
+        if (column.isItemOrder())
+            return "getItemOrder";
+
+        String type = column.getCapitalizedJavaType();
+        return "get" + type + (type.equals("DecimalValue") ? "" : "Value");
     }
 
 }

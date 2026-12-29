@@ -12,6 +12,10 @@ import java.util.Map;
 
 /**
  * A record of a CSV file: its values by column name, and its line number for error messages.
+ * <p>
+ * All accessors throw an {@link IllegalArgumentException} if the column does not exist. If the value is empty (or only
+ * contains white space), they return null, except {@link #getBeanId(String)} and {@link #getItemOrder(String)}, which
+ * return 0.
  */
 public class DataEntry {
 
@@ -37,11 +41,10 @@ public class DataEntry {
      * @throws IllegalArgumentException if the column does not exist.
      */
     public String getStringValue(String header) {
+        if (!data.containsKey(header))
+            throw new IllegalArgumentException("No such column: " + header + " @line #" + lineNumber);
+
         String result = data.get(header);
-
-        if (result == null)
-            throw new IllegalArgumentException("No such column: " + header);
-
         if (Strings.isEmpty(result))
             return null;
 
@@ -49,27 +52,38 @@ public class DataEntry {
     }
 
     /**
-     * Returns the ID of a bean in a column.
+     * Returns the ID in a column that identifies or references a record: a bean, a label or a file.
      * @param header the name of the column.
-     * @return the ID, or 0 if the column does not exist.
-     * @throws NumberFormatException if the value is not a number, including when it is empty.
+     * @return the ID, or 0 if the text is empty.
+     * @throws IllegalArgumentException if the column does not exist or the value is not a number.
      */
     public long getBeanId(String header) {
-        String value = data.get(header);
-        if (value == null)
-            return 0L;
-
-        return Long.parseLong(value);
+        return zeroIfNull(getLongValue(header));
     }
 
     /**
-     * Returns the value of a column as a Long.
+     * Returns the item order in a column.
      * @param header the name of the column.
-     * @return the value, or null if the column does not exist.
-     * @throws IllegalArgumentException if the value is not a number, including when it is empty.
+     * @return the item order, or 0 if the text is empty.
+     * @throws IllegalArgumentException if the column does not exist or the value is not a number.
+     */
+    public long getItemOrder(String header) {
+        return zeroIfNull(getLongValue(header));
+    }
+
+    private static long zeroIfNull(Long value) {
+        return value == null ? 0L : value;
+    }
+
+    /**
+     * Returns the value of a column as a Long. Meant for actual integer values: use {@link #getBeanId(String)} for the
+     * IDs of beans, labels and files, and {@link #getItemOrder(String)} for item orders.
+     * @param header the name of the column.
+     * @return the value, or null if the text is empty.
+     * @throws IllegalArgumentException if the column does not exist or the value is not a number.
      */
     public Long getLongValue(String header) {
-        String value = data.get(header);
+        String value = getStringValue(header);
         if (value == null)
             return null;
 
@@ -114,7 +128,7 @@ public class DataEntry {
             return null;
 
         try {
-            return Integer.parseInt(getStringValue(header));
+            return Integer.parseInt(value);
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException(
                     "Cannot convert value [" + value + "] to Integer @line #" + lineNumber, e);

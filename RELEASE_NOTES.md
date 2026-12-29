@@ -455,6 +455,16 @@
 - `LabelHelper.getJavascriptLabelMap()`, used by the generated `getJavascriptLabelFileContent()`, now escapes label
   names and texts. Texts that were escaped by hand for JavaScript in the database (such as `\"` or `\n`) must be
   replaced by the plain text, or the backslashes will be displayed. No regeneration is needed.
+- CSV imports (`BeanImportBase` and `DataEntry`) treat missing columns and empty values consistently:
+    - A missing column is always an error. `getBeanId()` returned 0 and `getLongValue()` returned null. This includes
+      the `id` column: a file that only contains new beans must have one, which can be empty, unless the import class
+      overrides `retrieveId()` (to return 0, or to find the bean in another way).
+    - An empty value gives null in `getLongValue()`, and 0 in `getBeanId()` and `getIdBean()`. They used to throw an
+      exception. Code that reads the ID of a bean, a label or a file with `getLongValue()` must call `getBeanId()` or
+      `getIdBean()` instead, and check for 0 if the ID is mandatory.
+    - `retrieveId()` uses the column that `getFieldToHeaderMap()` gives for the `id` field, instead of always `id`.
+
+  No regeneration is needed for these changes, but see Bug Fixes.
 
 ### New Features
 
@@ -463,6 +473,7 @@
 - `IPv4Address.getBytes()`, `toString()`, `equals()` and `hashCode()`; `IsoWeek.equals()` and `hashCode()`.
 - `MimeTypes` knows `avif`, `heic`, `heif`, `webp`, `woff2`, `mjs`, `wasm` and `md`.
 - `SidManager.isSid()` tells whether an *ID or SID* string is a SID.
+- `getItemOrder()` in `DataEntry` and `BeanImportBase` reads an `item_order` in a CSV import (0 if the value is empty).
 
 ### Deprecations
 
@@ -615,3 +626,8 @@
   ordered by ID. No regeneration is needed.
 - `Bootstrap5HTMLFormHelper` added a CSS class named `null` to drop-down lists without extra CSS classes. No
   regeneration is needed.
+- CSV imports failed when the `id` of a record was empty, instead of creating a new bean, and when a reference to a
+  bean, a label or a file, or an `item_order`, was empty. An empty reference is now read as no reference, and an empty
+  `item_order` puts new beans last and leaves the position of existing beans unchanged. **Regeneration is needed** for
+  the references and the `item_order` (generated code throws a `NullPointerException` for empty values until then), but
+  not for the `id`.
