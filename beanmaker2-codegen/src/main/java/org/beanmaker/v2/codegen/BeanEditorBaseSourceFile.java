@@ -464,7 +464,7 @@ public class BeanEditorBaseSourceFile extends BeanCodeWithDBInfo {
                                 new IfBlock(new Condition("id == 0"))
                                         .addContent(ExceptionThrow.getThrowExpression(
                                                 "IllegalStateException",
-                                                "Cannot create bean from uncommited data"))
+                                                "Cannot create bean from uncommitted data"))
                         )
                         .addContent(EMPTY_LINE)
                         .addContent(new ReturnStatement(new ObjectCreation(beanName)

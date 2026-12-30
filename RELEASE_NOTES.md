@@ -482,6 +482,8 @@
 - In read-only forms, time fields now follow the settings of the form helper in the same way as date fields: the input
   type set with `setInputTypeForTimeFields()` is used, and the CSS class set with `setCssClassForTimeFields()` is not
   added. It was the opposite. `LegacyHTMLFormHelper` is unchanged. No regeneration is needed.
+- The misspelled field `thShowDataToogleCssClass` of `BaseMasterTableView` is renamed `thShowDataToggleCssClass`. Code
+  that sets it no longer compiles and must use the new name. No regeneration is needed.
 
 ### New Features
 

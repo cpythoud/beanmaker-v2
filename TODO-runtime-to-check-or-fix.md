@@ -65,8 +65,9 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
 
 ## Cleanup
 
-- [ ] Typos in code: the field `thShowDataToogleCssClass` (`BaseMasterTableView.java`) and the word "commited"
-  in the exception message of `refreshFromDataBase()`.
+- [x] Typos in code: the field `thShowDataToogleCssClass` (`BaseMasterTableView.java`) is renamed
+  `thShowDataToggleCssClass` (Eldora must adapt `CommonMasterTableView2.java` when it upgrades), and the word
+  "commited" is corrected in the exception messages of `refreshFromDataBase()` and of the generated editors.
 - [ ] `csv/DataFile.java`: the comments say that `CSVFormat` is mutable, but Commons CSV documents it as
   immutable; the copies of the format are not needed.
 - [ ] `PlatformMessage.java` is package-private, but its public methods are exposed through `ErrorMessage` and

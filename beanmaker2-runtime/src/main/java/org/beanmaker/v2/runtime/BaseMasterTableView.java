@@ -435,7 +435,7 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
     /**
      * The CSS class of the header cell that contains the "show more" and "show less" links, or null.
      */
-    protected String thShowDataToogleCssClass = null;
+    protected String thShowDataToggleCssClass = null;
 
     /**
      * True to allow reordering beans with an item order by drag and drop; false by default.
@@ -2280,8 +2280,8 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
      */
     protected ThTag showMoreLessCell() {
         ThTag cell = new ThTag().child(showMoreLink()).child(showLessLink());
-        if (thShowDataToogleCssClass != null)
-            cell.cssClass(thShowDataToogleCssClass);
+        if (thShowDataToggleCssClass != null)
+            cell.cssClass(thShowDataToggleCssClass);
 
         return cell;
     }

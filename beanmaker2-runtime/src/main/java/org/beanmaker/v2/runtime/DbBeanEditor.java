@@ -88,7 +88,7 @@ public abstract class DbBeanEditor implements DbBeanEditorInterface {
      */
     protected void refreshFromDataBase() {
         if (id == 0)
-            throw new IllegalArgumentException("Cannot refresh bean not yet commited to database");
+            throw new IllegalArgumentException("Cannot refresh bean not yet committed to database");
 
         setId(id);
     }
