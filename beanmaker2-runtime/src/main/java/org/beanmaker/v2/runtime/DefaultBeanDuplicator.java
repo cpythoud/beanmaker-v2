@@ -169,7 +169,7 @@ public class DefaultBeanDuplicator implements BeanDuplicator {
      */
     @Override
     public long duplicateFile(long id) {
-        return id;  // * For now
+        return id;  // * Intended default: the file is shared
     }
 
     /**

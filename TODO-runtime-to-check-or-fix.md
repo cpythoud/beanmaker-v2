@@ -57,8 +57,11 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
   into 0. `getIdSet()` already treated 0 as invalid, but accepted negative IDs; it now rejects them. The other code of
   the runtime is left as is: it handles 0, or documents it (`BeanMakerBaseServlet.getBeanId()` returns 0 for a missing
   or invalid ID). For generated code, see `TODO.md`.
-- [ ] `DefaultBeanDuplicator.java`: `duplicateFile()` returns the same ID, so a duplicated bean shares its files
-  with the original. Check that this is the intended default (the architecture document now says so).
+- [x] `DefaultBeanDuplicator.java`: `duplicateFile()` returns the same ID, so a duplicated bean shares its files
+  with the original. This is the intended default, as the architecture document says.
+- [ ] Think about the deletion of Beanmaker files that are no longer referenced by a bean: nothing in the library deletes
+  the file (record and content on disk) when a bean is deleted or its file is replaced or removed. As duplicated beans
+  share their files, a file can only be deleted if no other bean references it.
 
 ## Cleanup
 
