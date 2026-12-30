@@ -53,8 +53,10 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
 - [x] `DbBeanLocalization.java`: `newInstance()`, `newInstanceWithPrefix()` and `newInstanceWithBeanClassName()`
   do not copy the current language; the new instance is in the default language. Left as is: the Javadoc says so, and
   nothing uses these functions (runtime, generated code, XnLab, Eldora).
-- [ ] `Ids.java` (`getIdSet()`) and other code parse numbers with `Strings.getLongVal()`, which turns parse errors
-  into 0.
+- [x] `Ids.java` (`getIdSet()`) and other code parse numbers with `Strings.getLongVal()`, which turns parse errors
+  into 0. `getIdSet()` already treated 0 as invalid, but accepted negative IDs; it now rejects them. The other code of
+  the runtime is left as is: it handles 0, or documents it (`BeanMakerBaseServlet.getBeanId()` returns 0 for a missing
+  or invalid ID). For generated code, see `TODO.md`.
 - [ ] `DefaultBeanDuplicator.java`: `duplicateFile()` returns the same ID, so a duplicated bean shares its files
   with the original. Check that this is the intended default (the architecture document now says so).
 

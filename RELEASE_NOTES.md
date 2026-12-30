@@ -657,6 +657,8 @@
   HTML on purpose, must pass the plain name or use `getTableCell(MasterTableCellDefinition)`. No regeneration is needed.
 - `LocalLabelCache.getIds()` lost the order of a sorted cache. The IDs are now in the order of their texts, like those of
   `getKeys()`. No regeneration is needed.
+- `Ids.getIdSet(String, String, boolean)` accepted negative IDs. They are now invalid, like 0 and values that are not
+  numbers. No regeneration is needed.
 - `Bootstrap5HTMLFormHelper` added a CSS class named `null` to drop-down lists without extra CSS classes. No
   regeneration is needed.
 - CSV imports failed when the `id` of a record was empty, instead of creating a new bean, and when a reference to a

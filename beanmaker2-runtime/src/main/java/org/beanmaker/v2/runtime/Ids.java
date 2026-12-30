@@ -154,7 +154,7 @@ public final class Ids {
 
     /**
      * Reads a set of IDs from a string, the reverse of {@link #getAggregatedIdString(Collection, String)}. A value that
-     * is not a strictly positive number is read as 0, and skipped in lenient mode.
+     * is not a strictly positive number is invalid: it is skipped in lenient mode, and causes an exception otherwise.
      * @param aggregatedIds the IDs in a string.
      * @param separator the separator, as a regular expression.
      * @param lenient true to skip invalid values and accept a string without IDs.
@@ -168,7 +168,7 @@ public final class Ids {
         for (String val: aggregatedIds.split(separator)) {
             ++index;
             long id = Strings.getLongVal(val);
-            if (id == 0) {
+            if (id <= 0) {
                 if (!lenient)
                     throw new IllegalArgumentException("Invalid value for id @pos #" + index + ", val = " + val);
             } else {
