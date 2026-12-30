@@ -215,12 +215,12 @@ public interface HtmlFormHelper {
      */
     InputTag.InputType getInputTypeForTimeFields();
     /**
-     * Sets a CSS class added to time fields.
+     * Sets a CSS class added to editable time fields, for example to attach a time picker.
      * @param cssClassForTimeFields the CSS class, or null for none.
      */
     void setCssClassForTimeFields(String cssClassForTimeFields);
     /**
-     * {@return the CSS class added to time fields, or null}
+     * {@return the CSS class added to editable time fields, or null}
      */
     String getCssClassForTimeFields();
     /**
@@ -349,7 +349,7 @@ public interface HtmlFormHelper {
     /**
      * Creates the submit button of a form.
      * @param params the bean name, bean ID or SID and button label.
-     * @param extraCssClasses CSS classes for the button, or null.
+     * @param extraCssClasses CSS classes added to those of the button, or null.
      * @return the button.
      */
     ButtonTag getSubmitButtonTag(HFHParameters params, String extraCssClasses);

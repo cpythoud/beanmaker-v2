@@ -24,13 +24,16 @@ import java.util.Map;
  * An {@link HtmlFormHelper} for Bootstrap 3, with support for inline and horizontal forms, file uploads, yes/no
  * radio buttons, text labels and fractions.
  * <p>
- * It is the historical default: {@link BaseHTMLView} uses it when nothing else is configured. New applications
- * should prefer {@link Bootstrap5HTMLFormHelper}.
+ * It is the historical default: {@link BaseHTMLView} still uses it when nothing else is configured.
  * <p>
  * File fields need the client-side code of {@code beanmaker.file-upload.css} and the runtime JavaScript: the file
  * input is hidden behind an upload button (a label), the name of the current file is displayed beside it, with a
  * "remove" element.
+ * @deprecated Use {@link Bootstrap5HTMLFormHelper}, or another subclass of {@link AbstractHtmlFormHelper}. This class
+ *             is not planned for removal yet: it is the only helper that supports file fields, horizontal forms, yes/no
+ *             radio buttons, text labels and fractions.
  */
+@Deprecated(since = "2.5")
 public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
 
     private String htmlFormAction = null;
@@ -678,7 +681,7 @@ public class Bootstrap3HTMLFormHelper extends AbstractHtmlFormHelper {
                         params.getTagExtraCssClasses());
 
         SpanTag filenameDisplay =
-                new SpanTag(params.hasCurrentFile() ? params.getCurrentFile() : uploadNoFileLabel)
+                new SpanTag(params.hasCurrentFile() ? escapeDataValue(params.getCurrentFile()) : uploadNoFileLabel)
                         .cssClass(uploadFilenameDisplayCssClasses)
                         .id("display_" + fieldId);
 

@@ -21,6 +21,8 @@ Work items for upcoming versions. Changes that are done and pending release go i
 - Remove `runtime.util.DbBeanInventory` (marked for removal in v2.5).
 - Remove `getSubmittedFormAndId()` from `HttpRequestParameters` and `BeanMakerBaseServlet`, with the records
   `SubmittedFormAndId` and `NameIDPair` (marked for removal in v2.5).
+- Make `Bootstrap5HTMLFormHelper` the default helper of `BaseHTMLView` once it supports file fields and horizontal forms.
+  Then consider the removal of `Bootstrap3HTMLFormHelper` (deprecated in v2.5).
 - Move web architecture to Jakarta
 - Modernize management of temporal data (includes `Dates`, the `SimpleInput*Format` classes and `MilliSeconds`
   in the util library)

@@ -26,9 +26,12 @@ import javax.servlet.http.HttpServletRequest;
 public abstract class BaseHTMLView extends BaseEditableView implements DbBeanHTMLViewInterface {
 
     /**
-     * The helper that creates the form elements; a {@link Bootstrap3HTMLFormHelper} by default. Replace it in the
-     * constructor of the generated {@code HTMLView} class to change the helper of the whole package.
+     * The helper that creates the form elements; a {@link Bootstrap3HTMLFormHelper} by default. As this class is
+     * deprecated and the default will change, each application should choose its helper: replace it in the constructor
+     * of the generated {@code HTMLView} class to change the helper of the whole package.
      */
+    // ? Switch to Bootstrap5HTMLFormHelper when it supports file fields and horizontal forms.
+    @SuppressWarnings("deprecation")
     protected HtmlFormHelper htmlFormHelper = new Bootstrap3HTMLFormHelper();
     /**
      * The servlet context, if the view runs in a web application; null otherwise.

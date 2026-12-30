@@ -36,15 +36,16 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
   - `getUploadedFile()` on a missing file wrapped null; it now throws an exception;
   - `getSubmittedFormAndId()` turned SIDs into 0, as did `BeanMakerBaseServlet.getSubmittedFormAndId()`. Both now reject
     them and, as they were never used by the library or by generated code, are marked for removal.
-- [ ] Form helpers:
-  - `AbstractHtmlFormHelper.getSubmitButtonTag()` and `W3CssHtmlFormHelper`: `extraCssClasses` replaces the
-    button classes instead of adding to them;
-  - `AbstractHtmlFormHelper.getInputTag()`: the read-only handling of date and time inputs is inconsistent;
-  - `Bootstrap3HTMLFormHelper.java`: `htmlFormAction` and `defaultEncoding` are unused; `inlineWithoutLabels`
-    has no effect on the markup; the deprecated `getForm(String, long)` sets no CSS classes; the current
-    filename in the file field is not escaped; `getTextLabelTag()` does not escape; `getFractionField()`
-    replaces the `form-control` class;
-  - `Bootstrap5HTMLFormHelper` has no horizontal forms.
+- [x] Form helpers:
+  - `AbstractHtmlFormHelper.getSubmitButtonTag()` and `W3CssHtmlFormHelper`: `extraCssClasses` replaced the
+    button classes; it is now added to them;
+  - `AbstractHtmlFormHelper.getInputTag()`: in read-only forms, time inputs ignored the custom input type and kept
+    the CSS class, the opposite of date inputs; they now work like date inputs;
+  - `Bootstrap3HTMLFormHelper.java`: the current filename in the file field was not escaped; it now is. The class is
+    deprecated, so its other problems will not be fixed: `htmlFormAction` and `defaultEncoding` are unused;
+    `inlineWithoutLabels` has no effect on the markup; the deprecated `getForm(String, long)` sets no CSS classes;
+    `getTextLabelTag()` does not escape; `getFractionField()` replaces the `form-control` class.
+- [ ] `Bootstrap5HTMLFormHelper` has no horizontal forms (for later).
 - [ ] `BaseMasterTableView.java`: the deprecated `getTableCell(IdNamePair)` does not escape the name.
 - [ ] `dbutil/LocalLabelCache.java`: `getIds()` returns a `HashSet`, so the order of a sorted cache is lost
   (`getKeys()` keeps it).

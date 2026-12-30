@@ -12,8 +12,6 @@ import org.beanmaker.v2.codegen.html.TextareaTag;
 
 import org.beanmaker.v2.codegen.html.util.CssClasses;
 
-import org.beanmaker.v2.util.Strings;
-
 /**
  * An {@link HtmlFormHelper} for the W3.CSS framework.
  * <p>
@@ -166,8 +164,7 @@ public class W3CssHtmlFormHelper extends AbstractHtmlFormHelper {
     /**
      * {@inheritDoc}
      * <p>
-     * The button has the classes {@code w3-button w3-teal w3-margin-top w3-margin-bottom}, unless extraCssClasses is
-     * not empty, in which case it replaces them.
+     * The button has the classes {@code w3-button w3-teal w3-margin-top w3-margin-bottom}, and extraCssClasses.
      */
     @Override
     public ButtonTag getSubmitButtonTag(HFHParameters params, String extraCssClasses) {
@@ -177,9 +174,6 @@ public class W3CssHtmlFormHelper extends AbstractHtmlFormHelper {
                 .setCssClasses(
                         CssClasses.start("w3-button w3-teal w3-margin-top w3-margin-bottom")
                                 .add(extraCssClasses).get());
-
-        if (!Strings.isEmpty(extraCssClasses))
-            actualParams.setCssClasses(extraCssClasses);
 
         return getButtonTag(actualParams);
     }

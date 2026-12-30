@@ -616,8 +616,8 @@ public abstract class AbstractHtmlFormHelper implements HtmlFormHelper {
      * <ul>
      *     <li>a date input uses {@link #getInputTypeForDateFields()} if it is set, and gets
      *     {@link #getCssClassForDateFields()} if it is not read-only;</li>
-     *     <li>a time input uses {@link #getInputTypeForTimeFields()} if it is set and the input is not read-only, and
-     *     gets {@link #getCssClassForTimeFields()};</li>
+     *     <li>a time input uses {@link #getInputTypeForTimeFields()} if it is set, and gets
+     *     {@link #getCssClassForTimeFields()} if it is not read-only;</li>
      *     <li>a number input uses {@link #getInputTypeForNumberFields()} if it is set, and gets
      *     {@link #getCssClassForNumberFields()};</li>
      *     <li>a file input gets {@link #getCssClassForFileFields()} instead of the base class, and the value becomes
@@ -649,8 +649,8 @@ public abstract class AbstractHtmlFormHelper implements HtmlFormHelper {
                     .id(id).name(name).value(escapeDataValue(value));
 
         if (type == InputTag.InputType.TIME)
-            return new InputTag(readonly || inputTypeForTimeFields == null ? type : inputTypeForTimeFields)
-                    .cssClass(CssClasses.start(baseInputCssClass).add(cssClassForTimeFields).add(extraCssClasses).get())
+            return new InputTag(inputTypeForTimeFields == null ? type : inputTypeForTimeFields)
+                    .cssClass(CssClasses.start(baseInputCssClass).add(cssClassForTimeFields, !readonly).add(extraCssClasses).get())
                     .id(id).name(name).value(escapeDataValue(value));
 
         if (type == InputTag.InputType.NUMBER)
@@ -886,7 +886,7 @@ public abstract class AbstractHtmlFormHelper implements HtmlFormHelper {
     /**
      * {@inheritDoc}
      * <p>
-     * In this implementation, extraCssClasses, if not empty, replaces the CSS classes of the parameters.
+     * In this implementation, the button has the CSS classes of the parameters, if any, and extraCssClasses.
      */
     @Override
     public ButtonTag getSubmitButtonTag(HFHParameters params, String extraCssClasses) {
@@ -895,7 +895,7 @@ public abstract class AbstractHtmlFormHelper implements HtmlFormHelper {
                 .setFunctionName("submit");
 
         if (!Strings.isEmpty(extraCssClasses))
-            actualParams.setCssClasses(extraCssClasses);
+            actualParams.setCssClasses(CssClasses.start(params.getCssClasses()).add(extraCssClasses).get());
 
         return getButtonTag(actualParams);
     }

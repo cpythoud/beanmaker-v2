@@ -476,6 +476,12 @@
 - `getSubmittedFormAndId()` (in `HttpRequestParameters` and `BeanMakerBaseServlet`, now deprecated) throws an exception
   if the submitted value is not a number. It used to convert a SID to 0, the ID of a new bean. Generated code does not
   use these functions.
+- In form helpers, the `extraCssClasses` argument of `getSubmitButtonTag()` is added to the CSS classes of the button. In
+  `AbstractHtmlFormHelper` and `W3CssHtmlFormHelper`, it used to replace them. To replace the classes, call
+  `changeCssClasses()` on the button. No regeneration is needed.
+- In read-only forms, time fields now follow the settings of the form helper in the same way as date fields: the input
+  type set with `setInputTypeForTimeFields()` is used, and the CSS class set with `setCssClassForTimeFields()` is not
+  added. It was the opposite. `LegacyHTMLFormHelper` is unchanged. No regeneration is needed.
 
 ### New Features
 
@@ -563,6 +569,11 @@
 - `HttpRequestParameters.getSubmittedFormAndId()` and `BeanMakerBaseServlet.getSubmittedFormAndId()`, with their records
   `SubmittedFormAndId` and `NameIDPair`, are marked for removal: they do not support SIDs. Use
   `BeanMakerBaseServlet.getBeanIdOrSid()` with the name of the field (`submitted<Bean>`).
+- `Bootstrap3HTMLFormHelper`. Use `Bootstrap5HTMLFormHelper`, or your own subclass of `AbstractHtmlFormHelper`. It is not
+  planned for removal yet, because it is the only helper that supports file fields, horizontal forms, yes/no radio
+  buttons, text labels and fractions. It is also still the default helper of `BaseHTMLView`: an application that never
+  chose a helper uses it without any compiler warning. As the default will change in a future version, set
+  `htmlFormHelper` explicitly in the constructor of your `HTMLView` classes.
 
 ### Bug Fixes
 
@@ -638,6 +649,9 @@
   line break, and lost backslashes. No regeneration is needed.
 - `DbBeanInventory.getOrderedList()` only kept one of the beans that have the same key. They are now all returned,
   ordered by ID. No regeneration is needed.
+- `Bootstrap3HTMLFormHelper` did not escape the name of the current file in file fields, so the name of an uploaded file
+  could inject HTML or JavaScript into the form. If your `LocalFileManager.getFilename()` escapes the name, it must no
+  longer do so. No regeneration is needed.
 - `Bootstrap5HTMLFormHelper` added a CSS class named `null` to drop-down lists without extra CSS classes. No
   regeneration is needed.
 - CSV imports failed when the `id` of a record was empty, instead of creating a new bean, and when a reference to a

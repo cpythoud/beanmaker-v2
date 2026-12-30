@@ -534,8 +534,10 @@ Reading a parameter that has no default value before it has been set throws an
 The runtime provides several helpers:
 \begin{itemize}
     \item \javaref{Bootstrap5HTMLFormHelper} is the current reference implementation.
-    \item \javaref{Bootstrap3HTMLFormHelper} is the historical default: it is still the helper that
-    \javaref{BaseHTMLView} creates when nothing else is configured.
+    \item \javaref{Bootstrap3HTMLFormHelper} is deprecated, but it is still the helper that
+    \javaref{BaseHTMLView} creates when nothing else is configured, and the only one that supports file fields and
+    horizontal forms.
+    As the default will change, each application should choose its helper explicitly.
     \item \javaref{W3CssHtmlFormHelper} targets the W3.CSS framework.
     Like \javaref{Bootstrap5HTMLFormHelper}, it does not implement file fields
     (see section~\vref{sec:runtime-file-management}).
