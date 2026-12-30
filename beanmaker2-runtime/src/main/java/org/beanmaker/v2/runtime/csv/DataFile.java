@@ -25,15 +25,13 @@ import java.util.List;
  */
 public class DataFile {
 
-    // ! CSVFormat is not immutable. For that reason, the format is duplicated in all Builder functions
-    // ! and not just referenced.
     // * Default separator is the comma (,)
     private static final CSVFormat DEFAULT_FORMAT =
-            CSVFormat.Builder.create(CSVFormat.EXCEL)
+            CSVFormat.EXCEL.builder()
                     .setAllowMissingColumnNames(false)
                     .setDuplicateHeaderMode(DuplicateHeaderMode.DISALLOW)
                     .setHeader()
-                    .build();
+                    .get();
 
     private static final Charset DEFAULT_CHARSET = StandardCharsets.UTF_8;
 
@@ -101,13 +99,8 @@ public class DataFile {
          * @return this builder.
          */
         public Builder setDelimiter(String delimiter) {
-            CSVFormat.Builder formatBuilder;
-            if (csvFormat == null)
-                formatBuilder = CSVFormat.Builder.create(DEFAULT_FORMAT);
-            else
-                formatBuilder = CSVFormat.Builder.create(csvFormat);
-
-            csvFormat = formatBuilder.setDelimiter(delimiter).build();
+            CSVFormat baseFormat = csvFormat == null ? DEFAULT_FORMAT : csvFormat;
+            csvFormat = baseFormat.builder().setDelimiter(delimiter).get();
             return this;
         }
 
@@ -127,7 +120,7 @@ public class DataFile {
         public DataFile build() {
             return new DataFile(
                     file,
-                    csvFormat == null ? CSVFormat.Builder.create(DEFAULT_FORMAT).build() : csvFormat,
+                    csvFormat == null ? DEFAULT_FORMAT : csvFormat,
                     charset == null ? DEFAULT_CHARSET : charset
             );
         }
@@ -183,10 +176,10 @@ public class DataFile {
     }
 
     /**
-     * {@return a copy of the CSV format}
+     * {@return the CSV format}
      */
     public CSVFormat getCsvFormat() {
-        return CSVFormat.Builder.create(csvFormat).build();  // * because CSVFormat is mutable
+        return csvFormat;
     }
 
     /**
