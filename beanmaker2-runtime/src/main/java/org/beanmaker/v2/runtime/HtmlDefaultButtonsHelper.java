@@ -6,7 +6,11 @@ import java.util.ResourceBundle;
 
 /**
  * Creates the default buttons of dialogs, with texts taken from a {@link ResourceBundle}.
+ * @deprecated Leftover of Beanmaker V1, which nothing in the library uses. The buttons of a form are created by its
+ * view, with texts from labels: see {@link BaseHTMLView#composeButtons(org.beanmaker.v2.codegen.html.Tag)} and
+ * {@link BaseHTMLView#getStandaloneFormButtons()}. Will be removed in a future version.
  */
+@Deprecated(since = "2.5", forRemoval = true)
 public interface HtmlDefaultButtonsHelper {
 
     /**

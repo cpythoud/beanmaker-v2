@@ -573,6 +573,9 @@
 - `HttpRequestParameters.getSubmittedFormAndId()` and `BeanMakerBaseServlet.getSubmittedFormAndId()`, with their records
   `SubmittedFormAndId` and `NameIDPair`, are marked for removal: they do not support SIDs. Use
   `BeanMakerBaseServlet.getBeanIdOrSid()` with the name of the field (`submitted<Bean>`).
+- `HtmlDefaultButtonsHelper`, a leftover of Beanmaker V1 that the library does not use, is marked for removal. The buttons
+  of a form are created by its view, with texts from labels (`composeButtons()` and `getStandaloneFormButtons()` in
+  `BaseHTMLView`).
 - `Bootstrap3HTMLFormHelper`. Use `Bootstrap5HTMLFormHelper`, or your own subclass of `AbstractHtmlFormHelper`. It is not
   planned for removal yet, because it is the only helper that supports file fields, horizontal forms, yes/no radio
   buttons, text labels and fractions. It is also still the default helper of `BaseHTMLView`: an application that never

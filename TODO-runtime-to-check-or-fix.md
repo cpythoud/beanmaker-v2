@@ -72,7 +72,8 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
   immutable; the needless copies of the format and the comments are removed.
 - [x] `PlatformMessage.java` was package-private, but its public methods are exposed through `ErrorMessage` and
   `WarningMessage`; it is now public (its constructors are not).
-- [ ] `HtmlDefaultButtonsHelper.java` takes its texts from a `ResourceBundle` instead of labels.
+- [x] `HtmlDefaultButtonsHelper.java` takes its texts from a `ResourceBundle` instead of labels. It is a leftover of
+  Beanmaker V1 that nothing uses in V2; it is now marked for removal.
 - [ ] `LocalFileManager.java` (the runtime interface) is unused by generated code; consider deprecating it.
 - [ ] Utility classes without a private constructor (Javadoc warns about their default constructor):
   `FieldEquality`, `Ids`, `ItemOrders`, `FormatCheckHelper`, `DBUtil`, `Names`, `HtmlHelper`,
