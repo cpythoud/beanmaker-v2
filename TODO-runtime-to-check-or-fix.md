@@ -70,8 +70,8 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
   "commited" is corrected in the exception messages of `refreshFromDataBase()` and of the generated editors.
 - [x] `csv/DataFile.java`: the comments said that `CSVFormat` is mutable, but Commons CSV documents it as
   immutable; the needless copies of the format and the comments are removed.
-- [ ] `PlatformMessage.java` is package-private, but its public methods are exposed through `ErrorMessage` and
-  `WarningMessage`.
+- [x] `PlatformMessage.java` was package-private, but its public methods are exposed through `ErrorMessage` and
+  `WarningMessage`; it is now public (its constructors are not).
 - [ ] `HtmlDefaultButtonsHelper.java` takes its texts from a `ResourceBundle` instead of labels.
 - [ ] `LocalFileManager.java` (the runtime interface) is unused by generated code; consider deprecating it.
 - [ ] Utility classes without a private constructor (Javadoc warns about their default constructor):

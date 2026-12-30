@@ -493,6 +493,8 @@
 - `MimeTypes` knows `avif`, `heic`, `heif`, `webp`, `woff2`, `mjs`, `wasm` and `md`.
 - `SidManager.isSid()` tells whether an *ID or SID* string is a SID.
 - `getItemOrder()` in `DataEntry` and `BeanImportBase` reads an `item_order` in a CSV import (0 if the value is empty).
+- `PlatformMessage`, the parent class of `ErrorMessage` and `WarningMessage`, is now public: the same code can handle
+  errors and warnings.
 
 ### Deprecations
 

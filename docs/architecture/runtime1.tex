@@ -216,7 +216,7 @@ Rules involving more than one field are added by overriding
 
 Validation messages are labels, never literal strings: a validation function returns a label name and the
 validator resolves it through the bean's \javaref{DbBeanLocalization}, which stores the resulting
-\javaref{ErrorMessage}s and \javaref{WarningMessage}s.
+\javaref{ErrorMessage}s and \javaref{WarningMessage}s (whose common parent class is \javaref{PlatformMessage}).
 The generated checks use the field name followed by one of the suffixes defined in \javaref{DbBeanLocalization}:
 \TT{_required}, \TT{_bad_format}, \TT{_not_unique} and \TT{_too_long}.
 \javaref{ErrorMessage} can be serialized to \ac{json}, which is how errors are sent back to the browser

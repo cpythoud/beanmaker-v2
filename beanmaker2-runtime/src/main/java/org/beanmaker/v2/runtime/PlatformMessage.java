@@ -8,8 +8,11 @@ import java.util.List;
 /**
  * Common part of {@link ErrorMessage} and {@link WarningMessage}: a message about a field of a bean, or about the
  * bean as a whole.
+ * <p>
+ * Use this type for code that handles errors and warnings in the same way. It cannot be instantiated or extended
+ * directly: a message is always an error or a warning.
  */
-class PlatformMessage {
+public class PlatformMessage {
 
     /**
      * The field name and field label of a message that is not about a particular field.
