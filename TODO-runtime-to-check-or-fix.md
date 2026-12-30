@@ -46,7 +46,8 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
     `inlineWithoutLabels` has no effect on the markup; the deprecated `getForm(String, long)` sets no CSS classes;
     `getTextLabelTag()` does not escape; `getFractionField()` replaces the `form-control` class.
 - [ ] `Bootstrap5HTMLFormHelper` has no horizontal forms (for later).
-- [ ] `BaseMasterTableView.java`: the deprecated `getTableCell(IdNamePair)` does not escape the name.
+- [x] `BaseMasterTableView.java`: the deprecated `getTableCell(String, IdNamePair)` did not escape the name; it now
+  does.
 - [ ] `dbutil/LocalLabelCache.java`: `getIds()` returns a `HashSet`, so the order of a sorted cache is lost
   (`getKeys()` keeps it).
 - [ ] `DbBeanLocalization.java`: `newInstance()`, `newInstanceWithPrefix()` and `newInstanceWithBeanClassName()`

@@ -368,7 +368,7 @@
   `escapeDataValue()` functions:
     - in form helpers (input values, textarea contents, option texts; `LegacyHTMLFormHelper` is unchanged),
     - in `DbBeanFormatter`, so in `FormattedBeanData` (strings, bean names, file names and links; not label values),
-    - in `BaseMasterTableView` (option texts of drop-down lists).
+    - in `BaseMasterTableView` (option texts of drop-down lists, names in the deprecated `IdNamePair` cells).
 
   Code that passed pre-escaped values or raw HTML through these paths will now display escaped text, and
   `FormattedBeanData` used for non-HTML output will contain HTML entities. Override `escapeDataValue()` (for
@@ -652,6 +652,9 @@
 - `Bootstrap3HTMLFormHelper` did not escape the name of the current file in file fields, so the name of an uploaded file
   could inject HTML or JavaScript into the form. If your `LocalFileManager.getFilename()` escapes the name, it must no
   longer do so. No regeneration is needed.
+- The deprecated `BaseMasterTableView.getTableCell(String, IdNamePair)` and its variant with extra CSS classes did not
+  escape the name, which could inject HTML or JavaScript into the table. Code that passes an already escaped name, or
+  HTML on purpose, must pass the plain name or use `getTableCell(MasterTableCellDefinition)`. No regeneration is needed.
 - `Bootstrap5HTMLFormHelper` added a CSS class named `null` to drop-down lists without extra CSS classes. No
   regeneration is needed.
 - CSV imports failed when the `id` of a record was empty, instead of creating a new bean, and when a reference to a

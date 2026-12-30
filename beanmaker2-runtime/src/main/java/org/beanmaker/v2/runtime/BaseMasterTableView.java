@@ -1590,7 +1590,7 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
     /**
      * Creates a bean reference cell, filtered on the zero-filled ID or on the SID.
      * @param name the name of the field.
-     * @param pair the ID or SID and the name of the bean; the name is not escaped.
+     * @param pair the ID or SID and the name of the bean; the name is escaped with {@link #escapeDataValue(String)}.
      * @return the cell.
      * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)} with
      * {@link MasterTableCellDefinition#createBeanValueCellDefinition(String, DbBeanInterface, DbBeanLocalization,
@@ -1604,7 +1604,7 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
     /**
      * Creates a bean reference cell, filtered on the zero-filled ID or on the SID.
      * @param name the name of the field.
-     * @param pair the ID or SID and the name of the bean; the name is not escaped.
+     * @param pair the ID or SID and the name of the bean; the name is escaped with {@link #escapeDataValue(String)}.
      * @param extraCssClasses extra CSS classes, or null.
      * @return the cell.
      * @deprecated Use {@link #getTableCell(MasterTableCellDefinition)} with
@@ -1613,7 +1613,7 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
      */
     @Deprecated
     protected TdTag getTableCell(String name, IdNamePair pair, String extraCssClasses) {
-        return getTableCell(name, pair.getName(), extraCssClasses)
+        return getTableCell(name, escapeDataValue(pair.getName()), extraCssClasses)
                 .attribute(
                         "data-filter-value",
                         MasterTableCellDefinition.getBeanFilteringValue(pair.getIdOrSid(), zeroFilledMaxDigits));
@@ -2424,8 +2424,8 @@ public abstract class BaseMasterTableView extends BaseView implements MasterTabl
 
     /**
      * Escapes a data value that is inserted in the table without going through the bean formatter, such as the
-     * option texts of filter drop-down lists. Cell contents are escaped by the formatter (see
-     * {@link DbBeanFormatter#escapeDataValue(String)}).
+     * option texts of filter drop-down lists and the names of {@link IdNamePair}s. Other cell contents are escaped by
+     * the formatter (see {@link DbBeanFormatter#escapeDataValue(String)}).
      * <p>
      * The default implementation escapes &amp;, &lt;, &gt;, " and ' (see {@link HTMLText#escapeHTMLtext(String)}).
      * Override it to change or disable the escaping policy.

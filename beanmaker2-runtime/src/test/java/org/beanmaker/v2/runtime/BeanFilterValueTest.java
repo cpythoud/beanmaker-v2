@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -127,6 +128,29 @@ class BeanFilterValueTest {
     void deprecatedPairCellAcceptsSids() {
         String html = new TestTable().getTableCell("field", new IdNamePair(SID, "name")).toString();
         assertTrue(html.contains("data-filter-value=\"" + SID + "\""), html);
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    void deprecatedPairCellEscapesTheName() {
+        var pair = new IdNamePair(42, "Foo & <b>\"Bar\"</b>");
+        var table = new TestTable();
+
+        for (String html: List.of(
+                table.getTableCell("field", pair).toString(),
+                table.getTableCell("field", pair, "extra").toString()))
+        {
+            assertTrue(html.contains("Foo &amp; &lt;b&gt;&quot;Bar&quot;&lt;/b&gt;"), html);
+            assertFalse(html.contains("<b>"), html);
+            assertTrue(html.contains("data-filter-value=\"" + ZERO_FILLED_ID + "\""), html);
+        }
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    void deprecatedPairCellAcceptsNullNames() {
+        String html = new TestTable().getTableCell("field", new IdNamePair(42, null)).toString();
+        assertTrue(html.contains("data-filter-value=\"" + ZERO_FILLED_ID + "\""), html);
     }
 
     @Test
