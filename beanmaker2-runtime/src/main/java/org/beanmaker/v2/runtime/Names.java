@@ -14,7 +14,9 @@ import java.util.Locale;
  * @see NamedDbBean
  * @see MultiLingualNamedDbBean
  */
-public class Names {
+public final class Names {
+
+    private Names() { }
 
     /**
      * Returns the names of beans, in the order of the collection.

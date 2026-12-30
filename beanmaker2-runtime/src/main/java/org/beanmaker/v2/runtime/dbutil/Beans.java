@@ -15,7 +15,7 @@ import java.lang.invoke.MethodType;
  * Any exception thrown while looking for the constructor or by the constructor itself is wrapped in a
  * {@link RuntimeException}.
  */
-public class Beans {
+public final class Beans {
 
     private static final MethodHandles.Lookup LOOKUP = MethodHandles.lookup();
     private static final MethodType CONSTRUCTOR = MethodType.methodType(void.class);

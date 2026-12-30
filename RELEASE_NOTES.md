@@ -427,6 +427,10 @@
   `get<Bean>Inventory()` in the `MasterTableView` subclass and call `getBeansInLocalOrder()`.
 - `DbUtils` can no longer be instantiated (its constructor is now private). It only has static methods, so this only
   affects code that called `new DbUtils()`, which must call the static methods directly. No regeneration is needed.
+- The other classes that only contain static functions are now `final` and cannot be instantiated either: `DBUtil`,
+  `FieldEquality`, `FormatCheckHelper`, `HtmlHelper`, `Ids`, `ItemOrders`, `Names`, `Beans` and `Languages` in the
+  runtime, `SourceFiles` and `ReservedDatabaseFieldTypeMappings` in the code generator, and `Tabs` in the HTML code
+  generation library. Code that calls their functions is not affected. No regeneration is needed.
 - `MasterTableCellDefinition.createBeanValueCellDefinition()` filters on the SID, instead of the zero-filled ID, for
   beans that use SIDs, to match the options of the bean filters (see Bug Fixes). Filters you wrote yourself for such
   a column must use the SID as the value of their options. Nothing changes for beans without SIDs. No regeneration is

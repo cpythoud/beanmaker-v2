@@ -76,8 +76,9 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
   Beanmaker V1 that nothing uses in V2; it is now marked for removal.
 - [x] `LocalFileManager.java` (the runtime interface) is unused by generated code. It is a leftover of Beanmaker V1
   that nothing uses in V2; it is now marked for removal.
-- [ ] Utility classes without a private constructor (Javadoc warns about their default constructor):
+- [x] Utility classes without a private constructor (Javadoc warned about their default constructor):
   `FieldEquality`, `Ids`, `ItemOrders`, `FormatCheckHelper`, `DBUtil`, `Names`, `HtmlHelper`,
-  `util/Languages`.
+  `util/Languages`. They now have one and are `final`, as well as `SourceFiles`, `ReservedDatabaseFieldTypeMappings`
+  and `Tabs` in the code generation modules. `TableLocalOrderUtil` is left as is: it will be removed.
 - [ ] `Bootstrap5HTMLFormHelper` and `W3CssHtmlFormHelper`: `getFileField()` throws
   `UnsupportedOperationException`; applications that use them with *File* fields must implement it.

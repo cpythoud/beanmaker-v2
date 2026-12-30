@@ -17,6 +17,8 @@ import java.util.stream.Collectors;
  */
 public final class Ids {
 
+    private Ids() { }
+
     /**
      * Returns the part of a parameter name after its last underscore.
      * @param parameterName the parameter name.

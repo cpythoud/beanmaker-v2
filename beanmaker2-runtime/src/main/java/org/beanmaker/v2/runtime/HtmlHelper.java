@@ -8,7 +8,9 @@ import java.util.List;
 /**
  * Small HTML helpers for lists of named beans.
  */
-public class HtmlHelper {
+public final class HtmlHelper {
+
+    private HtmlHelper() { }
 
     /**
      * Creates an HTML list of the names of beans. The names are not escaped.

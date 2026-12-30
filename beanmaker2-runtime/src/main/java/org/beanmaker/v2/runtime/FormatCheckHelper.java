@@ -9,11 +9,13 @@ import java.util.regex.Pattern;
 /**
  * Checks the format of the values typed in forms. Used by the generated validation code.
  */
-public class FormatCheckHelper {
+public final class FormatCheckHelper {
 
     private static final Pattern NUMBER_PATTERN = Pattern.compile("\\d+");
     private static final SimpleInputDateFormat ISO_DATE_FORMAT =
             new SimpleInputDateFormat(SimpleInputDateFormat.ElementOrder.YYMD, "-");
+
+    private FormatCheckHelper() { }
 
     /**
      * Checks whether a string contains only ASCII digits.

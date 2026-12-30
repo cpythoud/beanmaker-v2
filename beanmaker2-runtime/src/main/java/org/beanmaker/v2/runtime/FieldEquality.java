@@ -14,7 +14,9 @@ import java.util.Objects;
  * Compares the values of two fields, null-safely. Used by the {@code isContentIdentical()} default method of the
  * generated {@code BeanDataModelBase} interfaces. Two null values are equal.
  */
-public class FieldEquality {
+public final class FieldEquality {
+
+    private FieldEquality() { }
 
     /**
      * Compares two IDs.

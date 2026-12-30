@@ -9,7 +9,9 @@ import java.util.List;
 /**
  * Functions on lists of beans that have an {@code item_order} field.
  */
-public class ItemOrders {
+public final class ItemOrders {
+
+    private ItemOrders() { }
 
     /**
      * Returns the beans whose item order is between two values, inclusive. If first is greater than last, the range is

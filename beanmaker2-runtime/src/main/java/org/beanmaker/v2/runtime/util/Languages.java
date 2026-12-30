@@ -13,6 +13,8 @@ public final class Languages {
 
     private static final DateTimeFormatter MONTH_NAMES = DateTimeFormatter.ofPattern("MMMM");
 
+    private Languages() { }
+
     /**
      * Returns the name of a month in a language, for example "janvier".
      * @param language the language.

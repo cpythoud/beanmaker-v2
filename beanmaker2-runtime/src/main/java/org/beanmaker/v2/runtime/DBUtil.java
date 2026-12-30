@@ -38,6 +38,8 @@ import java.util.function.Function;
  */
 public final class DBUtil {
 
+    private DBUtil() { }
+
     /**
      * Reads a boolean column.
      * @param rs the result set, positioned on a row.

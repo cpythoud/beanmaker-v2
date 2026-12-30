@@ -50,6 +50,8 @@ public final class ReservedDatabaseFieldTypeMappings {
         DB_MAPPINGS = Collections.unmodifiableMap(map);
     }
 
+    private ReservedDatabaseFieldTypeMappings() { }
+
     public static Map<ReservedDatabaseField, List<String>> getSqlTypeMap(DbType dbType) {
         return Objects.requireNonNull(DB_MAPPINGS.get(dbType));
     }
