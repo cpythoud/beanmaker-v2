@@ -48,8 +48,8 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
 - [ ] `Bootstrap5HTMLFormHelper` has no horizontal forms (for later).
 - [x] `BaseMasterTableView.java`: the deprecated `getTableCell(String, IdNamePair)` did not escape the name; it now
   does.
-- [ ] `dbutil/LocalLabelCache.java`: `getIds()` returns a `HashSet`, so the order of a sorted cache is lost
-  (`getKeys()` keeps it).
+- [x] `dbutil/LocalLabelCache.java`: `getIds()` returned a `HashSet`, so the order of a sorted cache was lost; it now
+  keeps it, like `getKeys()`.
 - [ ] `DbBeanLocalization.java`: `newInstance()`, `newInstanceWithPrefix()` and `newInstanceWithBeanClassName()`
   do not copy the current language; the new instance is in the default language.
 - [ ] `Ids.java` (`getIdSet()`) and other code parse numbers with `Strings.getLongVal()`, which turns parse errors

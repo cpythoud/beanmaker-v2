@@ -327,10 +327,14 @@ public class LocalLabelCache {
     }
 
     /**
-     * {@return the IDs of the records that have a text, in a new set that is not sorted}
+     * Returns the IDs of the records that have a text, sorted by text if the cache is sorted.
+     * <p>
+     * Every call builds a new set: to check that a record has a text, use {@link #getLabel(long)}, which is much
+     * faster.
+     * @return the IDs, in a new set.
      */
     public Set<Long> getIds() {
-        return cache.keySet().stream().map(Long::valueOf).collect(Collectors.toSet());
+        return getKeys().stream().map(Long::valueOf).collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
 }
