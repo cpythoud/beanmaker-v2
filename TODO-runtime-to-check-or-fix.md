@@ -50,8 +50,9 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
   does.
 - [x] `dbutil/LocalLabelCache.java`: `getIds()` returned a `HashSet`, so the order of a sorted cache was lost; it now
   keeps it, like `getKeys()`.
-- [ ] `DbBeanLocalization.java`: `newInstance()`, `newInstanceWithPrefix()` and `newInstanceWithBeanClassName()`
-  do not copy the current language; the new instance is in the default language.
+- [x] `DbBeanLocalization.java`: `newInstance()`, `newInstanceWithPrefix()` and `newInstanceWithBeanClassName()`
+  do not copy the current language; the new instance is in the default language. Left as is: the Javadoc says so, and
+  nothing uses these functions (runtime, generated code, XnLab, Eldora).
 - [ ] `Ids.java` (`getIdSet()`) and other code parse numbers with `Strings.getLongVal()`, which turns parse errors
   into 0.
 - [ ] `DefaultBeanDuplicator.java`: `duplicateFile()` returns the same ID, so a duplicated bean shares its files
