@@ -552,6 +552,8 @@ The runtime provides several helpers:
 Processing a submitted form is the reverse operation.
 \javaref{HttpRequestParameters} wraps the request: it gives uniform access to normal and multipart requests
 (through Apache Commons FileUpload) and to the uploaded files.
+In both cases, the value of an empty form field is an empty string; only a missing parameter gives \TT{null}.
+\TT{getUploadedFile()} throws an exception if no file was uploaded: check first with \TT{hasUploadedFile()}.
 \TT{setAllFields(HttpRequestParameters)}, generated in \javaref{\Bean{HTMLViewBase}}, copies the submitted values
 into the editor (string versions of the fields, one value per language for labels, uploaded files).
 Then \TT{isDataOK()} validates the editor and copies its error and warning messages into the view,

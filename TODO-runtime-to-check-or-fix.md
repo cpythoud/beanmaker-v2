@@ -31,10 +31,11 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
 - [x] `csv/DataEntry.java`, handling of missing columns and empty values (requires regeneration): a missing column is
   now always an error, and an empty value gives null, or 0 for IDs and item orders. Generated code read the references
   to beans, labels and files with `getLongValue()` instead of `getIdBean()`.
-- [ ] `HttpRequestParameters.java`:
-  - multipart requests drop empty values, normal requests keep them;
-  - `getUploadedFile()` on a missing file wraps null;
-  - `getSubmittedFormAndId()` turns SIDs into 0. `BeanMakerBaseServlet.getSubmittedFormAndId()` does the same.
+- [x] `HttpRequestParameters.java`:
+  - multipart requests dropped empty values, normal requests kept them; both now keep them;
+  - `getUploadedFile()` on a missing file wrapped null; it now throws an exception;
+  - `getSubmittedFormAndId()` turned SIDs into 0, as did `BeanMakerBaseServlet.getSubmittedFormAndId()`. Both now reject
+    them and, as they were never used by the library or by generated code, are marked for removal.
 - [ ] Form helpers:
   - `AbstractHtmlFormHelper.getSubmitButtonTag()` and `W3CssHtmlFormHelper`: `extraCssClasses` replaces the
     button classes instead of adding to them;

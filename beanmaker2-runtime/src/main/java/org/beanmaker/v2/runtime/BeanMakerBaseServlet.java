@@ -256,17 +256,22 @@ public abstract class BeanMakerBaseServlet extends HttpServlet {
     /**
      * The name of a submitted form and the ID of its bean.
      * @param name the name of the form, or null if there is none.
-     * @param id the ID of the bean, 0 for a new bean.
+     * @param id the ID of the bean; 0 for a new bean or if there is no form.
+     * @deprecated See {@link #getSubmittedFormAndId(HttpServletRequest)}. Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     protected record NameIDPair(String name, long id) { }
 
     /**
-     * Finds the hidden field {@code submitted<Form>} of a request.
+     * Finds the hidden field {@code submitted<Form>} of a request. Does not support beans identified by a SID.
      * @param request the request.
-     * @return the name of the form and the ID of its bean; the ID is 0 if the bean is identified by a SID.
-     * @throws ServletException if the request contains more than one such field.
-     * @see HttpRequestParameters#getSubmittedFormAndId()
+     * @return the name of the form and the ID of its bean.
+     * @throws ServletException if the request contains more than one such field, or if its value is not a number (for
+     *                          example a SID).
+     * @deprecated Use {@link #getBeanIdOrSid(HttpServletRequest, String)}, which supports SIDs, with the name of the
+     *             field. Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     protected NameIDPair getSubmittedFormAndId(HttpServletRequest request) throws ServletException {
         String form = null;
         long id = 0;
@@ -278,7 +283,8 @@ public abstract class BeanMakerBaseServlet extends HttpServlet {
             if (param.startsWith("submitted")) {
                 ++count;
                 form = param.substring(9);
-                id = Strings.getLongVal(request.getParameter(param));
+                // ! A SID must not be converted to 0, which means "new bean": the submitted bean would be duplicated.
+                id = getExpectedLongParameter(request, param);
             }
         }
 

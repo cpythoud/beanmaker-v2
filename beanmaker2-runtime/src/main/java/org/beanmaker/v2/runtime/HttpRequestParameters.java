@@ -32,8 +32,8 @@ import java.util.OptionalLong;
  * The request is read when the object is created. A parameter has a single value or several values; a single value
  * is read with {@link #getValue(String)} and several with {@link #getValues(String)}.
  * <p>
- * In a multipart request, form fields with an empty value and file inputs without a file are ignored: they are
- * not recorded at all. In a normal request, empty values are recorded.
+ * Empty values are recorded, in normal and multipart requests: the value of an empty form field is an empty string, not
+ * null. File inputs without a file are ignored.
  */
 public class HttpRequestParameters {
 
@@ -116,8 +116,6 @@ public class HttpRequestParameters {
         } catch (UnsupportedEncodingException ueex) {
             throw new RuntimeException(ueex);
         }
-        if (Strings.isEmpty(value))
-            return;
 
         String name  = item.getFieldName();
 
@@ -225,14 +223,21 @@ public class HttpRequestParameters {
     }
 
     /**
-     * Returns a file uploaded with a file input. Check first with {@link #hasUploadedFile(String)}: for an input
-     * without
-     * file, the returned object cannot be used.
+     * Returns a file uploaded with a file input. Check first with {@link #hasUploadedFile(String)} if the file is
+     * optional.
      * @param parameterName the name of the file input.
      * @return the uploaded file.
+     * @throws IllegalArgumentException if the name is null or empty, or if no file was uploaded with this input.
      */
     public UploadedFile getUploadedFile(String parameterName) {
-        return new UploadedFile(files.get(parameterName));
+        if (Strings.isEmpty(parameterName))
+            throw new IllegalArgumentException("Missing name of file input");
+
+        FileItem item = files.get(parameterName);
+        if (item == null)
+            throw new IllegalArgumentException("No uploaded file for file input: " + parameterName);
+
+        return new UploadedFile(item);
     }
 
     /**
@@ -282,15 +287,21 @@ public class HttpRequestParameters {
     /**
      * The name of a submitted form and the ID of its bean, from the hidden field {@code submitted<Form>}.
      * @param form the name of the form, or null if there is no such field.
-     * @param id the ID of the bean; 0 for a new bean, if there is no such field, or if the bean is identified by a SID.
+     * @param id the ID of the bean; 0 for a new bean or if there is no such field.
+     * @deprecated See {@link #getSubmittedFormAndId()}. Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     public record SubmittedFormAndId(String form, long id) { }
 
     /**
-     * Finds the hidden field {@code submitted<Form>} of the request.
+     * Finds the hidden field {@code submitted<Form>} of the request. Does not support beans identified by a SID.
      * @return the name of the form and the ID of the bean.
-     * @throws IllegalArgumentException if the request contains more than one such field.
+     * @throws IllegalArgumentException if the request contains more than one such field, or if its value is not a
+     *                                  number (for example a SID).
+     * @deprecated Use {@link BeanMakerBaseServlet#getBeanIdOrSid(HttpRequestParameters, String)}, which supports SIDs,
+     *             with the name of the field. Will be removed in a future version.
      */
+    @Deprecated(since = "2.5", forRemoval = true)
     public SubmittedFormAndId getSubmittedFormAndId() {
         String form = null;
         long id = 0;
@@ -303,11 +314,20 @@ public class HttpRequestParameters {
                     throw new IllegalArgumentException("More than one submittedXXX parameter in request");
 
                 form = param.substring(9);
-                id = Strings.getLongVal(parameters.get(param));
+                id = parseSubmittedId(param, parameters.get(param));
                 foundFormName = true;
             }
 
         return new SubmittedFormAndId(form, id);
+    }
+
+    // ! A SID must not be converted to 0, which means "new bean": the submitted bean would be duplicated.
+    private static long parseSubmittedId(String parameterName, String value) {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException nfex) {
+            throw new IllegalArgumentException("Not a numeric ID: " + parameterName + " = " + value, nfex);
+        }
     }
 
     /**
@@ -344,7 +364,7 @@ public class HttpRequestParameters {
      * @param parameterName the name of the parameter.
      * @return the value, or an empty optional if the parameter is missing.
      * @throws IllegalArgumentException if the parameter has several values.
-     * @throws NumberFormatException if the value is not an int.
+     * @throws NumberFormatException if the value is empty or is not an int.
      */
     public OptionalInt getIntValue(String parameterName) {
         String value = getValue(parameterName);
@@ -359,7 +379,7 @@ public class HttpRequestParameters {
      * @param parameterName the name of the parameter.
      * @return the value, or an empty optional if the parameter is missing.
      * @throws IllegalArgumentException if the parameter has several values.
-     * @throws NumberFormatException if the value is not a long.
+     * @throws NumberFormatException if the value is empty or is not a long.
      */
     public OptionalLong getLongValue(String parameterName) {
         String value = getValue(parameterName);

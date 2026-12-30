@@ -465,6 +465,17 @@
     - `retrieveId()` uses the column that `getFieldToHeaderMap()` gives for the `id` field, instead of always `id`.
 
   No regeneration is needed for these changes, but see Bug Fixes.
+- `HttpRequestParameters` keeps the empty values of multipart requests (forms with a file field), as it does for normal
+  requests. For an empty form field, `hasParameter()` returned false and `getValue()` null; they now return true and an
+  empty string, `getValues()` includes the empty values, and `getIntValue()` and `getLongValue()` throw a
+  `NumberFormatException` instead of returning an empty optional. Check the code you wrote that reads the parameters of
+  such forms. No regeneration is needed.
+- `HttpRequestParameters.getUploadedFile()` throws an `IllegalArgumentException` if no file was uploaded with the file
+  input, instead of returning an unusable object. Call `hasUploadedFile()` first, as generated code does. No
+  regeneration is needed.
+- `getSubmittedFormAndId()` (in `HttpRequestParameters` and `BeanMakerBaseServlet`, now deprecated) throws an exception
+  if the submitted value is not a number. It used to convert a SID to 0, the ID of a new bean. Generated code does not
+  use these functions.
 
 ### New Features
 
@@ -549,6 +560,9 @@
   a secondary field.
 - `DbBeanInventory` (in `org.beanmaker.v2.runtime.util`) is marked for removal. Use a `Set` of beans and
   `stream().sorted(…)`. Generated code does not use it.
+- `HttpRequestParameters.getSubmittedFormAndId()` and `BeanMakerBaseServlet.getSubmittedFormAndId()`, with their records
+  `SubmittedFormAndId` and `NameIDPair`, are marked for removal: they do not support SIDs. Use
+  `BeanMakerBaseServlet.getBeanIdOrSid()` with the name of the field (`submitted<Bean>`).
 
 ### Bug Fixes
 
