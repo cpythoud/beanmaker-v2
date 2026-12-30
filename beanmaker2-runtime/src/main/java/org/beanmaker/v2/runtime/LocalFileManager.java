@@ -4,10 +4,11 @@ import org.beanmaker.v2.database.sql.DbTransaction;
 
 /**
  * The functions that give access to the file records of the application.
- * <p>
- * This interface is a remnant of an earlier design: generated code neither implements nor uses it, and relies
- * instead on the static functions of the generated per-package {@code LocalFileManager} class.
+ * @deprecated Leftover of Beanmaker V1: neither the library nor generated code implements or uses this interface. Use
+ * the static functions of the generated per-package {@code LocalFileManager} class, which has the same name. Will be
+ * removed in a future version.
  */
+@Deprecated(since = "2.5", forRemoval = true)
 public interface LocalFileManager {
 
     /**

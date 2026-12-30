@@ -576,6 +576,9 @@
 - `HtmlDefaultButtonsHelper`, a leftover of Beanmaker V1 that the library does not use, is marked for removal. The buttons
   of a form are created by its view, with texts from labels (`composeButtons()` and `getStandaloneFormButtons()` in
   `BaseHTMLView`).
+- The interface `org.beanmaker.v2.runtime.LocalFileManager`, a leftover of Beanmaker V1 that the library does not use, is
+  marked for removal. The generated `LocalFileManager` classes, which have the same name, are not affected: use their
+  static functions.
 - `Bootstrap3HTMLFormHelper`. Use `Bootstrap5HTMLFormHelper`, or your own subclass of `AbstractHtmlFormHelper`. It is not
   planned for removal yet, because it is the only helper that supports file fields, horizontal forms, yes/no radio
   buttons, text labels and fractions. It is also still the default helper of `BaseHTMLView`: an application that never

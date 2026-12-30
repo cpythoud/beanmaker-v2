@@ -74,7 +74,8 @@ were changed: the Javadoc describes the current behavior. Unless stated otherwis
   `WarningMessage`; it is now public (its constructors are not).
 - [x] `HtmlDefaultButtonsHelper.java` takes its texts from a `ResourceBundle` instead of labels. It is a leftover of
   Beanmaker V1 that nothing uses in V2; it is now marked for removal.
-- [ ] `LocalFileManager.java` (the runtime interface) is unused by generated code; consider deprecating it.
+- [x] `LocalFileManager.java` (the runtime interface) is unused by generated code. It is a leftover of Beanmaker V1
+  that nothing uses in V2; it is now marked for removal.
 - [ ] Utility classes without a private constructor (Javadoc warns about their default constructor):
   `FieldEquality`, `Ids`, `ItemOrders`, `FormatCheckHelper`, `DBUtil`, `Names`, `HtmlHelper`,
   `util/Languages`.

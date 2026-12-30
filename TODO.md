@@ -22,6 +22,8 @@ Work items for upcoming versions. Changes that are done and pending release go i
 - Remove `getSubmittedFormAndId()` from `HttpRequestParameters` and `BeanMakerBaseServlet`, with the records
   `SubmittedFormAndId` and `NameIDPair` (marked for removal in v2.5).
 - Remove `HtmlDefaultButtonsHelper` (marked for removal in v2.5).
+- Remove the runtime interface `LocalFileManager` (marked for removal in v2.5), and the warning about it in
+  `docs/architecture/runtime1.tex`. The generated classes of the same name stay.
 - Make `Bootstrap5HTMLFormHelper` the default helper of `BaseHTMLView` once it supports file fields and horizontal forms.
   Then consider the removal of `Bootstrap3HTMLFormHelper` (deprecated in v2.5).
 - Move web architecture to Jakarta

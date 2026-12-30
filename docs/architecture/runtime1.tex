@@ -866,10 +866,9 @@ as soon as one bean has a \textit{File} field.
 \end{Table}
 
 \begin{warnbox}
-    The runtime also contains an interface named \javaref{\Pruntime.LocalFileManager}, with similar functions.
-    It is a remnant of an earlier design: no generated code implements or uses it,
-    and it should not be used.
-    The generated \javaref{LocalFileManager} class is the actual contract.
+    The runtime also contains an interface named \javaref{\Pruntime.LocalFileManager}, a leftover of Beanmaker V1
+    that nothing uses.
+    It is deprecated for removal: do not import it instead of the generated class.
 \end{warnbox}
 
 \subsubsection{Storing Files}
